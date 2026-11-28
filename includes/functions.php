@@ -640,7 +640,7 @@ function journaliser(PDO $pdo, $action, $cible = '', $compte = null) {
  */
 function journalAutomatique(PDO $pdo) {
     $u = $_SESSION['compte'] ?? null;
-    if (!$u || !in_array($u['role'], ['admin', 'superadmin', 'finance', 'scientifique', 'securite'], true)) return;
+    if (!$u || !in_array($u['role'], ['admin', 'superadmin', 'finance', 'scientifique', 'securite', 'protocole'], true)) return;
     $script = basename($_SERVER['SCRIPT_NAME'] ?? '', '.php');
     if (in_array($script, ['login', 'logout'], true)) return;
     $methode = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -724,8 +724,8 @@ function rolesPreparer(PDO $pdo) {
     try {
         $col = $pdo->query("SHOW COLUMNS FROM comptes LIKE 'role'")->fetch();
         $type = (string)($col['Type'] ?? $col['type'] ?? '');
-        if ($type !== '' && (stripos($type, "'securite'") === false || stripos($type, "'mg'") === false)) {
-            $pdo->exec("ALTER TABLE comptes MODIFY role ENUM('membre','seminariste','admin','superadmin','finance','scientifique','securite','mg') NOT NULL DEFAULT 'membre'");
+        if ($type !== '' && (stripos($type, "'securite'") === false || stripos($type, "'mg'") === false || stripos($type, "'protocole'") === false)) {
+            $pdo->exec("ALTER TABLE comptes MODIFY role ENUM('membre','seminariste','admin','superadmin','finance','scientifique','securite','mg','protocole') NOT NULL DEFAULT 'membre'");
         }
     } catch (Throwable $e) { error_log('Migration rôle sécurité : ' . $e->getMessage()); }
 }
@@ -759,6 +759,7 @@ function commissionPropre(PDO $pdo) {
     } elseif ($u['role'] === 'finance') { $cible = 'FINANCE'; }
     elseif ($u['role'] === 'scientifique') { $cible = 'SCIENTIFIQUE'; }
     elseif ($u['role'] === 'securite') { $cible = 'SÉCURITÉ'; }
+    elseif ($u['role'] === 'protocole') { $cible = 'PROTOCOLE'; }
     elseif ($u['role'] === 'admin' || $u['role'] === 'superadmin') { $cible = 'ADMINISTRATION'; }
     if (!$cible) return null;
     $n = normaliserCommission($cible);

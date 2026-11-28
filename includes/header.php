@@ -50,6 +50,8 @@ $page = basename($_SERVER['PHP_SELF']);
                     <a href="<?= BASE_URL ?>/finance/paiements">Commission finance</a>
                 <?php elseif (($u['role'] ?? '') === 'securite'): ?>
                     <a href="<?= BASE_URL ?>/securite/visiteurs">Commission sécurité</a>
+                <?php elseif (($u['role'] ?? '') === 'protocole'): ?>
+                    <a href="<?= BASE_URL ?>/protocole/officiels">Commission protocole</a>
                 <?php elseif (estScientifique()): ?>
                     <a href="<?= BASE_URL ?>/admin/commission_scientifique">Commission scientifique</a>
                 <?php endif; ?>

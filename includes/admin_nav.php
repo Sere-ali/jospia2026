@@ -13,6 +13,7 @@ $accueilNav = $roleMg ? 'comite_manageriale.php' : (estAdmin() ? 'dashboard.php'
 $surAccueil = ($pageAdmin === $accueilNav);
 if (in_array($pageAdmin, ['sorties_mg.php', 'rapports.php', 'rapport_pdf.php', 'responsables_inscriptions.php', 'presence_lancement.php'], true) && estComiteManagerial()) { $urlRetour = BASE_URL . '/admin/comite_manageriale'; }
 elseif ($pageAdmin === 'sorties_roles.php') { $urlRetour = BASE_URL . '/espace/sorties_mg'; }
+elseif (strpos($_SERVER['PHP_SELF'], '/protocole/') !== false) { $urlRetour = BASE_URL . '/admin/dashboard'; }
 elseif ($pageAdmin === 'sorties.php') { $urlRetour = BASE_URL . '/securite/visiteurs'; }
 elseif ($dansScientifique && $pageAdmin !== 'commission_scientifique.php') { $urlRetour = BASE_URL . '/admin/commission_scientifique'; }
 elseif ($dansAdministration && !$dansScientifique && !$dansFinance && $pageAdmin !== 'administration.php') { $urlRetour = BASE_URL . '/admin/administration'; }
@@ -39,6 +40,7 @@ else { $urlRetour = BASE_URL . (estAdmin() ? '/admin/dashboard' : '/admin/commis
         <a href="<?= BASE_URL ?>/admin/administration" class="btn btn-sm <?= $dansAdministration ? 'btn-primaire' : 'btn-or' ?>">Administration</a>
         <a href="<?= BASE_URL ?>/finance/paiements" class="btn btn-sm <?= $dansFinance ? 'btn-primaire' : 'btn-outline' ?>">Commission finance</a>
         <a href="<?= BASE_URL ?>/admin/commission_scientifique" class="btn btn-sm <?= $dansScientifique ? 'btn-primaire' : 'btn-outline' ?>">Commission scientifique</a>
+        <a href="<?= BASE_URL ?>/protocole/officiels" class="btn btn-sm <?= strpos($_SERVER['PHP_SELF'], '/protocole/') !== false ? 'btn-primaire' : 'btn-outline' ?>">Commission protocole</a>
         <?php if (estSecurite()): ?>
         <a href="<?= BASE_URL ?>/securite/visiteurs" class="btn btn-sm <?= strpos($_SERVER['PHP_SELF'], '/securite/') !== false ? 'btn-primaire' : 'btn-outline' ?>">Commission sécurité</a>
         <?php endif; ?>

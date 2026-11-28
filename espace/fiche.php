@@ -10,6 +10,9 @@ if (in_array($u['role'], ['admin','superadmin'], true) && !$u['membre_id'] && !$
 if ($u['role'] === 'finance') {
     redirect('/finance/paiements');
 }
+if ($u['role'] === 'protocole') {
+    redirect('/protocole/officiels');
+}
 if ($u['role'] === 'securite') {
     redirect('/securite/visiteurs');
 }
