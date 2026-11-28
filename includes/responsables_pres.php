@@ -21,7 +21,7 @@ function respPresRang($commission) {
     $n = normaliserCommission($commission);
     if ($n === 'MG' || $n === 'MANAGER GENERAL') return 0;
     if ($n === 'MGA' || strpos($n, 'MANAGER GENERAL') === 0 || strpos($n, 'ADJOINT') !== false) return 1;
-    foreach ([['SCIENTIFIQUE', 2], ['ADMINISTRATION', 3], ['LOGISTIQUE', 4], ['MOBILISATION', 5], ['MIC', 5], ['INFORMATION', 5], ['COMMUNICATION', 5],
+    foreach ([['SCIENTIFIQUE', 2], ['FINANCE', 2.5], ['ADMINISTRATION', 3], ['LOGISTIQUE', 4], ['MOBILISATION', 5], ['MIC', 5], ['INFORMATION', 5], ['COMMUNICATION', 5],
               ['RESTAURATION', 6], ['PROTOCOLE', 7], ['SECURITE', 8], ['SANTE', 9], ['HYGIENE', 10], ['PEPINIERE', 11]] as [$k, $r]) {
         if (strpos($n, $k) !== false) return $r;
     }
