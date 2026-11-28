@@ -8,6 +8,7 @@ $cartes = [
     ['Sorties MG / MGA', 'Accepter ou refuser les demandes de sortie du camp.', '/espace/sorties_mg'],
     ['Présentation du lancement', 'Grandes activités et innovations de JOSPIA 2026 — présentation animée du 29 novembre.', '/admin/presentation_lancement'],
     ['Présentation des responsables', 'Présentation animée des responsables de commission, construite à partir de leurs fiches.', '/admin/presentation_responsables', ['Fiches et lien du formulaire', '/admin/responsables_inscriptions']],
+    ['Liste de présence du lancement', 'Participants enregistrés à la cérémonie via le QR code (nom, profession, contact).', '/admin/presence_lancement'],
     ['Rapports journaliers', 'Rapport du jour de chaque commission.', '/admin/rapports'],
 ];
 ?>

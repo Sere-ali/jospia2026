@@ -1,0 +1,50 @@
+<?php
+require_once __DIR__ . '/../includes/init.php';
+exigerRole(['admin', 'superadmin', 'mg']);
+require_once __DIR__ . '/../includes/ressources_sci.php';
+require_once __DIR__ . '/../includes/presence_lancement.php';
+presencePreparer($pdo);
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'supprimer' && estAdmin()) {
+    if (!hash_equals(resJeton(), (string)($_POST['jeton'] ?? ''))) { http_response_code(400); exit('Formulaire expiré, rechargez la page.'); }
+    $pdo->prepare("DELETE FROM presence_lancement WHERE id = ?")->execute([(int)($_POST['id'] ?? 0)]);
+    redirect(BASE_URL . '/admin/presence_lancement');
+}
+$liste = $pdo->query("SELECT * FROM presence_lancement ORDER BY created_at, id")->fetchAll();
+if (isset($_GET['csv'])) {
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="liste_presence_lancement_jospia2026.csv"');
+    $o = fopen('php://output', 'w'); fwrite($o, "\xEF\xBB\xBF");
+    fputcsv($o, ['N°', 'Nom et prénom(s)', 'Profession', 'Contact', 'Heure d\'enregistrement'], ';');
+    foreach ($liste as $i => $r) fputcsv($o, [$i + 1, $r['nom_prenoms'], $r['profession'], $r['contact'], date('d/m/Y H:i', strtotime($r['created_at']))], ';');
+    exit;
+}
+$titrePage = "Liste de présence du lancement";
+require_once __DIR__ . '/../includes/header.php';
+require_once __DIR__ . '/../includes/admin_nav.php';
+$lienForm = urlSite() . '/presence_lancement';
+?>
+<section class="section">
+    <div class="container">
+        <div class="section-titre no-print"><span class="eyebrow">Cérémonie de lancement</span><h2>Liste de présence</h2>
+            <p><strong><?= count($liste) ?></strong> participant(s) enregistré(s).</p></div>
+        <div class="carte no-print" style="margin-bottom:18px;">
+            <p>Lien du formulaire (à scanner via le QR code imprimé) : <a href="<?= e($lienForm) ?>" target="_blank" class="mono"><?= e($lienForm) ?></a></p>
+            <a href="<?= BASE_URL ?>/admin/presence_lancement?csv=1" class="btn btn-primaire btn-sm">Télécharger (Excel / CSV)</a>
+            <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">Imprimer la liste</button>
+            <a href="<?= BASE_URL ?>/admin/presence_lancement" class="btn btn-outline btn-sm">Actualiser</a>
+        </div>
+        <h3 class="print-only" style="display:none;">Liste de présence — Cérémonie de lancement officiel des JOSPIA 2026 (<?= count($liste) ?> participants)</h3>
+        <div class="table-wrap"><table>
+            <thead><tr><th>N°</th><th>Nom et prénom(s)</th><th>Profession</th><th>Contact</th><th>Heure</th><?php if (estAdmin()): ?><th class="no-print"></th><?php endif; ?></tr></thead>
+            <tbody>
+            <?php foreach ($liste as $i => $r): ?>
+                <tr><td><?= $i + 1 ?></td><td><strong><?= e($r['nom_prenoms']) ?></strong></td><td><?= e($r['profession']) ?></td><td class="mono"><?= e($r['contact']) ?></td><td><?= date('H:i', strtotime($r['created_at'])) ?></td>
+                <?php if (estAdmin()): ?><td class="no-print"><form method="post" onsubmit="return confirm('Supprimer cette ligne ?');" style="margin:0;"><input type="hidden" name="action" value="supprimer"><input type="hidden" name="jeton" value="<?= e(resJeton()) ?>"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-outline btn-sm">Supprimer</button></form></td><?php endif; ?></tr>
+            <?php endforeach; ?>
+            <?php if (!$liste): ?><tr><td colspan="6" class="text-center">Aucun participant enregistré pour le moment.</td></tr><?php endif; ?>
+            </tbody>
+        </table></div>
+    </div>
+</section>
+<style>@media print{.print-only{display:block!important}}</style>
+<?php require_once __DIR__ . '/../includes/footer.php'; ?>
