@@ -1,10 +1,10 @@
-"""Remplace le lieu (« LA PERRUCHE d'Anyama ») par le nom de l'école sur les deux modèles de certificat.
+"""Remplace le lieu (« LA PERRUCHE d'Anyama ») par « lieu à déterminer » sur les deux modèles de certificat.
 Part des originaux de tools/modeles_originaux/ et écrit dans assets/img/modeles/."""
 import sys
 from PIL import Image, ImageDraw, ImageFont
 import numpy as np
 
-LIEU = "Collège privé Henriette Dagri-Diabaté d’Anyama,"
+LIEU = "lieu à déterminer,"
 FONTS = 'assets/fonts/ttf/tinos-latin-%s-normal.ttf'
 SS = 4  # suréchantillonnage
 
@@ -31,7 +31,7 @@ def run(c):
     size = c['size']
     def mesure(s):
         fr = ImageFont.truetype(FONTS % '400', s); fb = ImageFont.truetype(FONTS % '700', s)
-        return fr.getlength('du ') + fb.getlength('22 au 28 décembre 2026 au ' + LIEU) + fr.getlength(' sous le thème central :')
+        return fr.getlength('du ') + fb.getlength('22 au 28 décembre 2026, ' + LIEU) + fr.getlength(' sous le thème central :')
     while mesure(size) > c['maxw']:
         size -= 0.1
     big = ImageFont.truetype(FONTS % '700', size * SS); reg = ImageFont.truetype(FONTS % '400', size * SS)
@@ -41,7 +41,7 @@ def run(c):
     d = ImageDraw.Draw(layer)
     base = round((c['top'] + 0.683 * c['size']) * SS) - c['top'] * SS + 20 * SS  # ligne de base dans le calque
     x = (c['cx'] - total / 2) * SS
-    for txt, fnt in [('du ', reg), ('22 au 28 décembre 2026 au ' + LIEU, big), (' sous le thème central :', reg)]:
+    for txt, fnt in [('du ', reg), ('22 au 28 décembre 2026, ' + LIEU, big), (' sous le thème central :', reg)]:
         d.text((x, base), txt, font=fnt, fill=255, anchor='ls')
         x += fnt.getlength(txt)
     layer = layer.resize((W, 80), Image.LANCZOS)
