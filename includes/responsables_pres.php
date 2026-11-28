@@ -25,7 +25,7 @@ function respPresRang($commission) {
               ['RESTAURATION', 6], ['PROTOCOLE', 7], ['SECURITE', 8], ['SANTE', 9], ['HYGIENE', 10], ['PEPINIERE', 11]] as [$k, $r]) {
         if (strpos($n, $k) !== false) return $r;
     }
-    return 99;
+    return 1.5; // commission hors liste (ex. Finance) : juste avant les Managers généraux, jamais en tête
 }
 /** Liste triée dans l'ordre de passage : de la 11e commission aux Managers généraux (MGA puis MG). */
 function respPresListe(PDO $pdo) {
