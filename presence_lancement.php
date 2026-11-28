@@ -1,8 +1,15 @@
 <?php
 $titrePage = "Liste de présence — Lancement officiel des JOSPIA 2026";
-require_once __DIR__ . '/includes/header.php';
+require_once __DIR__ . '/includes/init.php';
 require_once __DIR__ . '/includes/presence_lancement.php';
 presencePreparer($pdo);
+if (isset($_GET['compteur'])) { // compteur public (aucune donnée personnelle) utilisé par la présentation du site
+    $c = $pdo->query("SELECT COUNT(*) t, SUM(genre='Homme') h, SUM(genre='Femme') f FROM presence_lancement")->fetch();
+    header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store');
+    echo json_encode(['total' => (int)$c['t'], 'hommes' => (int)$c['h'], 'femmes' => (int)$c['f']]);
+    exit;
+}
+require_once __DIR__ . '/includes/header.php';
 $erreurs = []; $succes = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (trim((string)($_POST['site'] ?? '')) !== '') { http_response_code(400); exit; } // anti-robot
