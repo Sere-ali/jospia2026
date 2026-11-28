@@ -32,7 +32,7 @@ $lienForm = urlSite() . '/presence_lancement';
 <section class="section">
     <div class="container">
         <div class="section-titre no-print"><span class="eyebrow">Cérémonie de lancement</span><h2>Liste de présence</h2>
-            <p><strong><?= count($toutes) ?></strong> participant(s) : <strong><?= count($parGenre['Homme']) ?></strong> homme(s) · <strong><?= count($parGenre['Femme']) ?></strong> femme(s)<?= $parGenre[''] ? ' · ' . count($parGenre['']) . ' non précisé(s)' : '' ?>.</p></div>
+            <p id="pl-total"><strong><?= count($toutes) ?></strong> participant(s) : <strong><?= count($parGenre['Homme']) ?></strong> homme(s) · <strong><?= count($parGenre['Femme']) ?></strong> femme(s)<?= $parGenre[''] ? ' · ' . count($parGenre['']) . ' non précisé(s)' : '' ?>.</p></div>
         <div class="carte no-print" style="margin-bottom:18px;">
             <p>Lien du formulaire (à scanner via le QR code imprimé) : <a href="<?= e($lienForm) ?>" target="_blank" class="mono"><?= e($lienForm) ?></a></p>
             <p style="margin-top:10px;"><strong>Afficher :</strong>
@@ -41,8 +41,9 @@ $lienForm = urlSite() . '/presence_lancement';
                 <a href="<?= BASE_URL ?>/admin/presence_lancement?genre=Femme" class="btn btn-sm <?= $vue === 'Femme' ? 'btn-primaire' : 'btn-outline' ?>">Femmes (<?= count($parGenre['Femme']) ?>)</a></p>
             <a href="<?= BASE_URL ?>/admin/presence_lancement?csv=1<?= $vue ? '&genre=' . $vue : '' ?>" class="btn btn-primaire btn-sm">Télécharger (Excel / CSV)</a>
             <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">Imprimer la liste</button>
-            <a href="<?= BASE_URL ?>/admin/presence_lancement<?= $vue ? '?genre=' . $vue : '' ?>" class="btn btn-outline btn-sm">Actualiser</a>
+            
         </div>
+        <div id="pl-listes">
         <?php
         $groupes = $vue ? [$vue => $liste] : ['Homme' => $parGenre['Homme'], 'Femme' => $parGenre['Femme']];
         if (!$vue && $parGenre['']) $groupes[''] = $parGenre[''];
@@ -59,7 +60,31 @@ $lienForm = urlSite() . '/presence_lancement';
             </tbody>
         </table></div>
         <?php endforeach; ?>
+        </div>
     </div>
 </section>
+<script>
+// Mise à jour automatique : la liste se rafraîchit toute seule toutes les 5 secondes.
+(function () {
+    var busy = false;
+    function maj() {
+        if (busy || document.hidden) return;
+        busy = true;
+        fetch(location.href, { credentials: 'same-origin', cache: 'no-store' })
+            .then(function (r) { return r.text(); })
+            .then(function (t) {
+                var d = new DOMParser().parseFromString(t, 'text/html');
+                ['pl-total', 'pl-listes'].forEach(function (id) {
+                    var n = d.getElementById(id), c = document.getElementById(id);
+                    if (n && c && n.innerHTML !== c.innerHTML) c.innerHTML = n.innerHTML;
+                });
+            })
+            .catch(function () {})
+            .then(function () { busy = false; });
+    }
+    setInterval(maj, 5000);
+    document.addEventListener('visibilitychange', maj);
+})();
+</script>
 <style>@media print{.print-only{display:block!important}}</style>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
