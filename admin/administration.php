@@ -12,6 +12,7 @@ $cartes = [
     ['Identifiants', 'Retrouver un identifiant ou réinitialiser un mot de passe.', '/admin/identifiants'],
     ['Dortoirs', 'Occupation et capacité des dortoirs.', '/admin/dortoirs'],
     ['Listes dortoir/niveau', 'Listes nominatives par dortoir et par niveau (export Excel).', '/admin/listes'],
+    ['Écran de bienvenue (lancement)', 'Écran animé plein écran à projeter à l\'arrivée des invités : bienvenue, thème, QR de présence en direct.', '/bienvenue_lancement'],
     ['Présentation du site (lancement)', 'Diaporama interactif pour présenter le site à l\'assemblée : démonstrations en direct, QR de présence, test d\'entrée.', '/admin/presentation_site', ['Lien public (sans connexion)', '/presentation_site']],
     ['Présentation', 'Bataille de Kirina : travaux effectués, non effectués et difficultés de la commission (diaporama).', '/admin/presentation_administration', ['Modifier le contenu', '/admin/presentation_administration_edition']],
 ];
