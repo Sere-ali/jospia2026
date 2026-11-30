@@ -21,6 +21,13 @@ if ($cible === 'niveaux') {
     require __DIR__ . '/admin/seuils_niveaux.php';
     exit;
 }
+if ($cible === 'halaqat') {
+    header('X-Robots-Tag: noindex, nofollow');
+    header('Cache-Control: no-store');
+    $PARTAGE = true; $CODE_PARTAGE = $code;
+    require __DIR__ . '/admin/halaqat.php';
+    exit;
+}
 if ($cible === 'ressources') {
     header('X-Robots-Tag: noindex, nofollow');
     require_once __DIR__ . '/includes/ressources_sci.php';

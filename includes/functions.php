@@ -1218,6 +1218,7 @@ const LIENS_COURTS = [
     'logistique'  => ['Liste de la commission Logistique (lecture seule, à envoyer à son responsable)', null, 10],
     'protocole'   => ['Liste de la commission Protocole (lecture seule, à envoyer à son responsable)', null, 10],
     'niveaux'     => ['Niveaux selon les notes (commission scientifique)', null, 10],
+    'halaqat'     => ['Halaqât at-Ta’lîm : niveau de Coran (commission scientifique, sans compte)', null, 10],
     'ressources'  => ['Archives de la commission scientifique (fichiers à ouvrir ou télécharger, sans compte)', null, 10],
 ];
 function liensCourtsPreparer(PDO $pdo) {

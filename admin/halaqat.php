@@ -2,7 +2,8 @@
 require_once __DIR__ . '/../includes/init.php';
 require_once __DIR__ . '/../includes/ressources_sci.php';
 require_once __DIR__ . '/../includes/halaqat.php';
-exigerRole(['scientifique', 'admin', 'superadmin']);
+$PARTAGE = !empty($PARTAGE); // vrai quand la page est ouverte par le lien secret /l/CODE (sans compte)
+if (!$PARTAGE) exigerRole(['scientifique', 'admin', 'superadmin']);
 halaqatPreparer($pdo);
 
 function halaqatJson(array $d, int $code = 200) {
@@ -33,10 +34,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'assig
     $s->execute([$id]);
     $nom = $s->fetchColumn();
     if ($nom === false) halaqatJson(['ok' => false, 'message' => 'Séminariste introuvable.'], 404);
-    $u = utilisateurCourant();
-    $par = (string)($u['nom_affiche'] ?? $u['identifiant'] ?? ('compte#' . ($u['id'] ?? '')));
+    $u = $PARTAGE ? null : utilisateurCourant();
+    $par = $PARTAGE ? 'Lien partagé' : (string)($u['nom_affiche'] ?? $u['identifiant'] ?? ('compte#' . ($u['id'] ?? '')));
     $pdo->prepare("UPDATE seminaristes SET niveau_coran = ?, niveau_coran_date = NOW(), niveau_coran_par = ? WHERE id = ?")->execute([$niveau, mb_substr($par, 0, 120), $id]);
-    journaliser($pdo, 'Niveau de Coran affecté', $nom . ' : ' . HALAQAT_NIVEAUX[$niveau]);
+    if (!$PARTAGE) journaliser($pdo, 'Niveau de Coran affecté', $nom . ' : ' . HALAQAT_NIVEAUX[$niveau]);
     halaqatJson(['ok' => true, 'message' => 'Niveau « ' . HALAQAT_NIVEAUX[$niveau] . ' » enregistré pour ' . $nom . '.', 'niveau' => $niveau]);
 }
 
@@ -65,8 +66,8 @@ if (isset($_GET['csv'])) {
 
 $titrePage = "Halaqât at-Ta'lîm - Niveau de Coran";
 require_once __DIR__ . '/../includes/header.php';
-require_once __DIR__ . '/../includes/admin_nav.php';
-$base = BASE_URL . '/admin/halaqat';
+if (!$PARTAGE) require_once __DIR__ . '/../includes/admin_nav.php';
+$base = $PARTAGE ? BASE_URL . '/l/' . $CODE_PARTAGE : BASE_URL . '/admin/halaqat';
 ?>
 <section class="section">
     <div class="container">
