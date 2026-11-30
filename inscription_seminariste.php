@@ -152,6 +152,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['etape'] ?? '') !== 'ticket
                         <div class="help-text">Le numéro est inscrit sur votre ticket. Sans ticket valide, l'inscription n'est pas possible. Un ticket = un participant.</div>
                     </div>
                 </fieldset>
+                <div style="margin:4px 0 16px;padding:14px 16px;border-radius:12px;background:#fff4ec;border:1.5px solid #FD7521;color:#14301F;line-height:1.5;">
+                    <strong>🎟️ Pas encore de ticket ?</strong><br>
+                    Pour l'achat des tickets, veuillez contacter ces numéros :<br>
+                    <a href="tel:+2250546155398" style="font-weight:800;font-size:1.15rem;color:#c2540f;text-decoration:none;">05 46 15 53 98</a>
+                    &nbsp;/&nbsp;
+                    <a href="tel:+2250767752772" style="font-weight:800;font-size:1.15rem;color:#c2540f;text-decoration:none;">07 67 75 27 72</a>
+                </div>
                 <button type="submit" class="btn btn-primaire btn-block btn-envoi"><span>Vérifier mon ticket</span><i aria-hidden="true">→</i></button>
             </form>
             <?php else: ?>
