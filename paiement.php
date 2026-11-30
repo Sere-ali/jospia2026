@@ -33,7 +33,7 @@ $succes = null;
 <div class="form-page" style="padding:2rem 0 4rem;"><div class="container" style="max-width: 640px;">
     <div class="card p-4">
         <?php if ($matriculeNouveau): ?>
-            <div class="alert alert-succes">Inscription enregistrée - matricule <strong><?= e($matriculeNouveau) ?></strong>. Il reste à remettre les frais en espèces à la commission Finance pour la finaliser.</div>
+            <div class="alert alert-succes">Inscription enregistrée - matricule <strong><?= e($matriculeNouveau) ?></strong>. Votre inscription est validée.</div>
         <?php endif; ?>
         <h2 style="color:var(--primaire);text-align:center;margin-bottom:1rem;">Paiement en espèces</h2>
         

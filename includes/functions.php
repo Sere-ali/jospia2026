@@ -1247,4 +1247,15 @@ function paiementsPreparer(PDO $pdo) {
             $pdo->exec("UPDATE paiements SET paye_declare = 1 WHERE statut = 'en attente'");
         }
     } catch (Throwable $e) { error_log('Migration paye_declare : ' . $e->getMessage()); }
+    // Plus de validation manuelle : un séminariste inscrit avec un ticket acheté est validé automatiquement.
+    try {
+        if ($pdo->query("SHOW COLUMNS FROM seminaristes LIKE 'ticket_code'")->fetch()) {
+            $pdo->exec("UPDATE paiements p JOIN seminaristes s ON s.id = p.seminariste_id
+                SET p.statut = 'validé', p.paye_declare = 1,
+                    p.reference_transaction = IF(p.reference_transaction = '' OR p.reference_transaction IS NULL, CONCAT('ESPECES-', p.id), p.reference_transaction),
+                    p.code_recu = COALESCE(p.code_recu, SUBSTRING(MD5(CONCAT(p.id, RAND())), 1, 24)),
+                    p.date_validation = NOW(), p.montant = " . (int)FRAIS_PARTICIPATION . "
+                WHERE p.statut = 'en attente' AND s.ticket_code IS NOT NULL AND s.ticket_code <> ''");
+        }
+    } catch (Throwable $e) { error_log('Validation automatique : ' . $e->getMessage()); }
 }

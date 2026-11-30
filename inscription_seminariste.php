@@ -79,8 +79,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['etape'] ?? '') !== 'ticket
             'lieuResidence' => $lieuResidence, 'maladie' => $maladie, 'maladieAutre' => $maladieAutre, 'age' => $age, 'contact' => $contact,
             'parentNom' => $parentNom, 'parentLien' => $parentLien, 'parentContact' => $parentContact];
 
-        // Le dossier est créé ; le paiement en espèces sera enregistré et validé par la commission Finance.
+        // Le dossier est créé ; le ticket acheté vaut paiement, il est validé automatiquement.
         $r = creerInscriptionSeminariste($pdo, $donnees, $nomPhoto, $referenceTx, null, 0);
+        // Le ticket a été acheté : le paiement est validé automatiquement (plus de validation par la commission Finance).
+        validerPaiement($pdo, (int)$r['paiement_id'], null);
         try {
             $pdo->prepare("UPDATE seminaristes SET ticket_code = ? WHERE id = ?")->execute([$ticketValide, $r['id']]);
         } catch (PDOException $ex) {
@@ -101,9 +103,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['etape'] ?? '') !== 'ticket
             $_SESSION['compte_id'] = $compteNew['id'];
             $_SESSION['compte'] = $compteNew;
         }
-        // Le séminariste passe d'abord par l'étape « Paiement en espèces », puis arrive sur sa page.
-        if ($nouveauCompte) { redirect('/paiement?nouveau=1'); }
-        if (estConnecte()) { redirect('/espace/fiche?inscrit=1'); }
+        // Inscription validée automatiquement : le séminariste arrive directement sur sa page.
+        if ($nouveauCompte || estConnecte()) { redirect('/espace/fiche?inscrit=1'); }
 
         $succes = "Inscription reçue. Votre dortoir a été attribué automatiquement : " . $r['dortoir'] . ".";
         $identifiantsGeneres = ['id' => $r['identifiant'], 'mdp' => $r['mdp'], 'matricule' => $r['matricule'], 'dortoir' => $r['dortoir'], 'anyama' => $anyama, 'section' => $sectionFinale];
@@ -121,19 +122,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['etape'] ?? '') !== 'ticket
         </div>
 
         <?php if ($succes): ?>
-            <div class="alert alert-succes">Inscription enregistrée ! Il reste à effectuer le paiement pour la finaliser.</div>
+            <div class="alert alert-succes">Inscription enregistrée et validée !</div>
             <div class="carte" style="margin-bottom:24px;">
                 <h3>Votre inscription</h3>
                 <p class="mono"><strong>Matricule :</strong> <?= e($identifiantsGeneres['matricule']) ?><br>
                    <strong>Sous-comité :</strong> <?= e($identifiantsGeneres['anyama']) ?><br>
                    <strong>Section :</strong> <?= e($identifiantsGeneres['section']) ?></p>
-                <p>Vos <strong>identifiants de connexion</strong> et votre <strong>reçu</strong> seront disponibles dès que la commission Finance aura <strong>validé votre paiement</strong>. Notez votre matricule <strong><?= e($identifiantsGeneres['matricule']) ?></strong> : il vous permettra de les récupérer sur la page <a href="<?= BASE_URL ?>/statut">« Suivre mon paiement »</a>.</p>
+                <p>Votre inscription est <strong>validée automatiquement</strong> : vos <strong>identifiants de connexion</strong> et votre <strong>reçu</strong> sont disponibles. Notez votre matricule <strong><?= e($identifiantsGeneres['matricule']) ?></strong> : il vous permettra de les récupérer sur la page <a href="<?= BASE_URL ?>/statut">« Suivre mon paiement »</a>.</p>
             </div>
             <?php if (estConnecte()): require __DIR__ . '/includes/paiement_bloc.php'; else: ?>
                 <a href="<?= BASE_URL ?>/login" class="btn btn-primaire">Me connecter et payer</a>
             <?php endif; ?>
         <?php else: ?>
 
+            <?php if (!$ticketValide): ?>
+                <div style="margin:0 0 18px;padding:14px 16px;border-radius:12px;background:#fff4ec;border:1.5px solid #FD7521;color:#14301F;line-height:1.5;">
+                    <strong>🎟️ Pas encore de ticket ?</strong><br>
+                    Pour l'achat des tickets, veuillez contacter ces numéros :<br>
+                    <a href="tel:+2250546155398" style="font-weight:800;font-size:1.15rem;color:#c2540f;text-decoration:none;">05 46 15 53 98</a>
+                    &nbsp;/&nbsp;
+                    <a href="tel:+2250767752772" style="font-weight:800;font-size:1.15rem;color:#c2540f;text-decoration:none;">07 67 75 27 72</a>
+                </div>
+            <?php endif; ?>
             <?php foreach ($erreurs as $err): ?>
                 <div class="alert alert-erreur"><?= e($err) ?></div>
             <?php endforeach; ?>
@@ -152,13 +162,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['etape'] ?? '') !== 'ticket
                         <div class="help-text">Le numéro est inscrit sur votre ticket. Sans ticket valide, l'inscription n'est pas possible. Un ticket = un participant.</div>
                     </div>
                 </fieldset>
-                <div style="margin:4px 0 16px;padding:14px 16px;border-radius:12px;background:#fff4ec;border:1.5px solid #FD7521;color:#14301F;line-height:1.5;">
-                    <strong>🎟️ Pas encore de ticket ?</strong><br>
-                    Pour l'achat des tickets, veuillez contacter ces numéros :<br>
-                    <a href="tel:+2250546155398" style="font-weight:800;font-size:1.15rem;color:#c2540f;text-decoration:none;">05 46 15 53 98</a>
-                    &nbsp;/&nbsp;
-                    <a href="tel:+2250767752772" style="font-weight:800;font-size:1.15rem;color:#c2540f;text-decoration:none;">07 67 75 27 72</a>
-                </div>
                 <button type="submit" class="btn btn-primaire btn-block btn-envoi"><span>Vérifier mon ticket</span><i aria-hidden="true">→</i></button>
             </form>
             <?php else: ?>
