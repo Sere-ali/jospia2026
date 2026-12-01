@@ -132,7 +132,7 @@ require_once __DIR__ . '/../includes/header.php';
             <?php if ($seminariste['dortoir'] === 'Pépinière'): ?>
                 <p style="color:var(--texte-doux);">Les séminaristes du sous-comité <strong>Pépinière</strong> ne composent pas de test d'entrée. Niveau : <span class="pill pill-vert">Pépinière</span></p>
             <?php elseif (!$seminariste['test_complete']): ?>
-                <p>Vous n'avez pas encore composé le test d'entrée : <strong>10 questions, <?= (int)DUREE_TEST_MINUTES ?> minutes</strong>. Il détermine automatiquement votre niveau (<?= e(implode(', ', nomsNiveaux())) ?>).</p>
+                <p>Vous n'avez pas encore composé le test d'entrée : <strong>20 questions, <?= (int)DUREE_TEST_MINUTES ?> minutes</strong>. Il détermine automatiquement votre niveau (<?= e(implode(', ', nomsNiveaux())) ?>).</p>
                 <?php if (testOuvert($pdo)): ?>
                     <a href="<?= BASE_URL ?>/quiz" class="btn btn-or btn-block" style="font-size:1.15rem;padding:16px 20px;font-weight:800;">Composer le test d'entrée maintenant →</a>
                     <p class="help-text" style="margin-top:8px;">Le chrono démarre dès l'ouverture. Prévoyez <?= (int)DUREE_TEST_MINUTES ?> minutes sans interruption.</p>

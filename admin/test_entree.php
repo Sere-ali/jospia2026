@@ -35,7 +35,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
         <div class="section-titre">
             <span class="eyebrow">Commission scientifique</span>
             <h2>Test d'entrée</h2>
-            <p><?= TEST_NB_QUESTIONNAIRES ?> questionnaires de 10 questions. <strong>Anti-triche :</strong> chaque séminariste reçoit un test personnalisé de 10 questions (une par rubrique, choisie parmi les 50 variantes en faisant tourner les moins utilisées), avec les questions et les réponses A-B-C-D mélangées. Le test reste le même s'il se reconnecte. Durée : <?= DUREE_TEST_MINUTES ?> minutes, soumission automatique à la fin du temps. Noté sur 20 (2 points par bonne réponse).</p>
+            <p><?= TEST_NB_QUESTIONNAIRES ?> questionnaires de 20 questions (les 50 questionnaires d'origine fusionnés deux à deux). <strong>Anti-triche :</strong> chaque séminariste reçoit un test personnalisé de 20 questions (deux par rubrique, choisies parmi les 25 variantes en faisant tourner les moins utilisées), avec les questions et les réponses A-B-C-D mélangées. Le test reste le même s'il se reconnecte. Durée : <?= DUREE_TEST_MINUTES ?> minutes, soumission automatique à la fin du temps. Noté sur 20 (1 point par bonne réponse).</p>
         </div>
         <?php if (!empty($_SESSION['flash_succes'])): ?><div class="alert alert-succes"><?= e($_SESSION['flash_succes']) ?></div><?php unset($_SESSION['flash_succes']); endif; ?>
 
@@ -43,7 +43,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
 
         <div class="grid grid-3" style="margin-bottom:24px;">
             <div class="carte stat-card"><div class="chiffre"><?= $nbFaits ?> / <?= $nbTotal ?></div><div class="label">Tests composés</div></div>
-            <div class="carte stat-card"><div class="chiffre"><?= $nbQuestions ?></div><div class="label">Questions (<?= TEST_NB_QUESTIONNAIRES ?> questionnaires × 10)</div></div>
+            <div class="carte stat-card"><div class="chiffre"><?= $nbQuestions ?></div><div class="label">Questions (<?= TEST_NB_QUESTIONNAIRES ?> questionnaires × 20)</div></div>
             <div class="carte stat-card"><div class="chiffre"><?= DUREE_TEST_MINUTES ?> min</div><div class="label">Durée du test</div></div>
         </div>
 

@@ -96,12 +96,20 @@ try {
         $JOS_PARAMS['frais_participation'] = '5000';
     }
 } catch (Throwable $e) { /* table absente au premier démarrage */ }
+// Test d'entrée : 20 questions en 15 minutes (une seule fois ; modifiable ensuite dans « Paramètres du site »).
+try {
+    if (!isset($JOS_PARAMS['test_15min_v1'])) {
+        $__i = $pdo->prepare("INSERT INTO parametres (cle, valeur) VALUES (?, ?) ON DUPLICATE KEY UPDATE valeur = VALUES(valeur)");
+        $__i->execute(['duree_test_minutes', '15']); $__i->execute(['test_15min_v1', '1']);
+        $JOS_PARAMS['duree_test_minutes'] = '15';
+    }
+} catch (Throwable $e) { /* table absente au premier démarrage */ }
 // Frais de participation au séminaire (FCFA)
 define('FRAIS_PARTICIPATION', max(0, (int)($JOS_PARAMS['frais_participation'] ?? 5000)));
 // Seuil d'âge (inclus) jusqu'auquel le DORTOIR attribué devient automatiquement "Pépinière"
 define('AGE_PEPINIERE_SEUIL', (int)($JOS_PARAMS['age_pepiniere'] ?? 9));
 // Durée du test d'entrée (minutes)
-define('DUREE_TEST_MINUTES', max(1, (int)($JOS_PARAMS['duree_test_minutes'] ?? 20)));
+define('DUREE_TEST_MINUTES', max(1, (int)($JOS_PARAMS['duree_test_minutes'] ?? 15)));
 
 // Auto-migration : vérifiée une seule fois par démarrage du serveur (drapeau en mémoire/disque),
 // et non à chaque requête, pour ne pas ralentir le site.

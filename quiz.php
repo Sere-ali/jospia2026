@@ -40,7 +40,7 @@ if ($etat && strpos($etat, '|') !== false) {
 // Les questions et l'heure de début sont fixées côté serveur dès l'ouverture du test
 // (le chrono continue même si la page est rechargée, et la correction porte sur les mêmes questions).
 if (empty($_SESSION[$cleSession]['ids'])) {
-    // Anti-triche : test personnalisé (1 question par rubrique, la moins tirée), questions et réponses mélangées
+    // Anti-triche : test personnalisé (2 questions par rubrique, le couple le moins tiré), questions et réponses mélangées
     [$ids, $perms] = testComposer($pdo);
     $_SESSION[$cleSession] = ['ids' => $ids, 'perms' => $perms, 'debut' => time()];
     $pdo->prepare("INSERT INTO parametres (cle, valeur) VALUES (?, ?) ON DUPLICATE KEY UPDATE valeur = VALUES(valeur)")
@@ -65,7 +65,7 @@ if (empty($questions)) {
 }
 
 $tempsRestant = max(0, DUREE_TEST - (time() - (int)$_SESSION[$cleSession]['debut']));
-// Temps écoulé (ex. page rechargée après les 20 minutes) : soumission automatique
+// Temps écoulé (ex. page rechargée après la durée du test) : soumission automatique
 $tempsEcoule = $tempsRestant <= 0;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' || $tempsEcoule) {
