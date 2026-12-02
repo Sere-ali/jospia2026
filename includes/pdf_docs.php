@@ -967,7 +967,7 @@ function pdfTicket(array $t) {
     pdfEcrire($im, 58, $mx, 258, $vertF, $BA, $m1);
     $mois = defined('EVENT_MOIS_ANNEE') ? mb_strtolower(EVENT_MOIS_ANNEE, 'UTF-8') : 'décembre 2026';
     pdfEcrire($im, 20, $mx, 300, $noir, $R, 'Du ' . (defined('EVENT_JOUR_DEBUT') ? EVENT_JOUR_DEBUT : '22') . ' au ' . (defined('EVENT_JOUR_FIN') ? EVENT_JOUR_FIN : '28') . ' ' . $mois);
-    pdfEcrire($im, 15, $mx + 392, 300, $gris, $R, 'Lieu : à déterminer');
+    pdfEcrire($im, 15, $mx + 392, 300, $gris, $R, 'Lieu : ' . EVENT_LIEU);
     // QR code (lien du site) + numéro codé, en bas à droite
     $qr = QRCode::getMinimumQRCode($qrTexte, QR_ERROR_CORRECT_LEVEL_M);
     $nb = $qr->getModuleCount(); $cell = max(3, (int)floor(152 / $nb)); $q = $nb * $cell;
@@ -1028,7 +1028,7 @@ function pdfCouverture($n, array $codes) {
         imagefilledrectangle($im, $mx, 70, $mx + 330, 70 + 56, $orange); pdfEcrire($im, 28, $mx + 22, 70 + 40, $blanc, $BA, 'JOSPIA 2026', 3);
         pdfEcrire($im, 22, $mx, 190, $gris, $B, '15e ÉDITION');
         pdfEcrire($im, 20, $mx, 250, $noir, $R, 'Du 22 au 28 décembre 2026');
-        pdfEcrire($im, 15, $mx, 280, $gris, $R, 'Lieu : à déterminer');
+        pdfEcrire($im, 15, $mx, 280, $gris, $R, 'Lieu : ' . EVENT_LIEU);
         pdfEcrire($im, 20, $mx, 440, $vertF, $BA, 'JOSPIA, votre formation, notre priorité !');
         pdfEcrire($im, 18, $mx, 480, $orange, $BA, 'AEEMCI, pour une identité islamique !');
         $etiq('1re de couverture');
@@ -1080,7 +1080,7 @@ function pdfCouverture($n, array $codes) {
         pdfEcrire($im, 32, $mx, 180, $orange, $BA, 'AEEMCI, pour une identité islamique !');
         imagefilledrectangle($im, $mx, 215, $mx + 300, 221, $orange);
         pdfEcrire($im, 20, $mx, 275, $noir, $R, 'Du 22 au 28 décembre 2026');
-        pdfEcrire($im, 16, $mx, 308, $gris, $R, 'Lieu : à déterminer');
+        pdfEcrire($im, 16, $mx, 308, $gris, $R, 'Lieu : ' . EVENT_LIEU);
         pdfEcrire($im, 16, $mx, 360, $gris, $R, 'Secrétariat Régional Abidjan Nord · Sous-comités Anyama 1 & 2');
         $qr = QRCode::getMinimumQRCode(urlSite() . '/inscription_seminariste', QR_ERROR_CORRECT_LEVEL_M);
         $nb = $qr->getModuleCount(); $cell = max(3, (int)floor(250 / $nb)); $q = $nb * $cell; $qx = $W - 60 - $q; $qy = 150;

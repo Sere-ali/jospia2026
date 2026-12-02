@@ -6,7 +6,7 @@
                 <div class="pied-marque">
                     <div><strong><?= e(EVENT_NAME) ?></strong><?= e(EVENT_FULL) ?></div>
                 </div>
-                <p style="margin:14px 0 0;max-width:30em;">Du <?= e(EVENT_JOUR_DEBUT) ?> au <?= e(EVENT_JOUR_FIN) ?> <?= e(mb_strtolower(EVENT_MOIS_ANNEE, 'UTF-8')) ?> (lieu à déterminer). La JOSPIA est une activité de l'AEEMCI, organisée par les sous-comités AEEMCI d'Anyama.</p>
+                <p style="margin:14px 0 0;max-width:30em;">Du <?= e(EVENT_JOUR_DEBUT) ?> au <?= e(EVENT_JOUR_FIN) ?> <?= e(mb_strtolower(EVENT_MOIS_ANNEE, 'UTF-8')) ?> (<?= e(EVENT_LIEU) ?>). La JOSPIA est une activité de l'AEEMCI, organisée par les sous-comités AEEMCI d'Anyama.</p>
             </div>
             <div>
                 <h4>S'inscrire</h4>

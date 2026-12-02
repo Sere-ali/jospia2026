@@ -19,6 +19,8 @@ define('DB_SSL_CA', getenv('DB_SSL_CA') ?: ''); // chemin vers le certificat CA 
 
 // Nom / thème de l'événement (facile à changer chaque année)
 define('EVENT_NAME', 'JOSPIA 2026');
+// Lieu du séminaire
+define('EVENT_LIEU', 'Collège La Perruche à Niaman');
 define('EVENT_FULL', "Journées Spirituelles Islamiques d'Anyama 2026");
 
 // Dates de l'édition, affichées sur le badge des séminaristes
