@@ -1,10 +1,10 @@
-"""Remplace le lieu (« LA PERRUCHE d'Anyama ») par « Collège La Perruche à Niaman » sur les deux modèles de certificat.
+"""Remplace le lieu (« LA PERRUCHE d'Anyama ») par « Collège Privé Technique Professionnel La Perruche d’Anyama » sur les deux modèles de certificat.
 Part des originaux de tools/modeles_originaux/ et écrit dans assets/img/modeles/."""
 import sys
 from PIL import Image, ImageDraw, ImageFont
 import numpy as np
 
-LIEU = "Collège La Perruche à Niaman,"
+LIEU = "Collège Privé Technique Professionnel La Perruche d’Anyama,"
 FONTS = 'assets/fonts/ttf/tinos-latin-%s-normal.ttf'
 SS = 4  # suréchantillonnage
 

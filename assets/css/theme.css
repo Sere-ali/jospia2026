@@ -103,6 +103,12 @@ body::before {
         radial-gradient(55% 65% at 4% 96%, rgba(11, 138, 78, .12), transparent 60%), #fff;
 }
 .hero::before { display: none; }
+/* Photo du lieu (Collège Privé Technique Professionnel La Perruche) en fond de l'accueil, voilée pour garder le texte lisible */
+.hero.hero-lieu {
+    background:
+        linear-gradient(180deg, rgba(255,255,255,.97) 0%, rgba(255,255,255,.90) 40%, rgba(255,255,255,.68) 100%),
+        url("../img/lieu_perruche.jpg") center bottom / 100% auto no-repeat, #fff;
+}
 .hero-motif {
     position: absolute; inset: -40% -10% auto auto; width: 70vw; height: 140%; max-width: 900px; pointer-events: none; opacity: .5;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='84' viewBox='0 0 84 84'%3E%3Cg fill='none' stroke='%230B8A4E' stroke-opacity='.22' stroke-width='1.4'%3E%3Crect x='22' y='22' width='40' height='40'/%3E%3Crect x='22' y='22' width='40' height='40' transform='rotate(45 42 42)'/%3E%3C/g%3E%3C/svg%3E");

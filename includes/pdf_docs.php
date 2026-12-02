@@ -967,7 +967,8 @@ function pdfTicket(array $t) {
     pdfEcrire($im, 58, $mx, 258, $vertF, $BA, $m1);
     $mois = defined('EVENT_MOIS_ANNEE') ? mb_strtolower(EVENT_MOIS_ANNEE, 'UTF-8') : 'décembre 2026';
     pdfEcrire($im, 20, $mx, 300, $noir, $R, 'Du ' . (defined('EVENT_JOUR_DEBUT') ? EVENT_JOUR_DEBUT : '22') . ' au ' . (defined('EVENT_JOUR_FIN') ? EVENT_JOUR_FIN : '28') . ' ' . $mois);
-    pdfEcrire($im, 15, $mx + 392, 300, $gris, $R, 'Lieu : ' . EVENT_LIEU);
+    $lt = 'Lieu : ' . EVENT_LIEU; // calé à droite de la date, avant le QR code
+    pdfEcrire($im, 13, 1478 - pdfLargeurTexte(13, $R, $lt), 298, $gris, $R, $lt);
     // QR code (lien du site) + numéro codé, en bas à droite
     $qr = QRCode::getMinimumQRCode($qrTexte, QR_ERROR_CORRECT_LEVEL_M);
     $nb = $qr->getModuleCount(); $cell = max(3, (int)floor(152 / $nb)); $q = $nb * $cell;
