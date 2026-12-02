@@ -66,6 +66,15 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--vf);color:var(
 .theme{max-width:calc(var(--u)*82);font-weight:700;font-size:calc(var(--u)*4.1);line-height:1.35}
 .theme em{font-style:normal;color:var(--o)}
 .guil{font-size:calc(var(--u)*16);color:var(--o);line-height:.5;font-family:Georgia,serif;height:calc(var(--u)*6)}
+/* scène lieu */
+.lieuS{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*1.2)}
+.au{background:#fff4ec;color:var(--o);font-weight:900;letter-spacing:.2em;border-radius:999px;padding:.3em 1.4em;font-size:calc(var(--u)*2.4)}
+.col1{font-weight:600;font-size:calc(var(--u)*3);opacity:.95}
+.perr{font-weight:900;line-height:1;letter-spacing:-.01em;font-size:calc(var(--u)*8.5);background:linear-gradient(100deg,#fff 35%,#ffd2b3 50%,#fff 65%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:lueur 3.2s 2.2s ease-in-out infinite}
+@keyframes lueur{to{background-position:-150% 0}}
+.ville{font-weight:800;letter-spacing:.35em;color:var(--oc);font-size:calc(var(--u)*2.8)}
+.photoL{width:auto;height:calc(var(--u)*22);max-width:88vw;object-fit:cover;border-radius:calc(var(--u)*2);box-shadow:0 20px 60px rgba(0,0,0,.5);border:3px solid rgba(255,255,255,.7);display:block;animation:kb 12s ease-in-out infinite alternate}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.04)}}
 /* scène 4 : présence */
 .pres{display:flex;gap:calc(var(--u)*6);align-items:center;justify-content:center;flex-wrap:wrap}
 .qr{background:#fff;border-radius:calc(var(--u)*2.4);padding:calc(var(--u)*1.2);box-shadow:0 20px 60px rgba(0,0,0,.5);position:relative}
@@ -114,6 +123,18 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--vf);color:var(
   <div class="gros" style="font-size:calc(var(--u)*4.6)"><span class="mot" data-lettres="DES JOSPIA 2026" style="--d:1.7s"></span></div>
   <div class="ed in" style="--d:2.8s">15<sup>ème</sup> ÉDITION</div>
   <div class="dates in" style="--d:3.5s"><span>Du</span><b>22</b><span>au</span><b>28</b><span>décembre 2026</span></div>
+</section>
+
+<!-- 2b · Lieu -->
+<section class="scene" data-t="9500">
+  <div class="eyebrow in" style="--d:.2s">Rendez-vous</div>
+  <div class="lieuS">
+    <div class="au in" style="--d:.5s">AU</div>
+    <div class="col1 in" style="--d:.9s">Collège Privé Technique Professionnel</div>
+    <div class="perr zoom" style="--d:1.3s">LA PERRUCHE</div>
+    <div class="ville in" style="--d:2s">ANYAMA</div>
+  </div>
+  <img class="photoL zoom" style="--d:2.6s" src="<?= $B ?>/assets/img/lieu_perruche_bienv.jpg" alt="Collège Privé Technique Professionnel La Perruche, Anyama">
 </section>
 
 <!-- 3 · Thème -->
