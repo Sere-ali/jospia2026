@@ -1,6 +1,9 @@
 <?php
 require_once __DIR__ . '/../includes/init.php';
-exigerProtocole();
+$PARTAGE = !empty($PARTAGE);
+if (!$PARTAGE) exigerProtocole();
+$urlListe = $PARTAGE ? BASE_URL . '/l/' . $CODE_PARTAGE : BASE_URL . '/protocole/officiels';
+$urlForm = $PARTAGE ? $urlListe . '?p=enregistrer' : BASE_URL . '/protocole/enregistrer';
 date_default_timezone_set('Africa/Abidjan');
 require_once __DIR__ . '/../includes/protocole.php';
 protocolePreparer($pdo);
@@ -23,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($action === 'modifier') {
                 $pdo->prepare("UPDATE officiels_protocole SET nom_prenoms=?, profession=?, genre=?, contact=? WHERE id=?")->execute([mb_substr($nom, 0, 190), mb_substr($prof, 0, 190), $genre, $contact, $id]);
                 journaliser($pdo, 'Officiel modifié', $nom);
-                redirect(BASE_URL . '/protocole/officiels?ok=modifie');
+                redirect($urlListe . '?ok=modifie');
             } else {
                 $pdo->prepare("INSERT INTO officiels_protocole (nom_prenoms, profession, genre, contact) VALUES (?,?,?,?)")->execute([mb_substr($nom, 0, 190), mb_substr($prof, 0, 190), $genre, $contact]);
                 journaliser($pdo, 'Officiel enregistré', $nom);
@@ -39,8 +42,8 @@ $v = fn($k) => e($_POST[$k] ?? ($edit[$k] ?? ''));
 $gSel = $_POST['genre'] ?? ($edit['genre'] ?? '');
 
 require_once __DIR__ . '/../includes/header.php';
-if (estAdmin()) require_once __DIR__ . '/../includes/admin_nav.php';
-$base = BASE_URL . '/protocole/officiels';
+if (!$PARTAGE && estAdmin()) require_once __DIR__ . '/../includes/admin_nav.php';
+$base = $urlListe;
 ?>
 <section class="section">
     <div class="container" style="max-width:760px;">

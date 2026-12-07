@@ -28,6 +28,13 @@ if ($cible === 'halaqat') {
     require __DIR__ . '/admin/halaqat.php';
     exit;
 }
+if ($cible === 'officiels') {
+    header('X-Robots-Tag: noindex, nofollow');
+    header('Cache-Control: no-store');
+    $PARTAGE = true; $CODE_PARTAGE = $code;
+    require __DIR__ . '/protocole/' . (($_GET['p'] ?? '') === 'enregistrer' ? 'enregistrer' : 'officiels') . '.php';
+    exit;
+}
 if ($cible === 'ressources') {
     header('X-Robots-Tag: noindex, nofollow');
     require_once __DIR__ . '/includes/ressources_sci.php';

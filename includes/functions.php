@@ -1219,6 +1219,7 @@ const LIENS_COURTS = [
     'protocole'   => ['Liste de la commission Protocole (lecture seule, à envoyer à son responsable)', null, 10],
     'niveaux'     => ['Niveaux selon les notes (commission scientifique)', null, 10],
     'halaqat'     => ['Halaqât at-Ta’lîm : niveau de Coran (commission scientifique, sans compte)', null, 10],
+    'officiels'   => ['Officiels du protocole : formulaire + base avec progression (commission protocole, sans compte)', null, 10],
     'ressources'  => ['Archives de la commission scientifique (fichiers à ouvrir ou télécharger, sans compte)', null, 10],
 ];
 function liensCourtsPreparer(PDO $pdo) {
@@ -1226,6 +1227,16 @@ function liensCourtsPreparer(PDO $pdo) {
     if ($ok) return;
     $ok = true;
     $pdo->exec("CREATE TABLE IF NOT EXISTS liens_courts (cible VARCHAR(20) NOT NULL PRIMARY KEY, code VARCHAR(20) NOT NULL UNIQUE, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB");
+    // Lien « Officiels du protocole » créé une seule fois (le super administrateur peut ensuite le renouveler ou le désactiver dans « Liens »).
+    try {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS parametres (cle VARCHAR(80) NOT NULL PRIMARY KEY, valeur TEXT)");
+        $deja = $pdo->prepare("SELECT 1 FROM parametres WHERE cle = 'lien_officiels_v1'");
+        $deja->execute();
+        if (!$deja->fetchColumn()) {
+            $pdo->prepare("INSERT IGNORE INTO liens_courts (cible, code) VALUES ('officiels', 'mb3aq46sxt')")->execute();
+            $pdo->exec("INSERT IGNORE INTO parametres (cle, valeur) VALUES ('lien_officiels_v1', '1')");
+        }
+    } catch (Throwable $e) { error_log('Lien officiels : ' . $e->getMessage()); }
 }
 function codeCourt($longueur) {
     $alpha = 'abcdefghjkmnpqrstuvwxyz23456789';

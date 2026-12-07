@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../includes/init.php';
-exigerProtocole();
+$PARTAGE = !empty($PARTAGE); // vrai quand la page est ouverte par le lien secret /l/CODE (sans compte)
+if (!$PARTAGE) exigerProtocole();
 date_default_timezone_set('Africa/Abidjan');
 require_once __DIR__ . '/../includes/protocole.php';
 protocolePreparer($pdo);
@@ -38,8 +39,9 @@ if (isset($_GET['csv'])) {
 if (($_GET['ok'] ?? '') === 'modifie') $succes = "Officiel modifié.";
 
 require_once __DIR__ . '/../includes/header.php';
-if (estAdmin()) require_once __DIR__ . '/../includes/admin_nav.php';
-$base = BASE_URL . '/protocole/officiels';
+if (!$PARTAGE && estAdmin()) require_once __DIR__ . '/../includes/admin_nav.php';
+$base = $PARTAGE ? BASE_URL . '/l/' . $CODE_PARTAGE : BASE_URL . '/protocole/officiels';
+$urlForm = $PARTAGE ? $base . '?p=enregistrer' : BASE_URL . '/protocole/enregistrer';
 ?>
 <section class="section">
     <div class="container">
@@ -62,7 +64,7 @@ $base = BASE_URL . '/protocole/officiels';
                 <input type="text" name="q" placeholder="Nom, profession ou contact..." value="<?= e($q) ?>" style="max-width:240px;">
                 <button class="btn btn-outline btn-sm">Rechercher</button>
             </form>
-            <a href="<?= BASE_URL ?>/protocole/enregistrer" class="btn btn-primaire btn-sm">+ Enregistrer un officiel</a>
+            <a href="<?= $urlForm ?>" class="btn btn-primaire btn-sm">+ Enregistrer un officiel</a>
             <a href="<?= $base ?>?csv=1<?= $vue ? '&genre=' . $vue : '' ?>" class="btn btn-or btn-sm">Télécharger (Excel / CSV)</a>
             <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">Imprimer</button>
         </div>
@@ -73,7 +75,7 @@ $base = BASE_URL . '/protocole/officiels';
             <tbody>
             <?php foreach ($liste as $i => $r): ?>
                 <tr><td><?= $i + 1 ?></td><td><strong><?= e($r['nom_prenoms']) ?></strong></td><td><?= e($r['profession']) ?></td><td><?= e($r['genre']) ?></td><td class="mono"><?= e($r['contact']) ?></td>
-                <td class="no-print" style="white-space:nowrap;"><a href="<?= BASE_URL ?>/protocole/enregistrer?modifier=<?= (int)$r['id'] ?>" class="btn btn-sm btn-outline">Modifier</a>
+                <td class="no-print" style="white-space:nowrap;"><a href="<?= $urlForm . ($PARTAGE ? '&' : '?') ?>modifier=<?= (int)$r['id'] ?>" class="btn btn-sm btn-outline">Modifier</a>
                     <form method="post" style="display:inline;" onsubmit="return confirm('Supprimer cet officiel ?');"><input type="hidden" name="action" value="supprimer"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-sm btn-danger">Supprimer</button></form></td></tr>
             <?php endforeach; ?>
             <?php if (!$liste): ?><tr><td colspan="6" class="text-center">Aucun officiel enregistré.</td></tr><?php endif; ?>
