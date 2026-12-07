@@ -15,19 +15,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'suppr
 }
 
 $q = trim($_GET['q'] ?? '');
+$vue = in_array($_GET['fonction'] ?? '', ['Formateur', 'Imam'], true) ? $_GET['fonction'] : '';
 $where = '1=1'; $params = [];
-if ($q !== '') { $where = '(nom LIKE ? OR prenoms LIKE ? OR contact LIKE ?)'; $params = ["%$q%", "%$q%", "%$q%"]; }
+if ($vue) { $where .= ' AND fonction = ?'; $params[] = $vue; }
+if ($q !== '') { $where .= ' AND (nom LIKE ? OR prenoms LIKE ? OR contact LIKE ?)'; array_push($params, "%$q%", "%$q%", "%$q%"); }
 $st = $pdo->prepare("SELECT * FROM formateurs WHERE $where ORDER BY nom, prenoms, id");
 $st->execute($params);
 $liste = $st->fetchAll();
-$total = (int)$pdo->query("SELECT COUNT(*) FROM formateurs")->fetchColumn();
+$stats = $pdo->query("SELECT COUNT(*) total, SUM(fonction='Formateur') f, SUM(fonction='Imam') i FROM formateurs")->fetch();
+$total = (int)$stats['total'];
 
 if (isset($_GET['csv'])) {
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="formateurs_jospia2026.csv"');
     $o = fopen('php://output', 'w'); fwrite($o, "\xEF\xBB\xBF");
-    fputcsv($o, ['N°', 'Nom', 'Prénoms', 'Contact', 'Inscrit le'], ';');
-    foreach ($liste as $i => $r) fputcsv($o, [$i + 1, $r['nom'], $r['prenoms'], $r['contact'], $r['created_at']], ';');
+    fputcsv($o, ['N°', 'Nom', 'Prénoms', 'Fonction', 'Contact', 'Inscrit le'], ';');
+    foreach ($liste as $i => $r) fputcsv($o, [$i + 1, $r['nom'], $r['prenoms'], $r['fonction'], $r['contact'], $r['created_at']], ';');
     exit;
 }
 
@@ -48,23 +51,27 @@ $lien = rtrim((isset($_SERVER['HTTPS']) || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?
         </div>
 
         <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center;">
+            <a href="?" class="btn btn-sm <?= $vue === '' ? 'btn-primaire' : 'btn-outline' ?>">Tous (<?= $total ?>)</a>
+            <a href="?fonction=Formateur" class="btn btn-sm <?= $vue === 'Formateur' ? 'btn-primaire' : 'btn-outline' ?>">Formateurs (<?= (int)$stats['f'] ?>)</a>
+            <a href="?fonction=Imam" class="btn btn-sm <?= $vue === 'Imam' ? 'btn-primaire' : 'btn-outline' ?>">Imams (<?= (int)$stats['i'] ?>)</a>
             <form method="get" style="display:flex;gap:8px;margin:0;">
+                <?php if ($vue): ?><input type="hidden" name="fonction" value="<?= e($vue) ?>"><?php endif; ?>
                 <input type="text" name="q" placeholder="Nom, prénoms ou contact..." value="<?= e($q) ?>" style="max-width:240px;">
                 <button class="btn btn-outline btn-sm">Rechercher</button>
             </form>
-            <a href="?csv=1" class="btn btn-or btn-sm">Télécharger (Excel / CSV)</a>
+            <a href="?csv=1<?= $vue ? '&fonction=' . $vue : '' ?>" class="btn btn-or btn-sm">Télécharger (Excel / CSV)</a>
             <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">Imprimer</button>
         </div>
 
-        <h3 id="for-titre" style="margin:10px 0;">Formateurs inscrits (<?= count($liste) ?><?= $q !== '' ? ' sur ' . $total : '' ?>)</h3>
+        <h3 id="for-titre" style="margin:10px 0;">Formateurs et imams inscrits (<?= count($liste) ?><?= $q !== '' ? ' sur ' . $total : '' ?>)</h3>
         <div class="table-wrap" id="for-liste"><table>
-            <thead><tr><th>N°</th><th>Nom</th><th>Prénoms</th><th>Contact</th><th>Inscrit le</th><th class="no-print">Actions</th></tr></thead>
+            <thead><tr><th>N°</th><th>Nom</th><th>Prénoms</th><th>Fonction</th><th>Contact</th><th>Inscrit le</th><th class="no-print">Actions</th></tr></thead>
             <tbody>
             <?php foreach ($liste as $i => $r): ?>
-                <tr><td><?= $i + 1 ?></td><td><strong><?= e($r['nom']) ?></strong></td><td><?= e($r['prenoms']) ?></td><td class="mono"><?= e($r['contact']) ?></td><td><?= e(dateHeureAffiche($r['created_at'])) ?></td>
+                <tr><td><?= $i + 1 ?></td><td><strong><?= e($r['nom']) ?></strong></td><td><?= e($r['prenoms']) ?></td><td><?= e($r['fonction']) ?></td><td class="mono"><?= e($r['contact']) ?></td><td><?= e(dateHeureAffiche($r['created_at'])) ?></td>
                 <td class="no-print"><form method="post" style="display:inline;" onsubmit="return confirm('Supprimer ce formateur ?');"><input type="hidden" name="action" value="supprimer"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-sm btn-outline" style="color:#b3261e;">Supprimer</button></form></td></tr>
             <?php endforeach; ?>
-            <?php if (!$liste): ?><tr><td colspan="6" class="text-center">Aucun formateur enregistré pour le moment.</td></tr><?php endif; ?>
+            <?php if (!$liste): ?><tr><td colspan="7" class="text-center">Aucun formateur enregistré pour le moment.</td></tr><?php endif; ?>
             </tbody>
         </table></div>
     </div>

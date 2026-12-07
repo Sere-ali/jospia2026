@@ -12,4 +12,7 @@ function formateursPreparer(PDO $pdo) {
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         UNIQUE KEY uniq_formateur_contact (contact)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    if (!$pdo->query("SHOW COLUMNS FROM formateurs LIKE 'fonction'")->fetch()) {
+        $pdo->exec("ALTER TABLE formateurs ADD fonction VARCHAR(20) NOT NULL DEFAULT 'Formateur' AFTER prenoms");
+    }
 }
