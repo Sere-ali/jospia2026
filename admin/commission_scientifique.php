@@ -19,7 +19,6 @@ require_once __DIR__ . '/../includes/admin_nav.php';
             <div class="carte"><h3>Niveaux selon les notes</h3><p>Modifier le nom de chaque niveau et son intervalle de notes.</p><a href="<?= BASE_URL ?>/admin/seuils_niveaux" class="btn btn-primaire btn-sm">Ouvrir</a></div>
             <?php endif; ?>
             <div class="carte"><h3>Archives</h3><p>Fichiers Word et PDF de la commission : à ouvrir directement dans Word ou à télécharger.</p><a href="<?= BASE_URL ?>/admin/ressources_scientifique" class="btn btn-primaire btn-sm">Ouvrir</a></div>
-            <div class="carte"><h3>Formateurs : base et formulaire</h3><p>Les formateurs s'inscrivent (nom, prénoms, contact) pour recevoir leur badge et leur diplôme. Base et lien du formulaire à partager.</p><a href="<?= BASE_URL ?>/admin/formateurs" class="btn btn-primaire btn-sm">Ouvrir</a></div>
             <div class="carte"><h3>Halaqât at-Ta'lîm : niveau de Coran</h3><p>Affecter à chaque séminariste son niveau de Coran : At-Ta’sîs, At-Tamkîn, Al-Itqân ou Al-Ihsân.</p><a href="<?= BASE_URL ?>/admin/halaqat" class="btn btn-primaire btn-sm">Ouvrir</a></div>
             <div class="carte"><h3>Saisie des notes</h3><p>Saisir les notes des séminaristes par matière.</p><a href="<?= BASE_URL ?>/admin/notes" class="btn btn-primaire btn-sm">Ouvrir</a></div>
             <div class="carte"><h3>Bulletins</h3><p>Télécharger les bulletins en PDF (2 par feuille).</p><a href="<?= BASE_URL ?>/admin/bulletins_impression" class="btn btn-primaire btn-sm">Ouvrir</a></div>

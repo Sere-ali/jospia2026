@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/init.php';
-exigerRole(['scientifique', 'admin', 'superadmin']);
+exigerRole(['admin', 'superadmin']);
 date_default_timezone_set('Africa/Abidjan');
 require_once __DIR__ . '/../includes/formateurs.php';
 formateursPreparer($pdo);
@@ -37,7 +37,7 @@ $lien = rtrim((isset($_SERVER['HTTPS']) || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?
 ?>
 <section class="section">
     <div class="container">
-        <div class="section-titre no-print"><span class="eyebrow">Commission scientifique</span><h2>Base des formateurs</h2></div>
+        <div class="section-titre no-print"><span class="eyebrow">Commission administration</span><h2>Base des formateurs</h2></div>
         <?php foreach ($erreurs as $err): ?><div class="alert alert-erreur"><?= e($err) ?></div><?php endforeach; ?>
         <?php if ($succes): ?><div class="alert alert-succes"><?= e($succes) ?></div><?php endif; ?>
 

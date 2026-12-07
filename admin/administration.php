@@ -6,6 +6,7 @@ require_once __DIR__ . '/../includes/header.php';
 require_once __DIR__ . '/../includes/admin_nav.php';
 $cartes = [
     ['Membres commission', 'Liste, badges et diplômes des membres de commission.', '/admin/commissions'],
+    ['Formateurs', 'Base des formateurs inscrits (nom, prénoms, contact) pour leurs badges et diplômes, avec le lien du formulaire à partager.', '/admin/formateurs'],
     ['Séminaristes', 'Liste, fiches, badges et diplômes des séminaristes.', '/admin/seminaristes'],
     ['Badges', 'Badges par niveau (séminaristes) et par commission, en PDF.', '/admin/badges'],
     ['Diplômes', 'Diplômes par niveau et par commission, en PDF.', '/admin/diplomes'],
