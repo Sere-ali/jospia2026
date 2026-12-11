@@ -11,7 +11,7 @@ $resultats = $q !== '' ? santeRechercher($pdo, $q) : [];
 if ($q !== '' && mb_strlen($q) < 2) { $_SESSION['flash_erreur'] = "Saisissez au moins 2 caractères (matricule, nom ou prénom)."; }
 
 $stats = $pdo->query("SELECT
-    (SELECT COUNT(*) FROM sante_dossiers) AS dossiers,
+    (SELECT COUNT(*) FROM sante_dossiers d WHERE TRIM(COALESCE(d.allergies,'')) <> '' OR EXISTS (SELECT 1 FROM sante_cas c WHERE c.dossier_id = d.id)) AS dossiers,
     (SELECT COUNT(*) FROM sante_dossiers WHERE TRIM(COALESCE(allergies,'')) <> '') AS allergiques,
     (SELECT COUNT(*) FROM sante_cas) AS cas,
     (SELECT COUNT(*) FROM sante_cas WHERE DATE(date_cas) = CURDATE()) AS cas_jour")->fetch();

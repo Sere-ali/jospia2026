@@ -28,6 +28,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['flash_succes'] = $texte === '' ? "Allergies retirées du dossier." : "Allergies enregistrées.";
         redirect('/sante/dossier?type=' . $type . '&id=' . $personneId);
     }
+    if ($action === 'supprimer') {
+        if (!estSuperAdmin()) {
+            $_SESSION['flash_erreur'] = "Seul le super administrateur peut supprimer un dossier.";
+            redirect('/sante/dossier?type=' . $type . '&id=' . $personneId);
+        }
+        $pdo->prepare("DELETE FROM sante_cas WHERE dossier_id = ?")->execute([$dossierId]);
+        $pdo->prepare("DELETE FROM sante_dossiers WHERE id = ?")->execute([$dossierId]);
+        $_SESSION['flash_succes'] = "Dossier supprimé.";
+        redirect('/sante/index');
+    }
     if ($action === 'cas') {
         $erreurs = [];
         $maladie = trim((string)($_POST['maladie'] ?? ''));
@@ -91,6 +101,14 @@ require_once __DIR__ . '/../includes/header.php';
         <div class="fin-actions">
             <button type="button" class="btn btn-outline" onclick="window.print()">Imprimer le dossier</button>
             <a class="btn btn-primaire" href="#nouveau-cas">+ Enregistrer un cas</a>
+            <?php if (estSuperAdmin()): ?>
+            <form method="post" onsubmit="return confirm('Supprimer définitivement ce dossier et tous ses cas ? Cette action est irréversible.');">
+                <input type="hidden" name="action" value="supprimer">
+                <input type="hidden" name="type" value="<?= $type ?>">
+                <input type="hidden" name="id" value="<?= $personneId ?>">
+                <button type="submit" class="btn btn-danger">Supprimer le dossier</button>
+            </form>
+            <?php endif; ?>
         </div>
     </div>
 
