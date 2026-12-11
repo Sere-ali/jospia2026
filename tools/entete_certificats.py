@@ -12,7 +12,8 @@ TEXTE = 'Les Sous-Comités Anyama 1 et 2'
 # zone : boîte à effacer (x0, y0, x1, y1 exclus) ; mode : 'blanc' (fond blanc uni)
 CONFIG = [
     dict(f='certificat.jpg', x0=512, x1=764, base=129, zone=(506, 113, 770, 134), mode='blanc'),
-    dict(f='certificat_seminariste.jpg', x0=462, x1=684, base=141, zone=(456, 130, 690, 147), mode='blanc'),
+    # zone s'arrête avant la bordure dorée (lignes 144-146) : elle reste intacte
+    dict(f='certificat_seminariste.jpg', x0=462, x1=684, base=139, zone=(456, 130, 690, 144), mode='blanc'),
 ]
 
 

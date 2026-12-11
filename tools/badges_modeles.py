@@ -12,7 +12,7 @@ TEXTE_DATE = 'Du 22 au 28 décembre 2026'
 
 # Zone des deux anciennes pastilles et la nouvelle pastille (x0, y0, x1, y1)
 ZONE_DATE = (740, 1316, 1262, 1576)
-PASTILLE = (762, 1392, 1209, 1496)
+PASTILLE = (748, 1382, 1224, 1506)
 
 CONFIG = [
     dict(f='badge_commission.webp', fond='degrade', couleur_texte=(224, 112, 24), pastille='blanc'),
@@ -78,7 +78,7 @@ def run(c):
     effacer(im, ZONE_DATE, c['fond'])
     pastille(im, PASTILLE, c['pastille'])
     x0, y0, x1, y1 = PASTILLE
-    fnt = police_ajustee(TEXTE_DATE, (x1 - x0) * 0.9)
+    fnt = police_ajustee(TEXTE_DATE, (x1 - x0) * 0.93)
     d = ImageDraw.Draw(im)
     d.text(((x0 + x1) / 2, (y0 + y1) / 2), TEXTE_DATE, font=fnt, fill=c['couleur_texte'], anchor='mm')
 
