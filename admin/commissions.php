@@ -46,7 +46,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                     <p>Clé de signature non configurée (variable d'environnement COMMISSIONS_CLE).</p>
                 <?php else: ?>
                 <ul style="margin:10px 0 0;padding-left:18px;">
-                <?php foreach (listeCommissions() as $cS): ?>
+                <?php foreach (commissionsAcceptees($pdo) as $cS): ?>
                     <li><strong><?= e($cS) ?></strong> : <a href="<?= e(commissionLien($cS)) ?>" target="_blank"><?= e(commissionLien($cS)) ?></a></li>
                 <?php endforeach; ?>
                 </ul>

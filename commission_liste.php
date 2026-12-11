@@ -5,7 +5,7 @@ require_once __DIR__ . '/includes/commissions_liens.php';
 header('X-Robots-Tag: noindex, nofollow');
 header('Cache-Control: no-store');
 
-$lien = commissionDepuisLien($_GET['sig'] ?? '', $_GET['exp'] ?? '');
+$lien = commissionDepuisLien($_GET['sig'] ?? '', $_GET['exp'] ?? '', $pdo);
 if (isset($lien['erreur'])) {
     http_response_code(404);
     $message = $lien['erreur'] === 'expire'
