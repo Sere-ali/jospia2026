@@ -5,11 +5,15 @@ require_once __DIR__ . '/includes/commissions_liens.php';
 header('X-Robots-Tag: noindex, nofollow');
 header('Cache-Control: no-store');
 
-$sigle = commissionDepuisSignature($_GET['sig'] ?? '');
-if (!$sigle) {
+$lien = commissionDepuisLien($_GET['sig'] ?? '', $_GET['exp'] ?? '');
+if (isset($lien['erreur'])) {
     http_response_code(404);
-    die('<div style="font-family:sans-serif;padding:40px;text-align:center;color:#8a1f1f;"><h2>Lien invalide</h2><p>Ce lien n\'est plus actif. Demandez un nouveau lien à l\'administration.</p></div>');
+    $message = $lien['erreur'] === 'expire'
+        ? 'Ce lien a expiré (il est valable 24 heures). Demandez un nouveau lien à l\'administration.'
+        : 'Ce lien n\'est pas valide. Demandez un nouveau lien à l\'administration.';
+    die('<div style="font-family:sans-serif;padding:40px;text-align:center;color:#8a1f1f;"><h2>Lien ' . ($lien['erreur'] === 'expire' ? 'expiré' : 'invalide') . '</h2><p>' . e($message) . '</p></div>');
 }
+$sigle = $lien['sigle'];
 
 $st = $pdo->prepare("SELECT nom_prenoms, contact, matricule FROM membres_commission WHERE UPPER(commission) = ? ORDER BY nom_prenoms");
 $st->execute([$sigle]);
@@ -31,7 +35,7 @@ require __DIR__ . '/includes/header.php';
 ?>
 <section class="section"><div class="container" style="max-width:820px;">
     <div class="section-titre"><span class="eyebrow">JOSPIA 2026</span><h2>Commission <?= e($sigle) ?></h2><p><?= e($libelle) ?></p></div>
-    <p class="no-print" style="text-align:center;"><?= count($liste) ?> membre(s) inscrit(s) &middot; <a href="?sig=<?= e(rawurlencode((string)($_GET['sig'] ?? ''))) ?>&amp;export=1" class="btn btn-outline btn-sm">Exporter en Excel</a> <a href="#" onclick="window.print();return false;" class="btn btn-outline btn-sm">Imprimer</a></p>
+    <p class="no-print" style="text-align:center;"><?= count($liste) ?> membre(s) inscrit(s) &middot; <a href="?sig=<?= e(rawurlencode((string)$_GET['sig'])) ?>&amp;exp=<?= (int)$_GET['exp'] ?>&amp;export=1" class="btn btn-outline btn-sm">Exporter en Excel</a> <a href="#" onclick="window.print();return false;" class="btn btn-outline btn-sm">Imprimer</a></p>
     <div class="table-wrap">
         <table>
             <thead><tr><th>N°</th><th>Nom et prénoms</th><th>Contact</th><th>Matricule</th></tr></thead>

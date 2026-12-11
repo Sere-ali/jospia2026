@@ -15,7 +15,7 @@ RewriteRule ^uploads/photos/([A-Za-z0-9._-]+)$ photo.php?f=$1 [L,QSA]
 RewriteRule ^archives/[a-f0-9]{24}/.+$ archives_fichier.php [L]
 
 # Base d'une commission (lien signé, sans compte)
-RewriteRule ^commission/([a-f0-9]{24})/?$ commission_liste.php?sig=$1 [L,QSA]
+RewriteRule ^commission/([a-f0-9]{24})/([0-9]{10})/?$ commission_liste.php?sig=$1&exp=$2 [L,QSA]
 
 # Lien court /l/CODE
 RewriteRule ^l/([A-Za-z0-9]{4,20})/?$ l.php?c=$1 [L,QSA]
