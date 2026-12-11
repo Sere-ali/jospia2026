@@ -14,6 +14,9 @@ RewriteRule ^uploads/photos/([A-Za-z0-9._-]+)$ photo.php?f=$1 [L,QSA]
 # Archives de la commission scientifique : lien signé d'un fichier
 RewriteRule ^archives/[a-f0-9]{24}/.+$ archives_fichier.php [L]
 
+# Base d'une commission (lien signé, sans compte)
+RewriteRule ^commission/([a-f0-9]{24})/?$ commission_liste.php?sig=$1 [L,QSA]
+
 # Lien court /l/CODE
 RewriteRule ^l/([A-Za-z0-9]{4,20})/?$ l.php?c=$1 [L,QSA]
 

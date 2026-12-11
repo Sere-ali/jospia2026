@@ -40,6 +40,18 @@ require_once __DIR__ . '/../includes/admin_nav.php';
     <div class="container">
         <div class="section-titre" style="text-align:left;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
             <h2>Membres de commission (<?= count($membres) ?>)</h2>
+            <details class="carte" style="margin:12px 0;padding:12px 16px;">
+                <summary><strong>Lien de la base de chaque commission</strong> (à envoyer au responsable, lecture seule, sans compte)</summary>
+                <?php require_once __DIR__ . '/../includes/commissions_liens.php'; if (commissionCle() === ''): ?>
+                    <p>Clé de signature non configurée (variable d'environnement COMMISSIONS_CLE).</p>
+                <?php else: ?>
+                <ul style="margin:10px 0 0;padding-left:18px;">
+                <?php foreach (listeCommissions() as $cS): ?>
+                    <li><strong><?= e($cS) ?></strong> : <a href="<?= e(commissionLien($cS)) ?>" target="_blank"><?= e(commissionLien($cS)) ?></a></li>
+                <?php endforeach; ?>
+                </ul>
+                <?php endif; ?>
+            </details>
             <a href="<?= BASE_URL ?>/admin/badges_commission" class="btn btn-or btn-sm">Télécharger tous les badges en PDF (4/page)</a>
         </div>
 
