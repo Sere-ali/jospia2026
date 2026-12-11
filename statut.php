@@ -6,28 +6,26 @@ $resultat = null;
 $erreur = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $_SESSION['statut_essais'] = ($_SESSION['statut_essais'] ?? 0) + 1;
-    if ($_SESSION['statut_essais'] > 10) {
-        $erreur = "Trop de tentatives. Réessayez plus tard.";
+    $matricule = strtoupper(trim($_POST['matricule'] ?? ''));
+    $contact = numeroLocal($_POST['contact'] ?? '');
+    $cleEssais = 'statut:' . $matricule;
+    tentativesPreparer($pdo);
+    if (tentativeBloquee($pdo, $cleEssais)) {
+        $erreur = "Trop de tentatives échouées. Réessayez dans 15 minutes.";
     } else {
-        $matricule = strtoupper(trim($_POST['matricule'] ?? ''));
-        $contact = numeroLocal($_POST['contact'] ?? '');
         $st = $pdo->prepare("SELECT s.id, s.nom_prenoms, s.matricule FROM seminaristes s WHERE s.matricule = ? AND s.contact = ? LIMIT 1");
         $st->execute([$matricule, $contact]);
         $sem = $st->fetch();
         if (!$sem) {
+            tentativeEchec($pdo, $cleEssais);
             $erreur = "Aucune inscription trouvée avec ce matricule et ce numéro.";
         } else {
+            tentativesEffacer($pdo, $cleEssais);
             $stP = $pdo->prepare("SELECT statut FROM paiements WHERE seminariste_id = ? ORDER BY id DESC LIMIT 1");
             $stP->execute([$sem['id']]);
             $p = $stP->fetch();
-            $ids = null;
-            if ($p && $p['statut'] === 'validé') {
-                $stC = $pdo->prepare("SELECT identifiant, mdp_initial FROM comptes WHERE seminariste_id = ? LIMIT 1");
-                $stC->execute([$sem['id']]);
-                $ids = $stC->fetch() ?: null;
-            }
-            $resultat = ['nom' => $sem['nom_prenoms'], 'statut' => $p['statut'] ?? 'aucun', 'ids' => $ids];
+            // Aucun identifiant ni mot de passe affiché ici : ils sont remis à part, par l'administration
+            $resultat = ['nom' => $sem['nom_prenoms'], 'statut' => $p['statut'] ?? 'aucun'];
         }
     }
 }
@@ -46,12 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <h3><?= e($resultat['nom']) ?></h3>
                 <?php if ($resultat['statut'] === 'validé'): ?>
                     <div class="alert alert-succes">Paiement validé.</div>
-                    <?php if ($resultat['ids'] && $resultat['ids']['mdp_initial'] !== null): ?>
-                        <p class="mono"><strong>Identifiant :</strong> <?= e($resultat['ids']['identifiant']) ?><br>
-                           <strong>Mot de passe :</strong> <?= e($resultat['ids']['mdp_initial']) ?></p>
-                    <?php else: ?>
-                        <p>Connectez-vous avec votre identifiant (votre numéro) et le mot de passe que vous avez choisi.</p>
-                    <?php endif; ?>
+                    <p>Connectez-vous avec votre identifiant (votre numéro) et votre mot de passe. Si vous ne le connaissez plus, adressez-vous à l'administration.</p>
                     <a href="<?= BASE_URL ?>/login" class="btn btn-primaire">Me connecter et voir mon reçu</a>
                 <?php elseif ($resultat['statut'] === 'en attente'): ?>
                     <div class="alert alert-info" style="background:#fff8e1;border:1px solid #ffe08a;padding:12px;border-radius:8px;">Paiement en attente de validation par la commission Finance. Revenez un peu plus tard.</div>

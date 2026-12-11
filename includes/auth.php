@@ -1,5 +1,8 @@
 <?php
 if (session_status() === PHP_SESSION_NONE) {
+    // Cookie de session : inaccessible au JavaScript, envoyé seulement au même site, HTTPS quand il est disponible
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'httponly' => true, 'secure' => $https, 'samesite' => 'Lax']);
     session_start();
 }
 
@@ -148,4 +151,81 @@ function exigerProtocole() {
 function estScientifique() {
     $u = utilisateurCourant();
     return $u && in_array($u['role'], ['scientifique', 'superadmin'], true);
+}
+
+/* ==========================================================================
+ * Sécurité : en-têtes HTTP, jeton anti-CSRF, limitation des tentatives
+ * ========================================================================== */
+
+if (PHP_SAPI !== 'cli' && !headers_sent()) {
+    header('X-Frame-Options: SAMEORIGIN', true);
+    header('Referrer-Policy: strict-origin-when-cross-origin', true);
+    header('X-Content-Type-Options: nosniff', true);
+    header("Content-Security-Policy: frame-ancestors 'self'", true);
+}
+
+/** Jeton anti-CSRF lié à la session (créé une seule fois par session). */
+function csrfJeton() {
+    if (empty($_SESSION['csrf'])) {
+        $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf'];
+}
+
+/** Refuse toute requête POST dont le jeton ne correspond pas à la session. */
+function csrfVerifier() {
+    if (PHP_SAPI === 'cli' || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+        return;
+    }
+    $recu = $_POST['_csrf'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+    if (!is_string($recu) || $recu === '' || empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], $recu)) {
+        http_response_code(403);
+        die('<div style="font-family:sans-serif;padding:40px;text-align:center;color:#8a1f1f;"><h2>Formulaire expiré</h2><p>Votre session a expiré ou la page a été rechargée. Rafraîchissez la page et réessayez.</p><a href="javascript:history.back()">Retour</a></div>');
+    }
+}
+
+// Ajoute automatiquement le jeton à chaque formulaire POST des pages HTML
+if (PHP_SAPI !== 'cli') {
+    $jetonPage = htmlspecialchars(csrfJeton(), ENT_QUOTES, 'UTF-8');
+    ob_start(function ($tampon) use ($jetonPage) {
+        if (stripos($tampon, '<form') === false) {
+            return $tampon;
+        }
+        return preg_replace(
+            '/(<form\b[^>]*\bmethod\s*=\s*["\']?post["\']?[^>]*>)/i',
+            '$1<input type="hidden" name="_csrf" value="' . $jetonPage . '">',
+            $tampon
+        );
+    });
+    csrfVerifier();
+}
+
+/* ---- Limitation des tentatives (connexion, suivi de paiement) ---- */
+
+function tentativesPreparer($pdo) {
+    $pdo->exec("CREATE TABLE IF NOT EXISTS tentatives_connexion (cle VARCHAR(190) PRIMARY KEY, echecs INT NOT NULL DEFAULT 0, bloque_jusqua DATETIME NULL) ENGINE=InnoDB");
+}
+
+/** Vrai si la clé est bloquée en ce moment. */
+function tentativeBloquee($pdo, $cle) {
+    $st = $pdo->prepare("SELECT bloque_jusqua FROM tentatives_connexion WHERE cle = ?");
+    $st->execute([$cle]);
+    $jusqua = $st->fetchColumn();
+    return $jusqua && strtotime($jusqua) > time();
+}
+
+/** Enregistre un échec ; au bout de $max échecs, bloque la clé $minutes minutes. */
+function tentativeEchec($pdo, $cle, $max = 5, $minutes = 15) {
+    $pdo->prepare("INSERT INTO tentatives_connexion (cle, echecs) VALUES (?, 1) ON DUPLICATE KEY UPDATE echecs = echecs + 1")->execute([$cle]);
+    $st = $pdo->prepare("SELECT echecs FROM tentatives_connexion WHERE cle = ?");
+    $st->execute([$cle]);
+    if ((int)$st->fetchColumn() >= $max) {
+        $jusqua = date('Y-m-d H:i:s', time() + $minutes * 60);
+        $pdo->prepare("UPDATE tentatives_connexion SET echecs = 0, bloque_jusqua = ? WHERE cle = ?")->execute([$jusqua, $cle]);
+    }
+}
+
+/** Efface les échecs après une réussite. */
+function tentativesEffacer($pdo, $cle) {
+    $pdo->prepare("DELETE FROM tentatives_connexion WHERE cle = ?")->execute([$cle]);
 }

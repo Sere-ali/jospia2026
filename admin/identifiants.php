@@ -76,7 +76,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                         <td><?= $l['role'] === 'membre' ? 'Commission ' . e($l['commission']) : 'Séminariste' ?></td>
                         <td class="mono"><?= e($l['matricule']) ?></td>
                         <td class="mono"><strong><?= e($l['identifiant']) ?></strong></td>
-                        <td class="mono"><?= $l['mdp_initial'] !== null ? e($l['mdp_initial']) : '<small>modifié par la personne</small>' ?></td>
+                        <td class="mono"><?= $l['mdp_initial'] !== null ? e($l['mdp_initial']) : '<small>non conservé (compte déjà utilisé)</small>' ?></td>
                         <td>
                             <form method="post" onsubmit="return confirm('Réinitialiser le mot de passe de cette personne ?');">
                                 <input type="hidden" name="reinit" value="<?= (int)$l['id'] ?>">

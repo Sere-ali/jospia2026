@@ -22,6 +22,25 @@ $page = basename($_SERVER['PHP_SELF']);
 <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/theme.css?v=<?= @filemtime(__DIR__ . "/../assets/css/theme.css") ?>">
 <link rel="stylesheet" href="<?= BASE_URL ?>/assets/css/form.css?v=<?= @filemtime(__DIR__ . "/../assets/css/form.css") ?>">
 <script>document.documentElement.classList.add('js');</script>
+<meta name="csrf-token" content="<?= e(csrfJeton()) ?>">
+<script>
+/* Ajoute le jeton anti-CSRF à chaque requête fetch qui modifie des données */
+(function () {
+  var m = document.querySelector('meta[name="csrf-token"]');
+  if (!m || !window.fetch) return;
+  var fetchOrigine = window.fetch;
+  window.fetch = function (url, options) {
+    options = options || {};
+    var methode = (options.method || 'GET').toUpperCase();
+    if (methode !== 'GET' && methode !== 'HEAD') {
+      var entetes = new Headers(options.headers || {});
+      if (!entetes.has('X-CSRF-Token')) entetes.set('X-CSRF-Token', m.content);
+      options.headers = entetes;
+    }
+    return fetchOrigine.call(this, url, options);
+  };
+})();
+</script>
 </head>
 <body>
 <nav class="navbar">
