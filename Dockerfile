@@ -25,6 +25,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 python3
     && pip3 install --no-cache-dir --break-system-packages opencv-python-headless==4.10.0.84 numpy \
     && rm -rf /var/lib/apt/lists/* /root/.cache
 
+# Détourage des photos (fond retiré, remplacé par un fond neutre) : rembg + modèle u2net, téléchargé au build.
+# --no-deps pour ne pas toucher à OpenCV (épinglé ci-dessus) ; les dépendances utiles sont listées ensuite.
+RUN pip3 install --no-cache-dir --break-system-packages --no-deps rembg==2.0.91 \
+    && pip3 install --no-cache-dir --break-system-packages onnxruntime pooch pymatting scipy scikit-image pillow \
+    && mkdir -p /opt/rembg \
+    && python3 -c "import urllib.request; urllib.request.urlretrieve('https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2net.onnx', '/opt/rembg/u2net.onnx')" \
+    && rm -rf /root/.cache
+ENV U2NET_HOME=/opt/rembg
+
 # Active mod_rewrite (non strictement requis par le site, mais utile
 # et sans risque si vous ajoutez des règles plus tard)
 RUN a2enmod rewrite deflate expires headers

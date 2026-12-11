@@ -51,6 +51,7 @@ else { $urlRetour = BASE_URL . (estAdmin() ? '/admin/dashboard' : '/admin/commis
             <a href="<?= BASE_URL ?>/admin/users" class="btn btn-sm <?= $pageAdmin==='users.php'?'btn-primaire':'btn-outline' ?>">Comptes admin</a>
             <a href="<?= BASE_URL ?>/admin/activite" class="btn btn-sm <?= $pageAdmin==='activite.php'?'btn-primaire':'btn-outline' ?>">Activité journalière</a>
             <a href="<?= BASE_URL ?>/admin/parametres" class="btn btn-sm <?= $pageAdmin==='parametres.php'?'btn-primaire':'btn-outline' ?>">Paramètres du site</a>
+            <a href="<?= BASE_URL ?>/admin/detourer_photos" class="btn btn-sm <?= $pageAdmin==='detourer_photos.php'?'btn-primaire':'btn-outline' ?>">Détourer les photos</a>
         <?php endif; ?>
     </div>
     <?php endif; ?>

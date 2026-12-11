@@ -70,6 +70,26 @@ function photoRedimensionner($chemin, $ext, $max = 700) {
 }
 
 /** Upload sécurisé d'une photo, retourne le nom de fichier stocké ou null */
+/**
+ * Détourage automatique : retire l'arrière-plan de la photo et le remplace par un fond gris neutre
+ * (docker/detour.py, rembg). Le fichier garde son nom et son format. En cas d'échec (Python absent,
+ * mémoire, délai), la photo d'origine est conservée. Renvoie true si la photo a été détourée.
+ */
+function photoDetourer($chemin, $ext) {
+    $ext = strtolower((string)$ext);
+    if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) return false;
+    $script = __DIR__ . '/../docker/detour.py';
+    if (!is_file($chemin) || !is_file($script) || !function_exists('shell_exec')) return false;
+    $sortie = $chemin . '.detoure.' . $ext;
+    @unlink($sortie);
+    @shell_exec('timeout 90 python3 ' . escapeshellarg($script) . ' ' . escapeshellarg($chemin) . ' ' . escapeshellarg($sortie) . ' 2>/dev/null');
+    if (is_file($sortie) && filesize($sortie) > 0 && @getimagesize($sortie)) {
+        return @rename($sortie, $chemin);
+    }
+    @unlink($sortie);
+    return false;
+}
+
 function uploadPhoto($fichier, $sousDossier = 'photos') {
     if (!isset($fichier) || $fichier['error'] !== UPLOAD_ERR_OK) {
         return null;
@@ -87,6 +107,8 @@ function uploadPhoto($fichier, $sousDossier = 'photos') {
     if (move_uploaded_file($fichier['tmp_name'], $cheminDestination)) {
         // Réduit la photo (les photos de téléphone pèsent 2 à 5 Mo) : pages et base beaucoup plus légères
         photoRedimensionner($cheminDestination, $ext);
+        // Fond retiré et remplacé par un fond neutre (les photos des badges sont toujours détourées)
+        try { photoDetourer($cheminDestination, $ext); } catch (Throwable $e) {}
         // Copie durable en base de données : le disque du site est effacé à chaque mise à jour
         photoSauvegarderEnBase($nomFichier, $cheminDestination, $ext);
         try { photoVisage($GLOBALS['pdo'], $nomFichier); } catch (Throwable $e) {} // détection du visage dès l'envoi (recadrage automatique des badges)
