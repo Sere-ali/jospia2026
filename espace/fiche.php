@@ -78,7 +78,6 @@ require_once __DIR__ . '/../includes/header.php';
                 <p><strong>Matricule :</strong> <span class="mono"><?= e($membre['matricule']) ?></span><br>
                    <strong>Commission :</strong> <?= e($membre['commission']) ?><br>
                    <strong>Contact :</strong> <?= e($membre['contact']) ?><br>
-                   <strong>Identifiant de connexion :</strong> <span class="mono"><?= e(utilisateurCourant()['identifiant'] ?? $membre['contact']) ?></span><br>
                    <strong>Inscrit le :</strong> <?= date('d/m/Y', strtotime($membre['created_at'])) ?></p>
             </div>
             <div>
