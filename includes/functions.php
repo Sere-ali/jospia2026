@@ -177,6 +177,17 @@ function nomCommissionComplet($commission) {
     return $map[mb_strtoupper($c, 'UTF-8')] ?? $c;
 }
 
+/** Qualité imprimée sur le diplôme de membre de commission.
+ *  MG -> « MANAGER GÉNÉRAL », MGA -> « MANAGER GÉNÉRAL ADJOINT », autres -> « MEMBRE DE LA COMMISSION <nom> ». */
+function qualiteDiplomeCommission($commission) {
+    $sigle = mb_strtoupper(trim((string)$commission), 'UTF-8');
+    $nom = nomCommissionComplet($sigle);
+    $sans = strtr(mb_strtoupper($nom, 'UTF-8'), ['É'=>'E','È'=>'E','Ê'=>'E','À'=>'A','Â'=>'A','Ô'=>'O','Ç'=>'C','Î'=>'I','Ï'=>'I','Û'=>'U','Ù'=>'U']);
+    if ($sigle === 'MGA' || strpos($sans, 'MANAGER GENERAL ADJOINT') === 0) return 'MANAGER GÉNÉRAL ADJOINT';
+    if ($sigle === 'MG' || $sans === 'MANAGER GENERAL') return 'MANAGER GÉNÉRAL';
+    return 'MEMBRE DE LA COMMISSION ' . $nom;
+}
+
 /** Réglage des niveaux (noms + notes de passage), modifiable par la commission scientifique. Défaut (grille officielle) : IQRA 0-7, ILM 8-11, BASĪRA 12-15, HIKMA 16-20 (frères et sœurs). */
 function reglageNiveaux($relire = false) {
     static $c = null;
