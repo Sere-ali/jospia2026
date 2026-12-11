@@ -1,0 +1,381 @@
+<?php
+require_once __DIR__ . '/../includes/init.php';
+exigerRole(['finance', 'admin', 'superadmin']);
+require_once __DIR__ . '/../includes/finance_compta.php';
+date_default_timezone_set('Africa/Abidjan');
+financeComptaPreparer($pdo);
+
+$titrePage = "Trésorerie du séminaire";
+$vuesValides = ['accueil', 'recettes', 'depenses', 'budgets', 'journal'];
+$vue = in_array($_GET['vue'] ?? '', $vuesValides, true) ? $_GET['vue'] : 'accueil';
+
+// ---------- Actions (annuler / rétablir / budgets) ----------
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action = $_POST['action'] ?? '';
+    $typeOp = ($_POST['type'] ?? '') === 'depense' ? 'depense' : 'recette';
+    $table = $typeOp === 'depense' ? 'fin_depenses' : 'fin_recettes';
+    $id = (int)($_POST['id'] ?? 0);
+
+    if ($action === 'annuler' || $action === 'retablir') {
+        $op = $pdo->prepare("SELECT * FROM $table WHERE id = ?");
+        $op->execute([$id]);
+        $ligne = $op->fetch();
+        if (!$ligne) {
+            $_SESSION['flash_erreur'] = "Opération introuvable.";
+        } elseif ($action === 'annuler') {
+            $motif = trim((string)($_POST['motif'] ?? ''));
+            if (mb_strlen($motif) < 3) {
+                $_SESSION['flash_erreur'] = "Indiquez un motif d'annulation (3 caractères minimum). L'opération reste visible dans le journal.";
+            } else {
+                $pdo->prepare("UPDATE $table SET statut='annule', motif_annulation=?, annule_nom=?, annule_at=NOW() WHERE id=?")
+                    ->execute([mb_substr($motif, 0, 255), finCompteNom(), $id]);
+                $libelleOp = $typeOp === 'depense' ? $ligne['designation'] : $ligne['libelle'];
+                finJournal($pdo, 'annulation', $typeOp, $id, 'Annulée : ' . $libelleOp . ' (' . finFormatFcfa($ligne['montant']) . ') — motif : ' . $motif);
+                $_SESSION['flash_succes'] = "Opération annulée. Elle reste visible (barrée) et compte dans le journal.";
+            }
+        } else {
+            $pdo->prepare("UPDATE $table SET statut='valide', motif_annulation=NULL, modifie_nom=?, modifie_at=NOW() WHERE id=?")
+                ->execute([finCompteNom(), $id]);
+            finJournal($pdo, 'retablissement', $typeOp, $id, 'Rétablie');
+            $_SESSION['flash_succes'] = "Opération rétablie.";
+        }
+        redirect('/finance/tresorerie?vue=' . ($typeOp === 'depense' ? 'depenses' : 'recettes'));
+    }
+
+    if ($action === 'budgets') {
+        $budgets = $_POST['budget'] ?? [];
+        $responsables = $_POST['responsable'] ?? [];
+        $maj = $pdo->prepare("UPDATE fin_budgets SET budget = ?, responsable = ?, modifie_nom = ?, modifie_at = NOW() WHERE commission = ?");
+        $modifies = 0;
+        foreach (FIN_COMMISSIONS as $c) {
+            if (!array_key_exists($c, (array)$budgets)) continue;
+            $montant = trim((string)$budgets[$c]) === '' ? 0 : finMontant($budgets[$c]);
+            if ($montant === null) { $_SESSION['flash_erreur'] = "Budget invalide pour la commission $c."; redirect('/finance/tresorerie?vue=budgets'); }
+            $resp = mb_substr(trim((string)($responsables[$c] ?? '')), 0, 150);
+            $maj->execute([$montant, $resp, finCompteNom(), $c]);
+            $modifies++;
+        }
+        finJournal($pdo, 'budgets', 'budget', null, "Budgets mis à jour ($modifies commissions)");
+        $_SESSION['flash_succes'] = "Budgets enregistrés.";
+        redirect('/finance/tresorerie?vue=budgets');
+    }
+    redirect('/finance/tresorerie?vue=' . $vue);
+}
+
+// ---------- Données ----------
+$t = finTotaux($pdo);
+$recettes = $pdo->query("SELECT * FROM fin_recettes ORDER BY date_operation DESC, id DESC")->fetchAll();
+$depenses = $pdo->query("SELECT * FROM fin_depenses ORDER BY date_operation DESC, id DESC")->fetchAll();
+$journal = $vue === 'journal' ? $pdo->query("SELECT * FROM fin_journal ORDER BY id DESC LIMIT 400")->fetchAll() : [];
+$derniere = $pdo->query("SELECT MAX(d) FROM (SELECT MAX(modifie_at) d FROM fin_depenses UNION ALL SELECT MAX(created_at) FROM fin_recettes UNION ALL SELECT MAX(created_at) FROM fin_depenses) x")->fetchColumn();
+
+require_once __DIR__ . '/../includes/header.php';
+require_once __DIR__ . '/../includes/finance_nav.php';
+
+$vuesLibelles = [
+    'accueil' => 'Vue d\'ensemble', 'recettes' => 'Recettes', 'depenses' => 'Dépenses',
+    'budgets' => 'Budgets par commission', 'journal' => 'Journal de traçabilité',
+];
+$pourcent = fn($part, $tout) => $tout > 0 ? min(100, round($part / $tout * 100)) : 0;
+?>
+
+<section class="section fin">
+<div class="container">
+
+    <div class="fin-entete">
+        <div>
+            <span class="eyebrow">Commission Finance</span>
+            <h2>Trésorerie du séminaire</h2>
+            <p class="fin-sous">Saisie quotidienne des recettes et des dépenses, du début à la fin du séminaire. Chaque opération garde son auteur et son historique.</p>
+        </div>
+        <div class="fin-actions">
+            <a class="btn btn-primaire" href="<?= BASE_URL ?>/finance/saisie?type=recette">+ Nouvelle recette</a>
+            <a class="btn btn-or" href="<?= BASE_URL ?>/finance/saisie?type=depense">+ Nouvelle dépense</a>
+            <a class="btn btn-outline" href="<?= BASE_URL ?>/finance/rapport">Rapport financier</a>
+        </div>
+    </div>
+
+    <?php if (!empty($_SESSION['flash_succes'])): ?>
+        <div class="alert alert-succes fin-alerte"><?= e($_SESSION['flash_succes']) ?></div>
+        <?php unset($_SESSION['flash_succes']); ?>
+    <?php endif; ?>
+    <?php if (!empty($_SESSION['flash_erreur'])): ?>
+        <div class="alert alert-erreur fin-alerte"><?= e($_SESSION['flash_erreur']) ?></div>
+        <?php unset($_SESSION['flash_erreur']); ?>
+    <?php endif; ?>
+
+    <nav class="fin-onglets" aria-label="Sections de la trésorerie">
+        <?php foreach ($vuesLibelles as $cle => $libelle): ?>
+            <a href="<?= BASE_URL ?>/finance/tresorerie?vue=<?= $cle ?>" class="fin-onglet <?= $vue === $cle ? 'actif' : '' ?>"><?= e($libelle) ?></a>
+        <?php endforeach; ?>
+    </nav>
+
+    <?php if ($vue === 'accueil'): ?>
+        <div class="fin-kpi-grille">
+            <div class="fin-kpi vert">
+                <span class="fin-kpi-label">Total des recettes</span>
+                <span class="fin-kpi-valeur"><?= finFormatFcfa($t['recettes']) ?></span>
+                <span class="fin-kpi-sous"><?= (int)$t['nb_recettes'] ?> encaissement(s)</span>
+            </div>
+            <div class="fin-kpi or">
+                <span class="fin-kpi-label">Total des dépenses</span>
+                <span class="fin-kpi-valeur"><?= finFormatFcfa($t['depenses']) ?></span>
+                <span class="fin-kpi-sous"><?= (int)$t['nb_depenses'] ?> décaissement(s)</span>
+            </div>
+            <div class="fin-kpi <?= $t['solde'] >= 0 ? 'vert' : 'rouge' ?>">
+                <span class="fin-kpi-label">Solde (recettes − dépenses)</span>
+                <span class="fin-kpi-valeur"><?= finFormatFcfa($t['solde']) ?></span>
+                <span class="fin-kpi-sous"><?= $t['solde'] >= 0 ? 'Excédent' : 'Déficit' ?></span>
+            </div>
+            <div class="fin-kpi gris">
+                <span class="fin-kpi-label">Budget consommé</span>
+                <span class="fin-kpi-valeur"><?= $t['taux_budget'] === null ? 'n/d' : round($t['taux_budget'] * 100) . ' %' ?></span>
+                <span class="fin-kpi-sous">sur <?= finFormatFcfa($t['budget_total']) ?> de budgets</span>
+            </div>
+        </div>
+
+        <div class="fin-deux">
+            <div class="carte">
+                <h3 class="fin-titre-carte">Dépenses par commission</h3>
+                <?php foreach (FIN_COMMISSIONS as $c): $d = $t['par_commission'][$c]; $p = $pourcent($d['depense'], $d['budget']); ?>
+                    <div class="fin-barre-ligne">
+                        <div class="fin-barre-tete">
+                            <a href="<?= BASE_URL ?>/finance/tresorerie?vue=depenses&commission=<?= urlencode($c) ?>"><strong><?= e($c) ?></strong></a>
+                            <span><?= finFormatFcfa($d['depense']) ?> / <?= finFormatFcfa($d['budget']) ?></span>
+                        </div>
+                        <div class="fin-barre"><span class="<?= $d['budget'] > 0 && $d['depense'] > $d['budget'] ? 'depasse' : '' ?>" style="width: <?= $p ?>%"></span></div>
+                    </div>
+                <?php endforeach; ?>
+                <p class="fin-note">Une commission sans budget renseigné apparaît à 0 % : renseignez-le dans l'onglet « Budgets ».</p>
+            </div>
+
+            <div class="carte">
+                <h3 class="fin-titre-carte">Recettes par source</h3>
+                <?php foreach (FIN_SOURCES_RECETTES as $s): $m = $t['par_source'][$s] ?? 0; $p = $pourcent($m, $t['recettes']); ?>
+                    <div class="fin-barre-ligne">
+                        <div class="fin-barre-tete"><span><?= e($s) ?></span><span><?= finFormatFcfa($m) ?></span></div>
+                        <div class="fin-barre"><span style="width: <?= $p ?>%"></span></div>
+                    </div>
+                <?php endforeach; ?>
+                <h3 class="fin-titre-carte" style="margin-top:22px;">Trésorerie par mode de paiement</h3>
+                <table class="fin-table-simple" data-no-export>
+                    <thead><tr><th>Mode</th><th class="droite">Encaissé</th><th class="droite">Décaissé</th><th class="droite">Solde</th></tr></thead>
+                    <tbody>
+                    <?php foreach (FIN_MODES as $m): $en = $t['par_mode_rec'][$m] ?? 0; $dec = $t['par_mode_dep'][$m] ?? 0; ?>
+                        <tr><td><?= e($m) ?></td><td class="droite"><?= finFormatFcfa($en) ?></td><td class="droite"><?= finFormatFcfa($dec) ?></td><td class="droite"><strong><?= finFormatFcfa($en - $dec) ?></strong></td></tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="carte" style="margin-top:22px;">
+            <div class="fin-barre-outils">
+                <h3 class="fin-titre-carte" style="margin:0;">Dernières opérations</h3>
+                <span class="fin-note" style="margin:0;"><?= $derniere ? 'Dernière saisie : ' . date('d/m/Y H:i', strtotime($derniere)) : 'Aucune saisie pour le moment' ?></span>
+            </div>
+            <?php
+            $recentes = array_merge(
+                array_map(fn($r) => $r + ['_type' => 'recette'], array_slice($recettes, 0, 8)),
+                array_map(fn($r) => $r + ['_type' => 'depense'], array_slice($depenses, 0, 8))
+            );
+            usort($recentes, fn($a, $b) => strcmp($b['date_operation'] . $b['id'], $a['date_operation'] . $a['id']));
+            $recentes = array_slice($recentes, 0, 10);
+            ?>
+            <div class="fin-table-wrap">
+            <table data-no-export>
+                <thead><tr><th>Date</th><th>Type</th><th>Libellé</th><th>Mode</th><th class="droite">Montant</th><th>Saisi par</th></tr></thead>
+                <tbody>
+                <?php foreach ($recentes as $r): $estRec = $r['_type'] === 'recette'; ?>
+                    <tr class="<?= $r['statut'] === 'annule' ? 'annulee' : '' ?>">
+                        <td><?= date('d/m/Y', strtotime($r['date_operation'])) ?></td>
+                        <td><span class="fin-pastille <?= $estRec ? 'vert' : 'or' ?>"><?= $estRec ? 'Recette' : 'Dépense' ?></span></td>
+                        <td><?= e($estRec ? $r['libelle'] : $r['designation']) ?><?= $estRec ? '' : '<br><small class="fin-note">' . e($r['commission']) . '</small>' ?></td>
+                        <td><?= e($r['mode']) ?></td>
+                        <td class="droite"><strong><?= finFormatFcfa($r['montant']) ?></strong></td>
+                        <td><?= e($r['saisi_nom']) ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                <?php if (!$recentes): ?><tr><td colspan="6" class="text-center">Aucune opération saisie. Commencez par « Nouvelle recette » ou « Nouvelle dépense ».</td></tr><?php endif; ?>
+                </tbody>
+            </table>
+            </div>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($vue === 'recettes' || $vue === 'depenses'): $estRec = $vue === 'recettes'; $liste = $estRec ? $recettes : $depenses; $type = $estRec ? 'recette' : 'depense';
+        $filtreCommission = $estRec ? '' : trim((string)($_GET['commission'] ?? '')); ?>
+        <div class="carte">
+            <div class="fin-barre-outils">
+                <div class="fin-recherche">
+                    <input type="search" id="fin-recherche" placeholder="Rechercher (libellé, pièce, bénéficiaire, montant…)" autocomplete="off">
+                    <select id="fin-statut" aria-label="Statut">
+                        <option value="">Tous les statuts</option>
+                        <option value="valide">Valides</option>
+                        <option value="annule">Annulées</option>
+                    </select>
+                    <?php if (!$estRec): ?>
+                    <select id="fin-commission" aria-label="Commission">
+                        <option value="">Toutes les commissions</option>
+                        <?php foreach (FIN_COMMISSIONS as $c): ?><option value="<?= e($c) ?>" <?= $filtreCommission === $c ? 'selected' : '' ?>><?= e($c) ?></option><?php endforeach; ?>
+                    </select>
+                    <?php endif; ?>
+                </div>
+                <a class="btn btn-primaire btn-sm" href="<?= BASE_URL ?>/finance/saisie?type=<?= $type ?>">+ <?= $estRec ? 'Nouvelle recette' : 'Nouvelle dépense' ?></a>
+            </div>
+            <p class="fin-note"><span id="fin-compteur"><?= count($liste) ?></span> opération(s) affichée(s). Une opération erronée se <strong>annule</strong> (elle reste visible) ; elle ne se supprime pas.</p>
+
+            <div class="fin-table-wrap">
+            <table id="fin-liste" data-no-export>
+                <thead>
+                <tr>
+                    <th>N°</th><th>Date</th>
+                    <?php if ($estRec): ?><th>Source</th><th>Libellé / donateur</th><?php else: ?><th>Commission</th><th>Désignation</th><th>Bénéficiaire</th><?php endif; ?>
+                    <th>N° pièce</th><th>Mode</th><th class="droite">Montant</th><th>Saisi par</th><th>Statut</th><th>Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($liste as $r): $valide = $r['statut'] !== 'annule';
+                    $recherche = mb_strtolower(implode(' ', [$r['date_operation'], $r['libelle'] ?? $r['designation'], $r['numero_piece'], $r['mode'], $r['montant'], $r['saisi_nom'], $r['source'] ?? $r['commission'], $r['beneficiaire'] ?? '', $r['observations']]), 'UTF-8'); ?>
+                    <tr class="<?= $valide ? '' : 'annulee' ?>"
+                        data-statut="<?= $valide ? 'valide' : 'annule' ?>"
+                        data-commission="<?= e($r['commission'] ?? '') ?>"
+                        data-recherche="<?= e($recherche) ?>">
+                        <td><?= (int)$r['id'] ?></td>
+                        <td><?= date('d/m/Y', strtotime($r['date_operation'])) ?></td>
+                        <?php if ($estRec): ?>
+                            <td><?= e($r['source']) ?></td>
+                            <td><?= e($r['libelle']) ?><?php if ($r['observations']): ?><br><small class="fin-note"><?= e($r['observations']) ?></small><?php endif; ?></td>
+                        <?php else: ?>
+                            <td><span class="fin-pastille or"><?= e($r['commission']) ?></span></td>
+                            <td><?= e($r['designation']) ?><?php if ($r['observations']): ?><br><small class="fin-note"><?= e($r['observations']) ?></small><?php endif; ?></td>
+                            <td><?= e($r['beneficiaire']) ?></td>
+                        <?php endif; ?>
+                        <td class="mono"><?= e($r['numero_piece'] ?: '—') ?></td>
+                        <td><?= e($r['mode']) ?></td>
+                        <td class="droite"><strong><?= finFormatFcfa($r['montant']) ?></strong></td>
+                        <td><?= e($r['saisi_nom']) ?><br><small class="fin-note"><?= date('d/m/Y H:i', strtotime($r['created_at'])) ?></small><?php if ($r['modifie_nom']): ?><br><small class="fin-note">Modifiée par <?= e($r['modifie_nom']) ?></small><?php endif; ?></td>
+                        <td>
+                            <?php if ($valide): ?><span class="fin-pastille vert">Valide</span>
+                            <?php else: ?><span class="fin-pastille rouge">Annulée</span><br><small class="fin-note"><?= e($r['motif_annulation']) ?><br>par <?= e($r['annule_nom']) ?></small><?php endif; ?>
+                        </td>
+                        <td class="fin-actions-ligne">
+                            <?php if ($valide): ?>
+                                <a class="btn btn-outline btn-sm" href="<?= BASE_URL ?>/finance/saisie?type=<?= $type ?>&id=<?= (int)$r['id'] ?>">Modifier</a>
+                                <form method="post" onsubmit="var m = prompt('Motif de l\'annulation (obligatoire) :'); if (m === null || m.trim().length < 3) return false; this.motif.value = m.trim(); return confirm('Annuler cette opération ? Elle restera visible et tracée.');">
+                                    <input type="hidden" name="action" value="annuler">
+                                    <input type="hidden" name="type" value="<?= $type ?>">
+                                    <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+                                    <input type="hidden" name="motif" value="">
+                                    <button type="submit" class="btn btn-danger btn-sm">Annuler</button>
+                                </form>
+                            <?php else: ?>
+                                <form method="post" onsubmit="return confirm('Rétablir cette opération ?');">
+                                    <input type="hidden" name="action" value="retablir">
+                                    <input type="hidden" name="type" value="<?= $type ?>">
+                                    <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+                                    <button type="submit" class="btn btn-outline btn-sm">Rétablir</button>
+                                </form>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                <?php if (!$liste): ?>
+                    <tr><td colspan="13" class="text-center">Aucune <?= $estRec ? 'recette' : 'dépense' ?> saisie pour le moment.</td></tr>
+                <?php endif; ?>
+                </tbody>
+            </table>
+            </div>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($vue === 'budgets'):
+        $budgetsCourants = $pdo->query("SELECT * FROM fin_budgets")->fetchAll(PDO::FETCH_UNIQUE); ?>
+        <div class="carte">
+            <h3 class="fin-titre-carte">Budget alloué à chaque commission</h3>
+            <p class="fin-note">Renseignez le budget (FCFA) et le responsable de chaque commission. Le reste disponible se met à jour automatiquement à partir des dépenses valides.</p>
+            <form method="post">
+                <input type="hidden" name="action" value="budgets">
+                <div class="fin-table-wrap">
+                <table data-no-export>
+                    <thead><tr><th>Commission</th><th>Budget alloué (FCFA)</th><th>Responsable</th><th class="droite">Dépensé</th><th class="droite">Reste disponible</th><th style="min-width:160px;">% consommé</th></tr></thead>
+                    <tbody>
+                    <?php foreach (FIN_COMMISSIONS as $c): $d = $t['par_commission'][$c]; $p = $pourcent($d['depense'], $d['budget']); $b = $budgetsCourants[$c] ?? ['budget' => 0, 'responsable' => '']; ?>
+                        <tr>
+                            <td><strong><?= e($c) ?></strong></td>
+                            <td><input type="number" class="fin-champ-budget" name="budget[<?= e($c) ?>]" min="0" step="1" value="<?= (int)$b['budget'] ?>" aria-label="Budget <?= e($c) ?>"></td>
+                            <td><input type="text" name="responsable[<?= e($c) ?>]" value="<?= e($b['responsable']) ?>" maxlength="150" placeholder="Nom du responsable" aria-label="Responsable <?= e($c) ?>"></td>
+                            <td class="droite"><?= finFormatFcfa($d['depense']) ?></td>
+                            <td class="droite"><?= finFormatFcfa($d['budget'] - $d['depense']) ?></td>
+                            <td><div class="fin-barre"><span class="<?= $d['budget'] > 0 && $d['depense'] > $d['budget'] ? 'depasse' : '' ?>" style="width: <?= $p ?>%"></span></div></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+                </div>
+                <div class="fin-actions" style="margin-top:18px;justify-content:flex-end;">
+                    <button type="submit" class="btn btn-primaire">Enregistrer les budgets</button>
+                </div>
+            </form>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($vue === 'journal'): ?>
+        <div class="carte">
+            <h3 class="fin-titre-carte">Journal de traçabilité</h3>
+            <p class="fin-note">Toutes les saisies, modifications, annulations et changements de budget, avec la date, l'heure et le compte. Les 400 dernières actions sont affichées.</p>
+            <div class="fin-table-wrap">
+            <table data-no-export>
+                <thead><tr><th>Date et heure</th><th>Compte</th><th>Action</th><th>Type</th><th>N°</th><th>Détail</th></tr></thead>
+                <tbody>
+                <?php foreach ($journal as $j): ?>
+                    <tr>
+                        <td><?= date('d/m/Y H:i:s', strtotime($j['quand'])) ?></td>
+                        <td><?= e($j['compte_nom']) ?></td>
+                        <td><span class="fin-pastille <?= $j['action'] === 'annulation' ? 'rouge' : ($j['action'] === 'creation' ? 'vert' : 'or') ?>"><?= e(ucfirst($j['action'])) ?></span></td>
+                        <td><?= e($j['type_operation'] === 'depense' ? 'Dépense' : ($j['type_operation'] === 'recette' ? 'Recette' : ($j['type_operation'] === 'budget' ? 'Budget' : '—'))) ?></td>
+                        <td><?= $j['operation_id'] ? (int)$j['operation_id'] : '—' ?></td>
+                        <td><?= e($j['resume']) ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                <?php if (!$journal): ?><tr><td colspan="6" class="text-center">Le journal est vide.</td></tr><?php endif; ?>
+                </tbody>
+            </table>
+            </div>
+        </div>
+    <?php endif; ?>
+
+</div>
+</section>
+
+<script>
+(function () {
+    var recherche = document.getElementById('fin-recherche');
+    var statut = document.getElementById('fin-statut');
+    var commission = document.getElementById('fin-commission');
+    var lignes = document.querySelectorAll('#fin-liste tbody tr[data-recherche]');
+    var compteur = document.getElementById('fin-compteur');
+    if (!lignes.length) return;
+
+    function filtrer() {
+        var q = recherche ? recherche.value.trim().toLowerCase() : '';
+        var st = statut ? statut.value : '';
+        var com = commission ? commission.value : '';
+        var n = 0;
+        lignes.forEach(function (tr) {
+            var ok = (!q || tr.dataset.recherche.indexOf(q) !== -1)
+                  && (!st || tr.dataset.statut === st)
+                  && (!com || tr.dataset.commission === com);
+            tr.style.display = ok ? '' : 'none';
+            if (ok) n++;
+        });
+        if (compteur) compteur.textContent = n;
+    }
+    [recherche, statut, commission].forEach(function (el) {
+        if (el) el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', filtrer);
+    });
+    filtrer();
+})();
+</script>
+
+<?php require_once __DIR__ . '/../includes/footer.php'; ?>
