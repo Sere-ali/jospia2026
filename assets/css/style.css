@@ -1193,3 +1193,4 @@ footer a { color: #fff; font-weight: 600; }
 .fin-actions-ligne form { width: 100%; }
 .fin .fin-table-wrap table { min-width: 960px; }
 @media print { #btn-pwa, .btn-pwa, .btn-export-excel, .pwa-modal { display: none !important; } }
+.fin-entete .eyebrow { display: block; }

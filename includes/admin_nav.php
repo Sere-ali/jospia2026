@@ -39,6 +39,7 @@ else { $urlRetour = BASE_URL . (estAdmin() ? '/admin/dashboard' : '/admin/commis
         <a href="<?= BASE_URL ?>/admin/dashboard" class="btn btn-sm <?= $pageAdmin==='dashboard.php'?'btn-primaire':'btn-outline' ?>">Tableau de bord</a>
         <a href="<?= BASE_URL ?>/admin/administration" class="btn btn-sm <?= $dansAdministration ? 'btn-primaire' : 'btn-or' ?>">Administration</a>
         <a href="<?= BASE_URL ?>/finance/paiements" class="btn btn-sm <?= $dansFinance ? 'btn-primaire' : 'btn-outline' ?>">Commission finance</a>
+        <a href="<?= BASE_URL ?>/sante/index" class="btn btn-sm <?= strpos($_SERVER['PHP_SELF'], '/sante/') !== false ? 'btn-primaire' : 'btn-outline' ?>">Commission santé</a>
         <a href="<?= BASE_URL ?>/admin/commission_scientifique" class="btn btn-sm <?= $dansScientifique ? 'btn-primaire' : 'btn-outline' ?>">Commission scientifique</a>
         <a href="<?= BASE_URL ?>/protocole/officiels" class="btn btn-sm <?= strpos($_SERVER['PHP_SELF'], '/protocole/') !== false ? 'btn-primaire' : 'btn-outline' ?>">Commission protocole</a>
         <?php if (estSecurite()): ?>

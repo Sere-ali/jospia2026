@@ -797,8 +797,8 @@ function rolesPreparer(PDO $pdo) {
     try {
         $col = $pdo->query("SHOW COLUMNS FROM comptes LIKE 'role'")->fetch();
         $type = (string)($col['Type'] ?? $col['type'] ?? '');
-        if ($type !== '' && (stripos($type, "'securite'") === false || stripos($type, "'mg'") === false || stripos($type, "'protocole'") === false)) {
-            $pdo->exec("ALTER TABLE comptes MODIFY role ENUM('membre','seminariste','admin','superadmin','finance','scientifique','securite','mg','protocole') NOT NULL DEFAULT 'membre'");
+        if ($type !== '' && (stripos($type, "'securite'") === false || stripos($type, "'mg'") === false || stripos($type, "'protocole'") === false || stripos($type, "'sante'") === false)) {
+            $pdo->exec("ALTER TABLE comptes MODIFY role ENUM('membre','seminariste','admin','superadmin','finance','scientifique','securite','mg','protocole','sante') NOT NULL DEFAULT 'membre'");
         }
     } catch (Throwable $e) { error_log('Migration rôle sécurité : ' . $e->getMessage()); }
 }

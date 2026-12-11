@@ -66,6 +66,8 @@ $page = basename($_SERVER['PHP_SELF']);
                     <a href="<?= BASE_URL ?>/admin/comite_manageriale">Comité managérial</a>
                 <?php elseif (estFinance()): ?>
                     <a href="<?= BASE_URL ?>/finance/paiements">Commission finance</a>
+                <?php elseif (($u['role'] ?? '') === 'sante'): ?>
+                    <a href="<?= BASE_URL ?>/sante/index">Commission santé</a>
                 <?php elseif (($u['role'] ?? '') === 'securite'): ?>
                     <a href="<?= BASE_URL ?>/securite/visiteurs">Commission sécurité</a>
                 <?php elseif (($u['role'] ?? '') === 'protocole'): ?>
