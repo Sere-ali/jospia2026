@@ -12,7 +12,7 @@ if (isset($_GET['publier'])) {
     redirect('/admin/matieres');
 }
 
-if (isset($_GET['supprimer'])) {
+if (isset($_GET['supprimer']) && estSuperAdmin()) {
     $pdo->prepare("DELETE FROM matieres WHERE id = ?")->execute([(int)$_GET['supprimer']]);
     redirect('/admin/matieres');
 }
@@ -112,7 +112,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                         <td>/ <?= e($m['note_max']) ?></td>
                         <td style="white-space:nowrap;">
                             <a href="<?= BASE_URL ?>/admin/matieres?modifier=<?= $m['id'] ?>" class="btn btn-sm btn-outline">Modifier</a>
-                            <a href="<?= BASE_URL ?>/admin/matieres?supprimer=<?= $m['id'] ?>" class="btn btn-sm btn-danger" onclick="return confirm('Supprimer cette matière ? Les notes associées seront aussi supprimées.')">Supprimer</a>
+                            <?php if (estSuperAdmin()): ?><a href="<?= BASE_URL ?>/admin/matieres?supprimer=<?= $m['id'] ?>" class="btn btn-sm btn-danger" onclick="return confirm('Supprimer cette matière ? Les notes associées seront aussi supprimées.')">Supprimer</a><?php endif; ?>
                         </td>
                     </tr>
                 <?php endforeach; ?>

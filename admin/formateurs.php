@@ -7,7 +7,7 @@ formateursPreparer($pdo);
 $titrePage = "Formateurs";
 $erreurs = []; $succes = null;
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'supprimer' && (int)($_POST['id'] ?? 0)) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'supprimer' && (int)($_POST['id'] ?? 0) && estSuperAdmin()) {
     $id = (int)$_POST['id'];
     $pdo->prepare("DELETE FROM formateurs WHERE id = ?")->execute([$id]);
     journaliser($pdo, 'Formateur supprimé', '#' . $id);
@@ -69,7 +69,7 @@ $lien = rtrim((isset($_SERVER['HTTPS']) || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?
             <tbody>
             <?php foreach ($liste as $i => $r): ?>
                 <tr><td><?= $i + 1 ?></td><td><strong><?= e($r['nom']) ?></strong></td><td><?= e($r['prenoms']) ?></td><td><?= e($r['fonction']) ?></td><td class="mono"><?= e($r['contact']) ?></td><td><?= e(dateHeureAffiche($r['created_at'])) ?></td>
-                <td class="no-print"><form method="post" style="display:inline;" onsubmit="return confirm('Supprimer ce formateur ?');"><input type="hidden" name="action" value="supprimer"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-sm btn-outline" style="color:#b3261e;">Supprimer</button></form></td></tr>
+                <td class="no-print"><?php if (estSuperAdmin()): ?><form method="post" style="display:inline;" onsubmit="return confirm('Supprimer ce formateur ?');"><input type="hidden" name="action" value="supprimer"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-sm btn-outline" style="color:#b3261e;">Supprimer</button></form><?php endif; ?></td></tr>
             <?php endforeach; ?>
             <?php if (!$liste): ?><tr><td colspan="7" class="text-center">Aucun formateur enregistré pour le moment.</td></tr><?php endif; ?>
             </tbody>

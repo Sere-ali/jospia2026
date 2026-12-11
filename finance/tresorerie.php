@@ -17,6 +17,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $table = $typeOp === 'depense' ? 'fin_depenses' : 'fin_recettes';
     $id = (int)($_POST['id'] ?? 0);
 
+    if (($action === 'annuler' || $action === 'retablir') && !estSuperAdmin()) {
+        $_SESSION['flash_erreur'] = "Seul le super administrateur peut annuler ou rétablir une opération.";
+        redirect('/finance/tresorerie?vue=' . ($typeOp === 'depense' ? 'depenses' : 'recettes'));
+    }
     if ($action === 'annuler' || $action === 'retablir') {
         $op = $pdo->prepare("SELECT * FROM $table WHERE id = ?");
         $op->execute([$id]);
@@ -263,6 +267,7 @@ $pourcent = fn($part, $tout) => $tout > 0 ? min(100, round($part / $tout * 100))
                         <td class="fin-actions-ligne">
                             <?php if ($valide): ?>
                                 <a class="btn btn-outline btn-sm" href="<?= BASE_URL ?>/finance/saisie?type=<?= $type ?>&id=<?= (int)$r['id'] ?>">Modifier</a>
+                                <?php if (estSuperAdmin()): ?>
                                 <form method="post" onsubmit="var m = prompt('Motif de l\'annulation (obligatoire) :'); if (m === null || m.trim().length < 3) return false; this.motif.value = m.trim(); return confirm('Annuler cette opération ? Elle restera visible et tracée.');">
                                     <input type="hidden" name="action" value="annuler">
                                     <input type="hidden" name="type" value="<?= $type ?>">
@@ -270,13 +275,16 @@ $pourcent = fn($part, $tout) => $tout > 0 ? min(100, round($part / $tout * 100))
                                     <input type="hidden" name="motif" value="">
                                     <button type="submit" class="btn btn-danger btn-sm">Annuler</button>
                                 </form>
+                                <?php endif; ?>
                             <?php else: ?>
+                                <?php if (estSuperAdmin()): ?>
                                 <form method="post" onsubmit="return confirm('Rétablir cette opération ?');">
                                     <input type="hidden" name="action" value="retablir">
                                     <input type="hidden" name="type" value="<?= $type ?>">
                                     <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
                                     <button type="submit" class="btn btn-outline btn-sm">Rétablir</button>
                                 </form>
+                                <?php endif; ?>
                             <?php endif; ?>
                         </td>
                     </tr>

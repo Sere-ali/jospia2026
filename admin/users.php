@@ -11,7 +11,7 @@ if (isset($_GET['desactiver'])) {
     redirect('/admin/users');
 }
 $messageSuppression = null;
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['supprimer_id'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['supprimer_id']) && estSuperAdmin()) {
     $idCible = (int)$_POST['supprimer_id'];
     $stmt = $pdo->prepare("SELECT id, identifiant, nom_affiche, role FROM comptes WHERE id = ? AND role IN ('admin','superadmin','finance','scientifique','securite','mg','protocole','sante')");
     $stmt->execute([$idCible]);
@@ -119,10 +119,10 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                             <?php endif; ?>
                             <?php if ($gerable && !$moi): ?>
                                 <a href="<?= BASE_URL ?>/admin/users?desactiver=<?= $c['id'] ?>" class="btn btn-sm btn-outline"><?= $c['actif'] ? 'Désactiver' : 'Activer' ?></a>
-                                <form method="post" style="display:inline;" onsubmit="return confirm('Supprimer définitivement le compte de <?= e(addslashes($c['nom_affiche'])) ?> ?');">
+                                <?php if (estSuperAdmin()): ?><form method="post" style="display:inline;" onsubmit="return confirm('Supprimer définitivement le compte de <?= e(addslashes($c['nom_affiche'])) ?> ?');">
                                     <input type="hidden" name="supprimer_id" value="<?= (int)$c['id'] ?>">
                                     <button type="submit" class="btn btn-sm btn-danger">Supprimer</button>
-                                </form>
+                                </form><?php endif; ?>
                             <?php else: ?>
                                 <span class="help-text"><?= $moi ? 'Votre compte' : 'Réservé à son propriétaire et au super administrateur principal' ?></span>
                             <?php endif; ?>

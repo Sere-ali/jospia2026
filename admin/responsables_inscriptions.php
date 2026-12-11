@@ -4,7 +4,7 @@ exigerRole(['admin', 'superadmin', 'mg']);
 require_once __DIR__ . '/../includes/ressources_sci.php';
 require_once __DIR__ . '/../includes/responsables_pres.php';
 respPresPreparer($pdo);
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'supprimer') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'supprimer' && estSuperAdmin()) {
     if (!hash_equals(resJeton(), (string)($_POST['jeton'] ?? ''))) { http_response_code(400); exit('Formulaire expiré, rechargez la page.'); }
     $pdo->prepare("DELETE FROM presentation_responsables WHERE id = ?")->execute([(int)($_POST['id'] ?? 0)]);
     redirect(BASE_URL . '/admin/responsables_inscriptions');
@@ -54,7 +54,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
         <?php continue; endif; ?><tr>
             <td><?php if ($r['photo']): ?><img src="<?= BASE_URL ?>/uploads/photos/<?= e($r['photo']) ?>" alt="" style="width:46px;height:46px;border-radius:8px;object-fit:cover;"><?php endif; ?></td>
             <td><strong><?= e($r['nom_prenoms']) ?></strong></td><td><?= e($r['commission']) ?></td><td><?= e($r['annee_debut']) ?></td><td><?= e($r['niveau_fonction']) ?></td>
-            <td style="white-space:nowrap;"><a class="btn btn-outline btn-sm" href="?modifier=<?= (int)$r['id'] ?>">Modifier</a> <form method="post" style="display:inline" onsubmit="return confirm('Supprimer cette fiche ?')"><input type="hidden" name="action" value="supprimer"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><input type="hidden" name="jeton" value="<?= e(resJeton()) ?>"><button class="btn btn-outline btn-sm" type="submit">Supprimer</button></form></td>
+            <td style="white-space:nowrap;"><a class="btn btn-outline btn-sm" href="?modifier=<?= (int)$r['id'] ?>">Modifier</a> <?php if (estSuperAdmin()): ?><form method="post" style="display:inline" onsubmit="return confirm('Supprimer cette fiche ?')"><input type="hidden" name="action" value="supprimer"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><input type="hidden" name="jeton" value="<?= e(resJeton()) ?>"><button class="btn btn-outline btn-sm" type="submit">Supprimer</button></form><?php endif; ?></td>
         </tr><?php endforeach; ?></tbody></table><?php endif; ?>
     </div>
 </div></section>

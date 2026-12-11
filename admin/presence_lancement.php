@@ -4,7 +4,7 @@ exigerRole(['admin', 'superadmin', 'mg']);
 require_once __DIR__ . '/../includes/ressources_sci.php';
 require_once __DIR__ . '/../includes/presence_lancement.php';
 presencePreparer($pdo);
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'supprimer' && estAdmin()) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'supprimer' && estSuperAdmin()) {
     if (!hash_equals(resJeton(), (string)($_POST['jeton'] ?? ''))) { http_response_code(400); exit('Formulaire expiré, rechargez la page.'); }
     $pdo->prepare("DELETE FROM presence_lancement WHERE id = ?")->execute([(int)($_POST['id'] ?? 0)]);
     redirect(BASE_URL . '/admin/presence_lancement');
@@ -54,7 +54,7 @@ $lienForm = urlSite() . '/presence_lancement';
             <tbody>
             <?php foreach ($rows as $i => $r): ?>
                 <tr><td><?= $i + 1 ?></td><td><strong><?= e($r['nom_prenoms']) ?></strong></td><td><?= e($r['profession']) ?></td><td class="mono"><?= e($r['contact']) ?></td><td><?= date('H:i', strtotime($r['created_at'])) ?></td>
-                <?php if (estAdmin()): ?><td class="no-print"><form method="post" onsubmit="return confirm('Supprimer cette ligne ?');" style="margin:0;"><input type="hidden" name="action" value="supprimer"><input type="hidden" name="jeton" value="<?= e(resJeton()) ?>"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-outline btn-sm">Supprimer</button></form></td><?php endif; ?></tr>
+                <?php if (estSuperAdmin()): ?><td class="no-print"><form method="post" onsubmit="return confirm('Supprimer cette ligne ?');" style="margin:0;"><input type="hidden" name="action" value="supprimer"><input type="hidden" name="jeton" value="<?= e(resJeton()) ?>"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-outline btn-sm">Supprimer</button></form></td><?php endif; ?></tr>
             <?php endforeach; ?>
             <?php if (!$rows): ?><tr><td colspan="6" class="text-center">Aucun participant enregistré pour le moment.</td></tr><?php endif; ?>
             </tbody>
