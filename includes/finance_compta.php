@@ -26,6 +26,11 @@ function financeComptaPreparer(PDO $pdo) {
     static $ok = false;
     if ($ok) return;
     $ok = true;
+    try {
+        if (!$pdo->query("SHOW COLUMNS FROM comptes LIKE 'responsable_finance'")->fetch()) {
+            $pdo->exec("ALTER TABLE comptes ADD COLUMN responsable_finance TINYINT NOT NULL DEFAULT 0");
+        }
+    } catch (Throwable $e) { error_log('Migration comptes.responsable_finance : ' . $e->getMessage()); }
     $pdo->exec("CREATE TABLE IF NOT EXISTS fin_recettes (
         id INT AUTO_INCREMENT PRIMARY KEY,
         date_operation DATE NOT NULL,
@@ -164,7 +169,11 @@ function estResponsableFinance(PDO $pdo) {
     $compte = finCompteId();
     if (!$compte) return false;
     try {
-        // Lien compte -> membre lu en base (pas dans la session).
+        // 1) Désigné par le super administrateur sur la fiche du compte.
+        $st = $pdo->prepare("SELECT responsable_finance FROM comptes WHERE id = ?");
+        $st->execute([$compte]);
+        if ((int)$st->fetchColumn() === 1) return true;
+        // 2) Ou compte lié à une fiche de membre, responsable de la commission Finances.
         $st = $pdo->prepare("SELECT COUNT(*) FROM comptes c JOIN membres_commission m ON m.id = c.membre_id
                              WHERE c.id = ? AND m.responsable = 1 AND m.commission LIKE '%FINANCE%'");
         $st->execute([$compte]);

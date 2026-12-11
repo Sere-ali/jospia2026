@@ -2,6 +2,8 @@
 require_once __DIR__ . '/../includes/init.php';
 exigerRole(['superadmin']);
 rolesPreparer($pdo);
+require_once __DIR__ . '/../includes/finance_compta.php';
+financeComptaPreparer($pdo);
 
 $id = (int)($_GET['id'] ?? 0);
 $stmt = $pdo->prepare("SELECT * FROM comptes WHERE id = ? AND role IN ('admin','superadmin','finance','scientifique','securite','mg','protocole')");
@@ -48,6 +50,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $pdo->prepare("UPDATE comptes SET nom_affiche=?, identifiant=?, role=? WHERE id=?")
                     ->execute([$nom, $identifiant, $role, $id]);
+            }
+            // Responsable de la commission Finances : désigné par le super administrateur uniquement.
+            if (estSuperAdmin()) {
+                $respFin = ($role === 'finance' && !empty($_POST['responsable_finance'])) ? 1 : 0;
+                $pdo->prepare("UPDATE comptes SET responsable_finance=? WHERE id=?")->execute([$respFin, $id]);
             }
             $stmt = $pdo->prepare("SELECT * FROM comptes WHERE id = ?");
             $stmt->execute([$id]);
@@ -107,6 +114,14 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                         </select>
                     </div>
                 </div>
+                <?php if (estSuperAdmin()): ?>
+                <div class="form-group">
+                    <label style="display:flex;gap:10px;align-items:flex-start;font-weight:600;cursor:pointer;">
+                        <input type="checkbox" name="responsable_finance" value="1" style="width:auto;margin-top:4px;" <?= !empty($compte['responsable_finance']) ? 'checked' : '' ?>>
+                        <span>Responsable de la commission Finances <small style="font-weight:400;color:var(--texte-doux);display:block;">Voit les montants (trésorerie, rapport financier, total encaissé). Seul le super administrateur peut le désigner. Ne vaut que pour un compte de rôle « Commission Finance ».</small></span>
+                    </label>
+                </div>
+                <?php endif; ?>
             </fieldset>
             <button class="btn btn-primaire btn-block">Enregistrer les modifications</button>
         </form>
