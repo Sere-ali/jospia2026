@@ -11,6 +11,7 @@ if (!$commission || !estResponsableCommission($pdo)) {
 $u = utilisateurCourant();
 $titrePage = 'Base de données commission ' . $commission;
 $messages = []; $erreurs = []; $nouveauMembre = null;
+$vue = ($_GET['vue'] ?? '') === 'ajouter' ? 'ajouter' : 'liste';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
@@ -76,6 +77,12 @@ require_once __DIR__ . '/../includes/header.php';
             </div>
         <?php endif; ?>
 
+        <div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:18px 0;">
+            <a href="?vue=liste" class="btn <?= $vue === 'liste' ? 'btn-primaire' : 'btn-outline' ?>">Liste des membres</a>
+            <a href="?vue=ajouter" class="btn <?= $vue === 'ajouter' ? 'btn-primaire' : 'btn-outline' ?>">Ajouter un membre</a>
+        </div>
+
+        <?php if ($vue === 'liste'): ?>
         <div class="table-wrap">
             <table>
                 <thead><tr><th>N°</th><th>Nom et prénoms</th><th>Contact</th><th>Matricule</th><th class="no-print"></th></tr></thead>
@@ -83,7 +90,7 @@ require_once __DIR__ . '/../includes/header.php';
                 <?php foreach ($listeMembres as $i => $m): ?>
                     <tr><td><?= $i + 1 ?></td><td><?= e($m['nom_prenoms']) ?></td><td><?= e($m['contact']) ?></td><td><?= e($m['matricule']) ?></td>
                         <td class="no-print"><?php if ((int)$m['id'] !== (int)($u['membre_id'] ?? 0)): ?>
-                            <form method="post" onsubmit="return confirm('Supprimer ce membre de la commission ?');" style="margin:0;">
+                            <form method="post" action="?vue=liste" onsubmit="return confirm('Supprimer ce membre de la commission ?');" style="margin:0;">
                                 <input type="hidden" name="action" value="membre_supprimer"><input type="hidden" name="id" value="<?= (int)$m['id'] ?>">
                                 <button type="submit" class="btn btn-outline btn-sm">Supprimer</button>
                             </form>
@@ -93,11 +100,11 @@ require_once __DIR__ . '/../includes/header.php';
                 </tbody>
             </table>
         </div>
-
-        <div class="carte" style="margin-top:24px;">
+        <?php else: ?>
+        <div class="carte" style="margin-top:8px;">
             <h3>Ajouter un membre</h3>
             <p class="form-intro">Les champs marqués <span class="req">*</span> sont obligatoires.</p>
-            <form method="post" enctype="multipart/form-data" novalidate class="form-pro" style="margin-top:8px;">
+            <form method="post" action="?vue=ajouter" enctype="multipart/form-data" novalidate class="form-pro" style="margin-top:8px;">
                 <input type="hidden" name="action" value="membre_ajouter">
                 <div class="form-group"><label>Nom et prénoms <span class="req">*</span></label><input type="text" name="nom_prenoms" required></div>
                 <div class="form-group"><label>Contact (téléphone) <span class="req">*</span></label><input type="tel" name="contact" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required placeholder="Ex : 0700000000"></div>
@@ -105,6 +112,7 @@ require_once __DIR__ . '/../includes/header.php';
                 <button type="submit" class="btn btn-primaire">Valider l'inscription du membre</button>
             </form>
         </div>
+        <?php endif; ?>
     </div>
 </section>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
