@@ -1,7 +1,7 @@
 """Modèles de badge (assets/img/modeles/badge_*.webp), à partir des originaux de tools/modeles_originaux/ :
- 1. en-tête « SOUS-COMITES ANYAMA 1 & 2 » -> « SOUS-COMITES ANYAMA 1 ET 2 » ;
- 2. les deux pastilles de date (« Du 22 déc 2026 » / « au 28 déc 2026 ») deviennent une seule pastille
+ Les deux pastilles de date (« Du 22 déc 2026 » / « au 28 déc 2026 ») deviennent une seule pastille
     sur une ligne : « Du 22 au 28 décembre 2026 ».
+Seule la date change : le reste du badge (en-tête, photo, logo, écritures, noms) est intact.
 Lancé seul : python3 tools/badges_modeles.py [fichier]"""
 from PIL import Image, ImageDraw, ImageFont
 import numpy as np
@@ -9,10 +9,7 @@ import sys
 
 FONT = 'assets/fonts/ttf/barlow-latin-800-normal.ttf'
 TEXTE_DATE = 'Du 22 au 28 décembre 2026'
-TEXTE_ENTETE = 'SOUS-COMITES ANYAMA 1 ET 2'
 
-# Zone de l'en-tête (x0, x1 exclus ; y0, y1 exclus) et ligne de base
-ENTETE = dict(x0=283, x1=580, y0=154, y1=173, base=169)
 # Zone des deux anciennes pastilles et la nouvelle pastille (x0, y0, x1, y1)
 ZONE_DATE = (740, 1316, 1262, 1576)
 PASTILLE = (762, 1392, 1209, 1496)
@@ -76,15 +73,7 @@ def pastille(im, box, mode):
 def run(c):
     im = Image.open('tools/modeles_originaux/' + c['f']).convert('RGB')
 
-    # 1. en-tête
-    e = ENTETE
-    effacer(im, (e['x0'], e['y0'], e['x1'], e['y1']), 'blanc')
-    fnt = police_ajustee(TEXTE_ENTETE, e['x1'] - e['x0'] - 4)
-    b = fnt.getbbox(TEXTE_ENTETE, anchor='ls')
-    d = ImageDraw.Draw(im)
-    d.text((e['x0'] - b[0] + 2, e['base']), TEXTE_ENTETE, font=fnt, fill=(12, 12, 12), anchor='ls')
-
-    # 2. date : une seule pastille
+    # date : une seule pastille
     effacer(im, ZONE_DATE, c['fond'])
     pastille(im, PASTILLE, c['pastille'])
     x0, y0, x1, y1 = PASTILLE
