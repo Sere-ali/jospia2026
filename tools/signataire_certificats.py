@@ -1,11 +1,11 @@
-"""Remplace le signataire « SAKO MAMADOU / Manager général » par « CHEIKH OMER DIARRA / Président »
+"""Remplace le signataire « SAKO MAMADOU / Manager général » par « CHEICK OMER DIARRA / Président »
 sur les deux modèles de certificat (assets/img/modeles/).
 À lancer APRÈS tools/lieu_certificats.py (qui repart des originaux)."""
 from PIL import Image, ImageDraw, ImageFont
 import sys
 
 FONT_B = 'assets/fonts/ttf/tinos-latin-700-normal.ttf'
-NOM = 'CHEIKH OMER DIARRA'
+NOM = 'CHEICK OMER DIARRA'
 TITRE = 'Président'
 
 CONFIG = [
