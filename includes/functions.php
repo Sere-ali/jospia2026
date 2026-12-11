@@ -516,7 +516,7 @@ function josBadgeCommissionMiseEnPage($nomPrenoms, $commission) {
         'nom' => $nom, 'prenoms' => $prLignes,
         'dy' => $deuxLignes ? -22 : 0,
         // prénoms d'abord (petits), NOM ensuite (grand) : positions hautes (repère 638 x 1016)
-        'pt' => $deuxLignes ? 436 : 456, 'nt' => $prLignes ? ($deuxLignes ? 513.5 : 496) : 450.5,
+        'pt' => $deuxLignes ? 422 : 446, 'nt' => $prLignes ? ($deuxLignes ? 513.5 : 496) : 450.5,
         'prTaille' => $deuxLignes ? 36 : 44, 'prPas' => $deuxLignes ? 40 : 44,
         'com' => $comLignes, 'comTaille' => count($comLignes) > 1 ? 58 : 80,
     ];

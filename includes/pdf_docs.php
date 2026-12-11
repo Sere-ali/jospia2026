@@ -148,9 +148,9 @@ function pdfBadgeSeminariste(PDO $pdo, array $s, $S = 2.0) {
     if (!is_file(PDF_FONTS . $semi)) { $semi = 'barlow-semi-condensed-latin-700-normal.ttf'; }
     // [texte, police, corps, centre y, x, largeur, interlettre (em), centré]
     $zones = [
-        [$t['nom'], $b800, 46, $t['prenoms'] === '' ? 418.7 : 463, 276, 310, 0.01, false],
-        [$t['prenoms'], $b700, 30, 413, 276, 310, 0.0, false],
-        [$t['matricule'], $b800, 42, 517.3, 276, 310, 0.04, false],
+        [$t['nom'], $b800, 46, $t['prenoms'] === '' ? 418.7 : 467, 276, 310, 0.01, false],
+        [$t['prenoms'], $b700, 30, 405, 276, 310, 0.0, false],
+        [$t['matricule'], $b800, 42, 523, 276, 310, 0.04, false],
         [$t['dortoir'], $semi, 29, 575, 276, 310, 0.0, false],
         [$t['niveau'], $b800, 41, 713.5, 66, 198, 0.0, true],
     ];
