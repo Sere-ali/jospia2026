@@ -181,10 +181,12 @@ function estResponsableFinance(PDO $pdo) {
     } catch (Throwable $e) { return false; }
 }
 
-/** Les montants de participation et la trésorerie ne sont visibles que du super administrateur
- *  et du responsable de la commission Finances. */
+/** Les montants de participation et la trésorerie sont visibles du super administrateur,
+ *  du compte de rôle « Commission Finance » et du responsable de la commission Finances. */
 function peutVoirMontants(PDO $pdo) {
-    return estSuperAdmin() || estResponsableFinance($pdo);
+    $u = function_exists('utilisateurCourant') ? utilisateurCourant() : null;
+    $role = $u['role'] ?? $_SESSION['compte']['role'] ?? '';
+    return estSuperAdmin() || $role === 'finance' || estResponsableFinance($pdo);
 }
 
 /** Page d'accès refusé pour les montants. */
