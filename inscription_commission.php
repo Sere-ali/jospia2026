@@ -1,6 +1,7 @@
 <?php
 $titrePage = "Inscription Commission";
 require_once __DIR__ . '/includes/header.php';
+require_once __DIR__ . '/includes/membres_commission.php';
 
 if (parametre('inscriptions_commission', '1') === '0') {
     echo '<div class="container" style="max-width:640px;margin:40px auto;"><div class="carte" style="text-align:center;"><h2>Inscriptions fermées</h2><p>Les inscriptions des membres de commission sont closes pour le moment.</p><a href="' . BASE_URL . '/" class="btn btn-outline">&larr; Accueil</a></div></div>';
@@ -33,19 +34,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (empty($erreurs)) {
-        $matricule = genererMatricule('CM');
-        $stmt = $pdo->prepare("INSERT INTO membres_commission (nom_prenoms, commission, contact, photo, matricule) VALUES (?,?,?,?,?)");
-        $stmt->execute([$nom, $commission, $contact, $nomPhoto, $matricule]);
-        $membreId = $pdo->lastInsertId();
-
-        [$identifiant, $motDePasse] = genererIdentifiantMotDePasse($contact);
-        $chk = $pdo->prepare("SELECT COUNT(*) FROM comptes WHERE identifiant = ?");
-        $chk->execute([$identifiant]);
-        if ($chk->fetchColumn() > 0) $identifiant .= '_' . $membreId;
-
-        $hash = password_hash($motDePasse, PASSWORD_DEFAULT);
-        $pdo->prepare("INSERT INTO comptes (identifiant, mot_de_passe, mdp_initial, role, membre_id, nom_affiche) VALUES (?,?,?,?,?,?)")
-            ->execute([$identifiant, $hash, $motDePasse, 'membre', $membreId, $nom]);
+        $cree = membreCommissionCreer($pdo, $nom, $commission, $contact, $nomPhoto);
+        $membreId = $cree['membre_id'];
+        $matricule = $cree['matricule'];
+        $identifiant = $cree['id'];
+        $motDePasse = $cree['mdp'];
 
         // Connexion automatique : la page personnelle s'ouvre tout de suite avec les identifiants.
         $stC = $pdo->prepare("SELECT * FROM comptes WHERE identifiant = ? LIMIT 1");

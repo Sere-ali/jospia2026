@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/init.php';
+require_once __DIR__ . '/../includes/membres_commission.php';
 exigerConnexion();
 $propre = commissionPropre($pdo);
 $autorisees = ($propre && (estResponsableCommission($pdo) || estAdmin())) ? [$propre] : [];
@@ -17,23 +18,29 @@ $erreurs = []; $succes = null;
 $commission = $autorisees[0];
 
 // Membres de la commission : ajout et suppression (réservés à la commission du responsable)
-$messagesMembres = []; $erreursMembres = [];
+$messagesMembres = []; $erreursMembres = []; $nouveauMembre = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $commission !== '' && in_array($_POST['action'] ?? '', ['membre_ajouter', 'membre_supprimer'], true)) {
     if ($_POST['action'] === 'membre_ajouter') {
         $nomM = trim($_POST['nom_prenoms'] ?? '');
         $contactM = numeroLocal($_POST['contact'] ?? '');
         if ($nomM === '') $erreursMembres[] = "Le nom et prénoms sont obligatoires.";
-        if (!preg_match('/^[0-9]{10}$/', $contactM)) $erreursMembres[] = "Le contact doit comporter 10 chiffres.";
+        if (!preg_match('/^[0-9]{10}$/', $contactM)) $erreursMembres[] = "Le contact doit contenir 10 chiffres.";
+        if (empty($_FILES['photo']['name'])) $erreursMembres[] = "La photo d'identité est obligatoire.";
         if (!$erreursMembres) {
             $dblM = $pdo->prepare("SELECT COUNT(*) FROM membres_commission WHERE contact = ? AND UPPER(commission) = ?");
             $dblM->execute([$contactM, $commission]);
             if ((int)$dblM->fetchColumn() > 0) $erreursMembres[] = "Ce numéro est déjà inscrit dans la commission.";
         }
         if (!$erreursMembres) {
-            $pdo->prepare("INSERT INTO membres_commission (nom_prenoms, commission, contact, photo, matricule) VALUES (?,?,?,?,?)")
-                ->execute([$nomM, $commission, $contactM, null, genererMatricule('CM')]);
-            journaliser($pdo, 'Membre ajouté', $commission . ' : ' . $nomM);
-            $messagesMembres[] = "Membre ajouté à la commission.";
+            $nomPhotoM = uploadPhoto($_FILES['photo']);
+            if (!$nomPhotoM) {
+                $erreursMembres[] = "La photo n'a pas pu être enregistrée (jpg, jpeg, png, webp - 5 Mo max).";
+            } else {
+                $creeM = membreCommissionCreer($pdo, $nomM, $commission, $contactM, $nomPhotoM);
+                journaliser($pdo, 'Membre ajouté', $commission . ' : ' . $nomM);
+                $nouveauMembre = $creeM;
+                $messagesMembres[] = "Membre ajouté à la commission.";
+            }
         }
     } else {
         $idM = (int)($_POST['id'] ?? 0);
@@ -169,11 +176,22 @@ if (($u['role'] ?? '') === 'finance') require_once __DIR__ . '/../includes/finan
                 </table>
             </div>
             <h3 style="margin-top:20px;">Ajouter un membre</h3>
-            <form method="post" class="form-pro" style="margin-top:8px;">
+            <p class="form-intro">Commission : <strong><?= e($commission) ?></strong>. Les champs marqués <span class="req">*</span> sont obligatoires.</p>
+            <?php if ($nouveauMembre): ?>
+                <div class="carte" style="margin-bottom:16px;">
+                    <h3>Identifiants du nouveau membre</h3>
+                    <p class="mono"><strong>Matricule :</strong> <?= e($nouveauMembre['matricule']) ?><br>
+                       <strong>Identifiant (son numéro, sans 225) :</strong> <?= e($nouveauMembre['id']) ?><br>
+                       <strong>Mot de passe :</strong> <?= e($nouveauMembre['mdp']) ?></p>
+                    <p>Transmettez-les au membre : ils ne seront plus affichés après sa première connexion.</p>
+                </div>
+            <?php endif; ?>
+            <form method="post" enctype="multipart/form-data" novalidate class="form-pro" style="margin-top:8px;">
                 <input type="hidden" name="action" value="membre_ajouter">
-                <div class="form-group"><label>Nom et prénoms *</label><input type="text" name="nom_prenoms" required></div>
-                <div class="form-group"><label>Contact (10 chiffres) *</label><input type="text" name="contact" inputmode="numeric" maxlength="14" required></div>
-                <button type="submit" class="btn btn-primaire">Ajouter le membre</button>
+                <div class="form-group"><label>Nom et prénoms <span class="req">*</span></label><input type="text" name="nom_prenoms" required></div>
+                <div class="form-group"><label>Contact (téléphone) <span class="req">*</span></label><input type="tel" name="contact" inputmode="numeric" pattern="[0-9]{10}" maxlength="10" required placeholder="Ex : 0700000000"></div>
+                <div class="form-group"><label>Photo d'identité <span class="req">*</span></label><input type="file" name="photo" accept="image/*" required><div class="help-text">Format jpg/png/webp, 5 Mo max.</div></div>
+                <button type="submit" class="btn btn-primaire">Valider l'inscription du membre</button>
             </form>
         </div>
 </section>
