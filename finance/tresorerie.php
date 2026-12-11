@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includes/init.php';
 exigerRole(['finance', 'admin', 'superadmin']);
 require_once __DIR__ . '/../includes/finance_compta.php';
+if (!peutVoirMontants($pdo)) { refuserMontants(); }
 date_default_timezone_set('Africa/Abidjan');
 financeComptaPreparer($pdo);
 

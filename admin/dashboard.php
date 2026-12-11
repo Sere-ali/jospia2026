@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__ . '/../includes/init.php';
 exigerRole(['admin', 'superadmin']);
+require_once __DIR__ . '/../includes/finance_compta.php';
+$voirMontants = peutVoirMontants($pdo);
 
 $nbMembres = $pdo->query("SELECT COUNT(*) FROM membres_commission")->fetchColumn();
 $nbSeminaristes = $pdo->query("SELECT COUNT(*) FROM seminaristes")->fetchColumn();
@@ -55,7 +57,9 @@ require_once __DIR__ . '/../includes/admin_nav.php';
             <h3>Statistiques Financières (espèces)</h3>
         </div>
         <div class="grid grid-3" style="margin-bottom:30px;">
+            <?php if ($voirMontants): ?>
             <div class="carte stat-card" style="border-left: 4px solid #1cc6f4;"><div class="chiffre" style="color: #1cc6f4;"><?= number_format($montantTotalEncaisse, 0, ',', ' ') ?> F</div><div class="label">Total Encaissé</div></div>
+            <?php endif; ?>
             <div class="carte stat-card" style="border-left: 4px solid var(--couleur-succes);"><div class="chiffre" style="color: var(--couleur-succes);"><?= $nbPaiementsValides ?></div><div class="label">Paiements Validés</div></div>
             <div class="carte stat-card" style="border-left: 4px solid #f39c12;"><div class="chiffre" style="color: #f39c12;"><?= $nbPaiementsAttente ?></div><div class="label">Paiements en Attente</div></div>
         </div>

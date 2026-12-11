@@ -79,10 +79,12 @@ require_once __DIR__ . '/../includes/finance_nav.php';
 
         <div data-live="paiements">
         <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 30px;">
+            <?php if ($voirMontantsNav): ?>
             <div class="carte text-center" style="border-left: 4px solid #1cc6f4;">
                 <div style="font-size: 2rem; font-weight: bold; color: #1cc6f4;"><?= number_format($montantTotal, 0, ',', ' ') ?> FCFA</div>
                 <div style="color: var(--texte-doux); font-size: 0.9rem;">Total Encaissé (Validé)</div>
             </div>
+            <?php endif; ?>
             <div class="carte text-center" style="border-left: 4px solid var(--couleur-succes);">
                 <div style="font-size: 2rem; font-weight: bold; color: var(--couleur-succes);"><?= $stats['valides'] ?></div>
                 <div style="color: var(--texte-doux); font-size: 0.9rem;">Paiements Validés</div>

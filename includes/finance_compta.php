@@ -158,3 +158,28 @@ function finResteCommission(PDO $pdo, $commission) {
     $st->execute([$commission, $commission]);
     return (int)$st->fetchColumn();
 }
+
+/** Le responsable de la commission Finances (membre marqué responsable), vu depuis son compte. */
+function estResponsableFinance(PDO $pdo) {
+    $compte = finCompteId();
+    if (!$compte) return false;
+    try {
+        // Lien compte -> membre lu en base (pas dans la session).
+        $st = $pdo->prepare("SELECT COUNT(*) FROM comptes c JOIN membres_commission m ON m.id = c.membre_id
+                             WHERE c.id = ? AND m.responsable = 1 AND m.commission LIKE '%FINANCE%'");
+        $st->execute([$compte]);
+        return $st->fetchColumn() > 0;
+    } catch (Throwable $e) { return false; }
+}
+
+/** Les montants de participation et la trésorerie ne sont visibles que du super administrateur
+ *  et du responsable de la commission Finances. */
+function peutVoirMontants(PDO $pdo) {
+    return estSuperAdmin() || estResponsableFinance($pdo);
+}
+
+/** Page d'accès refusé pour les montants. */
+function refuserMontants() {
+    http_response_code(403);
+    die('<div style="font-family:sans-serif;padding:40px;text-align:center;color:#8a1f1f;"><h2>Accès réservé</h2><p>Les montants de la trésorerie sont réservés au responsable de la commission Finances et au super administrateur.</p><a href="' . BASE_URL . '/index">Retour à l\'accueil</a></div>');
+}
