@@ -39,16 +39,16 @@ def police_ajustee(texte, largeur):
 def effacer(im, box, mode):
     x0, y0, x1, y1 = box
     if mode == 'blanc':
-        im.paste((255, 255, 255), (x0, y0, x1, y1))
+        im.paste((255, 255, 255, 255), (x0, y0, x1, y1))
         return
     a = np.array(im).astype(float)
-    haut = a[y0 - 1, x0:x1].copy()
-    bas = a[y1 + 1, x0:x1].copy()
+    haut = a[y0 - 1, x0:x1, :3].copy()
+    bas = a[y1 + 1, x0:x1, :3].copy()
     n = (y1 + 1) - (y0 - 1)
     for y in range(y0, y1):
         t = (y - (y0 - 1)) / n
-        a[y, x0:x1] = haut * (1 - t) + bas * t
-    im.paste(Image.fromarray(a.clip(0, 255).astype('uint8')), (0, 0))
+        a[y, x0:x1, :3] = haut * (1 - t) + bas * t
+    im.paste(Image.fromarray(a.clip(0, 255).astype('uint8'), 'RGBA'), (0, 0))
 
 
 def pastille(im, box, mode):
@@ -71,7 +71,8 @@ def pastille(im, box, mode):
 
 
 def run(c):
-    im = Image.open('tools/modeles_originaux/' + c['f']).convert('RGB')
+    # RGBA obligatoire : la zone photo est transparente (la photo passe dessous)
+    im = Image.open('tools/modeles_originaux/' + c['f']).convert('RGBA')
 
     # date : une seule pastille
     effacer(im, ZONE_DATE, c['fond'])
