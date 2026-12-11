@@ -9,58 +9,23 @@ exigerRole(['superadmin']);
 
 const LOT_DETOURAGE = 6;
 
-$pdo->exec("CREATE TABLE IF NOT EXISTS photos_detourees (
-    nom VARCHAR(255) NOT NULL PRIMARY KEY,
-    statut VARCHAR(10) NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
-
-// Toutes les photos référencées par les séminaristes et les membres de commission
-$toutes = [];
-foreach (['seminaristes', 'membres_commission'] as $table) {
-    foreach ($pdo->query("SELECT DISTINCT photo FROM $table WHERE photo IS NOT NULL AND photo <> ''")->fetchAll(PDO::FETCH_COLUMN) as $nom) {
-        if (preg_match('/^[A-Za-z0-9._-]{1,120}$/', $nom)) $toutes[$nom] = true;
-    }
-}
-$toutes = array_keys($toutes);
-
-$traitees = [];
-foreach ($pdo->query("SELECT nom, statut FROM photos_detourees")->fetchAll() as $r) { $traitees[$r['nom']] = $r['statut']; }
-
-$enAttente = array_values(array_filter($toutes, fn($n) => !isset($traitees[$n])));
-$nbEchecs = count(array_filter($traitees, fn($s) => $s === 'echec'));
-$nbOk = count(array_filter($traitees, fn($s) => $s === 'ok'));
+photosDetoureesPreparer($pdo);
+$stats = function () use ($pdo) {
+    $t = $pdo->query("SELECT statut, COUNT(*) c FROM photos_detourees GROUP BY statut")->fetchAll(PDO::FETCH_KEY_PAIR);
+    return ['ok' => (int)($t['ok'] ?? 0), 'echec' => (int)($t['echec'] ?? 0)];
+};
 
 $resultat = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['lancer'])) {
-    $lot = array_slice($enAttente, 0, LOT_DETOURAGE);
+    $lot = array_slice(photosEnAttenteDetourage($pdo), 0, LOT_DETOURAGE);
     $ok = 0; $echecs = 0;
-    foreach ($lot as $nom) {
-        $chemin = __DIR__ . '/../uploads/photos/' . $nom;
-        $ext = strtolower(pathinfo($nom, PATHINFO_EXTENSION));
-        if (!is_file($chemin)) {
-            // Fichier absent du disque (redéploiement) : on le restaure depuis la copie en base
-            $octets = photoOctets($pdo, $nom);
-            if ($octets) { @file_put_contents($chemin, $octets); }
-        }
-        $reussi = is_file($chemin) && photoDetourer($chemin, $ext);
-        if ($reussi) {
-            photoSauvegarderEnBase($nom, $chemin, $ext);
-            $ok++;
-        } else {
-            $echecs++;
-        }
-        $st = $pdo->prepare("INSERT INTO photos_detourees (nom, statut) VALUES (?, ?) ON DUPLICATE KEY UPDATE statut = VALUES(statut)");
-        $st->execute([$nom, $reussi ? 'ok' : 'echec']);
-    }
+    foreach ($lot as $nom) { photoDetourerExistante($pdo, $nom) ? $ok++ : $echecs++; }
     $resultat = ['ok' => $ok, 'echecs' => $echecs];
-    // Recalcul après le lot
-    $traitees = [];
-    foreach ($pdo->query("SELECT nom, statut FROM photos_detourees")->fetchAll() as $r) { $traitees[$r['nom']] = $r['statut']; }
-    $enAttente = array_values(array_filter($toutes, fn($n) => !isset($traitees[$n])));
-    $nbEchecs = count(array_filter($traitees, fn($s) => $s === 'echec'));
-    $nbOk = count(array_filter($traitees, fn($s) => $s === 'ok'));
 }
+$enAttente = photosEnAttenteDetourage($pdo);
+$s = $stats();
+$nbOk = $s['ok']; $nbEchecs = $s['echec'];
+$toutes = count($enAttente) + $nbOk + $nbEchecs;
 
 $titrePage = 'Détourer les photos';
 require_once __DIR__ . '/../includes/header.php';
@@ -77,7 +42,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
 <?php endif; ?>
 
 <div class="card" style="padding:18px;">
-    <p><strong><?= count($toutes) ?></strong> photo(s) au total · <strong><?= $nbOk ?></strong> détourée(s) · <strong><?= $nbEchecs ?></strong> en échec · <strong><?= count($enAttente) ?></strong> à traiter</p>
+    <p><strong><?= $toutes ?></strong> photo(s) au total · <strong><?= $nbOk ?></strong> détourée(s) · <strong><?= $nbEchecs ?></strong> en échec · <strong><?= count($enAttente) ?></strong> à traiter (traitement automatique au démarrage du site)</p>
     <?php if ($enAttente): ?>
         <form method="post">
             <input type="hidden" name="lancer" value="1">

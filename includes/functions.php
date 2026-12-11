@@ -90,6 +90,46 @@ function photoDetourer($chemin, $ext) {
     return false;
 }
 
+/** Table de suivi du détourage des photos existantes. */
+function photosDetoureesPreparer(PDO $pdo) {
+    $pdo->exec("CREATE TABLE IF NOT EXISTS photos_detourees (
+        nom VARCHAR(255) NOT NULL PRIMARY KEY,
+        statut VARCHAR(10) NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+}
+
+/** Photos (séminaristes et membres) pas encore traitées : tableau de noms de fichiers. */
+function photosEnAttenteDetourage(PDO $pdo) {
+    photosDetoureesPreparer($pdo);
+    $traitees = $pdo->query("SELECT nom FROM photos_detourees")->fetchAll(PDO::FETCH_COLUMN);
+    $traitees = array_flip($traitees);
+    $toutes = [];
+    foreach (['seminaristes', 'membres_commission'] as $table) {
+        foreach ($pdo->query("SELECT DISTINCT photo FROM $table WHERE photo IS NOT NULL AND photo <> ''")->fetchAll(PDO::FETCH_COLUMN) as $nom) {
+            if (preg_match('/^[A-Za-z0-9._-]{1,120}$/', $nom) && !isset($traitees[$nom])) $toutes[$nom] = true;
+        }
+    }
+    return array_keys($toutes);
+}
+
+/** Détoure une photo existante (fichier et copie en base) et note le résultat. Renvoie true si réussi. */
+function photoDetourerExistante(PDO $pdo, $nom) {
+    photosDetoureesPreparer($pdo);
+    $chemin = __DIR__ . '/../uploads/photos/' . $nom;
+    $ext = strtolower(pathinfo($nom, PATHINFO_EXTENSION));
+    if (!is_file($chemin)) {
+        // fichier absent du disque (redéploiement) : restauré depuis la copie en base
+        $octets = photoOctets($pdo, $nom);
+        if ($octets) { @file_put_contents($chemin, $octets); }
+    }
+    $reussi = is_file($chemin) && photoDetourer($chemin, $ext);
+    if ($reussi) { photoSauvegarderEnBase($nom, $chemin, $ext); }
+    $st = $pdo->prepare("INSERT INTO photos_detourees (nom, statut) VALUES (?, ?) ON DUPLICATE KEY UPDATE statut = VALUES(statut)");
+    $st->execute([$nom, $reussi ? 'ok' : 'echec']);
+    return $reussi;
+}
+
 function uploadPhoto($fichier, $sousDossier = 'photos') {
     if (!isset($fichier) || $fichier['error'] !== UPLOAD_ERR_OK) {
         return null;
