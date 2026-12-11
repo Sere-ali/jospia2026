@@ -52,7 +52,7 @@ switch ($type) {
         $l = lignesPar($pdo, 'membres_commission', $ids, $tous, $w, $p, 'commission, nom_prenoms');
         if (!$l) { die("Aucun diplôme à télécharger."); }
         $nomF = $tous ? 'diplomes_commission' . (($_GET['commission'] ?? '') !== '' ? '_' . preg_replace('/[^A-Za-z0-9]+/', '_', $_GET['commission']) : '') : 'diplome_' . preg_replace('/[^A-Za-z0-9]+/', '_', $l[0]['nom_prenoms']);
-        pdfDiplomesA4($l, function ($m) { return pdfDiplomeCommission($m['nom_prenoms'], qualiteDiplomeCommission($m['commission'])); }, $nomF . '.pdf');
+        pdfDiplomesA4($l, function ($m) { return pdfDiplomeCommission($m['nom_prenoms'], qualiteDiplomeCommission($m['commission'], !empty($m['responsable']))); }, $nomF . '.pdf');
     default:
         http_response_code(400);
         die('Type de document inconnu.');

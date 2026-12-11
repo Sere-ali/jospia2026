@@ -60,7 +60,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
             <?php foreach ($affiche as $l): ?>
                 <div style="margin-bottom:22px;">
                     <?php if ($groupe === 'sem') { $nomCertificat = $l['nom_prenoms']; require __DIR__ . '/../includes/certificat_seminariste_carte.php'; }
-                          else { $nomCertificat = $l['nom_prenoms']; $qualiteCertificat = qualiteDiplomeCommission($l['commission']); require __DIR__ . '/../includes/certificat_carte.php'; } ?>
+                          else { $nomCertificat = $l['nom_prenoms']; $qualiteCertificat = qualiteDiplomeCommission($l['commission'], !empty($l['responsable'])); require __DIR__ . '/../includes/certificat_carte.php'; } ?>
                 </div>
             <?php endforeach; ?>
         <?php endif; ?>
