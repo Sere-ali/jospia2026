@@ -114,7 +114,10 @@ require_once __DIR__ . '/../includes/header.php';
         if (type === 'mp4') {
             video = document.createElement('video');
             video.src = url; video.autoplay = true; video.loop = false; video.muted = true;
-            video.controls = true; video.playsInline = true;
+            video.controls = false; video.playsInline = true;
+            // Comme une télé : pas de pause ni de déplacement pour le téléspectateur.
+            video.addEventListener('pause', function () { if (video && !video.ended) video.play().catch(function () {}); });
+            video.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
             // Synchronisation « télé » : on reprend au point où la chaîne en est, pour tous les spectateurs.
             video.addEventListener('loadedmetadata', function () {
                 if (!position || position <= 0) return;
@@ -152,7 +155,9 @@ require_once __DIR__ . '/../includes/header.php';
             ECRAN.appendChild(video);
         } else if (type === 'hls') {
             video = document.createElement('video');
-            video.controls = true; video.autoplay = true; video.playsInline = true;
+            video.controls = false; video.autoplay = true; video.playsInline = true;
+            video.addEventListener('pause', function () { if (video && !video.ended) video.play().catch(function () {}); });
+            video.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
             ECRAN.appendChild(video);
             if (video.canPlayType('application/vnd.apple.mpegurl')) { video.src = url; }
             else if (window.Hls && Hls.isSupported()) { hls = new Hls({ liveSyncDurationCount: 3 }); hls.loadSource(url); hls.attachMedia(video); }
