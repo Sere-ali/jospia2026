@@ -11,7 +11,7 @@ $page = basename($_SERVER['PHP_SELF']);
 <link rel="icon" href="<?= BASE_URL ?>/assets/img/logo.jpg">
 <meta name="theme-color" content="#0B8A4E">
 <link rel="manifest" href="<?= BASE_URL ?><?= !empty($manifestPage) ? e($manifestPage) : '/manifest' ?>">
-<link rel="apple-touch-icon" href="<?= BASE_URL ?>/assets/icons/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="<?= BASE_URL ?><?= !empty($iconeTactile) ? e($iconeTactile) : '/assets/icons/apple-touch-icon.png' ?>">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="JOSPIA 2026">

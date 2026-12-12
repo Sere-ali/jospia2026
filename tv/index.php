@@ -6,6 +6,7 @@ tvPreparer($pdo);
 
 $titrePage = "JOSPIA TV — Direct";
 $manifestPage = '/tv/manifest.php';
+$iconeTactile = '/assets/icons/tv-apple-touch-icon.png';
 $d = tvEtat($pdo);
 $e = $d['etat'];
 $archives = $pdo->query("SELECT id, titre, date_activite, source_type, source_url FROM tv_archives ORDER BY COALESCE(date_activite, created_at) DESC, id DESC LIMIT 24")->fetchAll();
@@ -29,6 +30,9 @@ require_once __DIR__ . '/../includes/header.php';
         <div>
             <span class="tv-logo">JOSPIA <span>TV</span></span>
             <p class="tv-sous">Les activités des JOSPIA 2026, en direct et en replay.</p>
+        </div>
+        <div class="tv-entete-droite">
+            <button type="button" class="tv-installer" id="tv-installer" hidden>Installer JOSPIA TV sur mon appareil</button>
         </div>
         <div class="tv-badge" id="tv-badge"><span class="tv-point"></span><span id="tv-badge-texte"><?= e($etatInitial['statut_libelle']) ?></span></div>
     </div>
@@ -73,6 +77,19 @@ require_once __DIR__ . '/../includes/header.php';
 
 </div>
 </section>
+
+<div class="tv-modale" id="tv-modale" hidden>
+    <div class="tv-modale-boite">
+        <button type="button" class="tv-modale-fermer" id="tv-modale-fermer" aria-label="Fermer">×</button>
+        <h3>Installer JOSPIA TV</h3>
+        <ol>
+            <li><b>iPhone (Safari)</b> : touchez le bouton <b>Partager</b> (carré avec une flèche), puis <b>Sur l'écran d'accueil</b>.</li>
+            <li><b>Android (Chrome)</b> : touchez les <b>trois points</b> en haut à droite, puis <b>Installer l'application</b>.</li>
+            <li><b>Ordinateur (Chrome ou Edge)</b> : cliquez sur l'icône <b>Installer</b> dans la barre d'adresse.</li>
+        </ol>
+        <p class="tv-note">Une icône « JOSPIA TV » apparaîtra. Elle ouvre directement la chaîne.</p>
+    </div>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js" defer></script>
 <script>
@@ -158,6 +175,32 @@ require_once __DIR__ . '/../includes/header.php';
         majProgramme(e.programme || []);
         MAJ.textContent = 'Mis à jour à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     }
+
+    // Installation de l'application JOSPIA TV
+    var BTN = document.getElementById('tv-installer');
+    var MODALE = document.getElementById('tv-modale');
+    var evtInstall = null;
+    var dejaInstallee = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (!dejaInstallee) {
+        BTN.hidden = false;
+    }
+    window.addEventListener('beforeinstallprompt', function (ev) {
+        ev.preventDefault();
+        evtInstall = ev;
+    });
+    window.addEventListener('appinstalled', function () {
+        evtInstall = null; BTN.hidden = true;
+    });
+    BTN.addEventListener('click', function () {
+        if (evtInstall) {
+            evtInstall.prompt();
+            evtInstall.userChoice.then(function () { evtInstall = null; });
+        } else {
+            MODALE.hidden = false;
+        }
+    });
+    document.getElementById('tv-modale-fermer').addEventListener('click', function () { MODALE.hidden = true; });
+    MODALE.addEventListener('click', function (ev) { if (ev.target === MODALE) MODALE.hidden = true; });
 
     appliquer(ETAT);
     // La commission pilote l'antenne : la page se met à jour toute seule.

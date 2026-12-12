@@ -1259,3 +1259,15 @@ footer a { color: #fff; font-weight: 600; }
     .tv-grille { grid-template-columns: 1fr; }
     .tv-ecran-bloc { border-radius: 8px; }
 }
+
+/* Installation JOSPIA TV */
+.tv-entete-droite { display: flex; align-items: center; gap: 10px; }
+.tv-installer { background: #F77F00; color: #111; border: 0; border-radius: 10px; padding: 11px 18px; font-weight: 800; font-size: 15px; cursor: pointer; }
+.tv-installer:hover { filter: brightness(1.08); }
+.tv-installer[hidden] { display: none; }
+.tv-modale { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 1000; }
+.tv-modale[hidden] { display: none; }
+.tv-modale-boite { position: relative; background: #14171f; color: #f4f4f6; border: 1px solid #F77F00; border-radius: 14px; padding: 22px 22px 16px; max-width: 480px; width: 100%; }
+.tv-modale-boite h3 { color: #F77F00; margin: 0 0 10px; }
+.tv-modale-boite ol { padding-left: 20px; margin: 0; display: grid; gap: 10px; }
+.tv-modale-fermer { position: absolute; top: 6px; right: 10px; background: none; border: 0; color: #f4f4f6; font-size: 28px; cursor: pointer; }
