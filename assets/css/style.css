@@ -1262,7 +1262,7 @@ footer a { color: #fff; font-weight: 600; }
 
 /* Installation JOSPIA TV */
 .tv-entete-droite { display: flex; align-items: center; gap: 10px; }
-.tv-installer { background: #F77F00; color: #111; border: 0; border-radius: 10px; padding: 11px 18px; font-weight: 800; font-size: 15px; cursor: pointer; }
+.tv-installer { background: #F77F00; color: #111; border: 0; border-radius: 8px; padding: 6px 12px; font-weight: 700; font-size: 12px; cursor: pointer; }
 .tv-installer:hover { filter: brightness(1.08); }
 .tv-installer[hidden] { display: none; }
 .tv-modale { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 1000; }

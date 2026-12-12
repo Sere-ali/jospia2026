@@ -173,15 +173,21 @@ require_once __DIR__ . '/../includes/header.php';
     // sauf quand on est déjà dans l'application JOSPIA TV elle-même (paramètre app=tv).
     var enModeApp = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
     var dansAppTV = enModeApp && new URLSearchParams(window.location.search).get('app') === 'tv';
-    if (!dansAppTV) {
+    var dejaInstallee = false;
+    try { dejaInstallee = localStorage.getItem('jospia_tv_installee') === '1'; } catch (e) {}
+    if (!dansAppTV && !dejaInstallee) {
         BTN.hidden = false;
+    }
+    function marquerInstallee() {
+        try { localStorage.setItem('jospia_tv_installee', '1'); } catch (e) {}
+        BTN.hidden = true;
     }
     window.addEventListener('beforeinstallprompt', function (ev) {
         ev.preventDefault();
         evtInstall = ev;
     });
     window.addEventListener('appinstalled', function () {
-        evtInstall = null; BTN.hidden = true;
+        evtInstall = null; marquerInstallee();
     });
     var AIDE = document.getElementById('tv-aide-install');
     var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -190,7 +196,7 @@ require_once __DIR__ . '/../includes/header.php';
             // Installation directe : le navigateur lance l'installation sans passer par une fenêtre d'explication.
             evtInstall.prompt();
             evtInstall.userChoice.then(function (choix) {
-                if (choix.outcome === 'accepted') { BTN.hidden = true; }
+                if (choix.outcome === 'accepted') { marquerInstallee(); }
                 evtInstall = null;
             });
             AIDE.hidden = true;
