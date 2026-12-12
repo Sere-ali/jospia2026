@@ -47,7 +47,7 @@ function tvPreparer(PDO $pdo) {
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB");
     // Colonnes ajoutées : arrêt programmé de la diffusion et source propre à chaque activité.
     $pdo->exec("ALTER TABLE tv_etat ADD COLUMN IF NOT EXISTS arret_prevu DATETIME NULL");
-    $pdo->exec("ALTER TABLE tv_programme ADD COLUMN IF NOT EXISTS source_type VARCHAR(20) NULL, ADD COLUMN IF NOT EXISTS source_url VARCHAR(500) NULL");
+    $pdo->exec("ALTER TABLE tv_programme ADD COLUMN IF NOT EXISTS source_type VARCHAR(20) NULL, ADD COLUMN IF NOT EXISTS source_url VARCHAR(500) NULL, ADD COLUMN IF NOT EXISTS type VARCHAR(20) NOT NULL DEFAULT 'activite'");
 }
 
 function tvCompteNom() {
@@ -116,7 +116,7 @@ function tvEtat(PDO $pdo) {
     if ($arrete) {
         $e['statut'] = 'hors_antenne';
     } elseif ($e['statut'] === 'programme') {
-        $cur = $pdo->prepare("SELECT titre, source_type, source_url FROM tv_programme
+        $cur = $pdo->prepare("SELECT id, type, titre, source_type, source_url FROM tv_programme
                               WHERE statut <> 'annule' AND source_url IS NOT NULL AND source_url <> ''
                               AND debut <= ? AND (fin IS NULL OR fin > ?) ORDER BY debut DESC LIMIT 1");
         $cur->execute([$maintenant, $maintenant]);
@@ -125,6 +125,8 @@ function tvEtat(PDO $pdo) {
             $e['source_type'] = $x['source_type'];
             $e['source_url'] = $x['source_url'];
             $e['titre'] = $x['titre'];
+            $e['item_id'] = (int)$x['id'];
+            $e['item_type'] = $x['type'];
         } else {
             $e['statut'] = 'hors_antenne';
         }

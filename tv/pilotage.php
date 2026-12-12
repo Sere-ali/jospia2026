@@ -62,14 +62,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!$debut) { $_SESSION['flash_erreur'] = "Date et heure de début invalides."; redirect('/tv/pilotage'); }
         if (mb_strlen($titre) < 2) { $_SESSION['flash_erreur'] = "Indiquez le titre de l'activité."; redirect('/tv/pilotage'); }
         if ($finD && $finD <= $debut) { $_SESSION['flash_erreur'] = "La fin doit être après le début."; redirect('/tv/pilotage'); }
+        $typeElt = ($_POST['type'] ?? '') === 'publicite' ? 'publicite' : 'activite';
         $srcType = null; $srcUrl = null;
         if (trim((string)($_POST['source_url'] ?? '')) !== '') {
             [$t, $url] = tvSourceValide($_POST['source_type'] ?? '', (string)$_POST['source_url']);
             if ($t === null) { $_SESSION['flash_erreur'] = $url; redirect('/tv/pilotage'); }
             $srcType = $t; $srcUrl = $url;
         }
-        $pdo->prepare("INSERT INTO tv_programme (debut, fin, titre, description, lieu, saisi_nom, source_type, source_url) VALUES (?,?,?,?,?,?,?,?)")
-            ->execute([$debut->format('Y-m-d H:i:s'), $finD ? $finD->format('Y-m-d H:i:s') : null, mb_substr($titre, 0, 255), $description, $lieu, $nom, $srcType, $srcUrl]);
+        $pdo->prepare("INSERT INTO tv_programme (debut, fin, titre, description, lieu, saisi_nom, source_type, source_url, type) VALUES (?,?,?,?,?,?,?,?,?)")
+            ->execute([$debut->format('Y-m-d H:i:s'), $finD ? $finD->format('Y-m-d H:i:s') : null, mb_substr($titre, 0, 255), $description, $lieu, $nom, $srcType, $srcUrl, $typeElt]);
         $_SESSION['flash_succes'] = "Activité ajoutée au programme.";
         redirect('/tv/pilotage');
     }
@@ -184,7 +185,13 @@ require_once __DIR__ . '/../includes/header.php';
             <input type="hidden" name="action" value="programme">
             <label>Début<input type="datetime-local" name="debut" required></label>
             <label>Fin (optionnel)<input type="datetime-local" name="fin"></label>
-            <label>Activité<input type="text" name="titre" maxlength="255" required placeholder="Ex. Enseignement du matin"></label>
+            <label>Type
+                <select name="type">
+                    <option value="activite">Activité</option>
+                    <option value="publicite">Publicité (entre deux activités)</option>
+                </select>
+            </label>
+            <label>Activité ou publicité<input type="text" name="titre" maxlength="255" required placeholder="Ex. Enseignement du matin"></label>
             <label>Lieu<input type="text" name="lieu" maxlength="150" placeholder="Ex. Grande salle"></label>
             <label class="tv-pleine">Description (optionnel)<textarea name="description" rows="2" maxlength="2000"></textarea></label>
             <label>Plateforme de cette activité (pour « Suivre le programme »)
@@ -207,7 +214,7 @@ require_once __DIR__ . '/../includes/header.php';
             <?php foreach ($programme as $p): ?>
                 <tr>
                     <td><?= e(date('d/m H:i', strtotime($p['debut']))) ?><?= $p['fin'] ? ' → ' . e(date('H:i', strtotime($p['fin']))) : '' ?></td>
-                    <td><strong><?= e($p['titre']) ?></strong><?= $p['lieu'] ? '<br><small>' . e($p['lieu']) . '</small>' : '' ?></td>
+                    <td><strong><?= e($p['titre']) ?></strong> <?= ($p['type'] ?? '') === 'publicite' ? '<small>(publicité)</small>' : '' ?><?= $p['lieu'] ? '<br><small>' . e($p['lieu']) . '</small>' : '' ?></td>
                     <td><?= e($p['lieu']) ?></td>
                     <td>
                         <form method="post" class="tv-statut-form">

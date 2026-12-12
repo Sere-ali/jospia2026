@@ -15,5 +15,7 @@ echo json_encode([
     'bandeau' => $e['bandeau'],
     'source_type' => $e['source_type'],
     'source_url' => $e['statut'] === 'direct' ? $e['source_url'] : '',
+    'item_id' => $e['item_id'] ?? null,
+    'item_type' => $e['item_type'] ?? null,
     'programme' => $d['programme'],
 ], JSON_UNESCAPED_UNICODE);

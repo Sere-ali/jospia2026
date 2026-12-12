@@ -101,10 +101,14 @@ require_once __DIR__ . '/../includes/header.php';
         Array.prototype.slice.call(ECRAN.querySelectorAll('iframe, video')).forEach(function (n) { n.remove(); });
     }
 
-    function afficherSource(type, url) {
-        if (url === sourceCourante) return;
+    // Clé d'un élément diffusé : deux publicités identiques restent deux éléments distincts.
+    function cleEtat(e) { return e.item_id ? e.item_id + '|' + e.source_url : e.source_url; }
+    function rafraichir() { fetch('<?= BASE_URL ?>/tv/etat.php', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(appliquer).catch(function () {}); }
+
+    function afficherSource(type, url, cle, typeElt) {
+        if (cle === sourceCourante) return;
         arreterLecteur();
-        sourceCourante = url;
+        sourceCourante = cle;
         HORS.hidden = !!url;
         if (!url) return;
         if (type === 'mp4') {
@@ -115,9 +119,21 @@ require_once __DIR__ . '/../includes/header.php';
             // Fin de la vidéo : pas de répétition. La chaîne reste sur « fin de diffusion »
             // jusqu'à la prochaine activité ou au prochain passage en direct.
             video.addEventListener('ended', function () {
-                arreterLecteur();
-                HORS.hidden = false;
-                HORS_SOUS.textContent = 'Fin de la diffusion. Merci de votre attention.';
+                var courant = video;
+                // Publicité finie : on demande la suite. Si c'est la même publicité encore prévue, on la rejoue.
+                // Activité finie : on affiche la fin, puis la chaîne passe à la suite dès qu'elle commence.
+                fetch('<?= BASE_URL ?>/tv/etat.php', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+                    if (typeElt === 'publicite' && cleEtat(j) === cle && courant) {
+                        courant.currentTime = 0; courant.play().catch(function () {});
+                    } else {
+                        appliquer(j);
+                        if (cleEtat(j) === cle) {
+                            arreterLecteur();
+                            HORS.hidden = false;
+                            HORS_SOUS.textContent = 'Fin de la diffusion. Merci de votre attention.';
+                        }
+                    }
+                }).catch(function () {});
             });
             ECRAN.appendChild(video);
         } else if (type === 'hls') {
@@ -161,7 +177,7 @@ require_once __DIR__ . '/../includes/header.php';
         TITRE.textContent = e.titre || 'JOSPIA TV';
         if (e.bandeau) { BANDEAU.hidden = false; BANDEAU_TXT.textContent = e.bandeau; } else { BANDEAU.hidden = true; }
         HORS_SOUS.textContent = e.statut === 'pause' ? "Pause : la diffusion reprend bientôt." : "La diffusion reprendra bientôt.";
-        if (direct) { afficherSource(e.source_type, e.source_url); }
+        if (direct) { afficherSource(e.source_type, e.source_url, cleEtat(e), e.item_type); }
         else { arreterLecteur(); sourceCourante = null; HORS.hidden = false; }
         majProgramme(e.programme || []);
         MAJ.textContent = 'Mis à jour à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -169,9 +185,7 @@ require_once __DIR__ . '/../includes/header.php';
 
     appliquer(ETAT);
     // La commission pilote l'antenne : la page se met à jour toute seule.
-    setInterval(function () {
-        fetch('<?= BASE_URL ?>/tv/etat.php', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(appliquer).catch(function () {});
-    }, 20000);
+    setInterval(rafraichir, 10000);
     setInterval(function () { majProgramme(ETAT.programme || []); }, 60000);
 })();
 </script>
