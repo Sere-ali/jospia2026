@@ -90,6 +90,11 @@ require_once __DIR__ . '/../includes/header.php';
     var LISTE = document.getElementById('tv-prog-liste');
     var HORS_SOUS = document.getElementById('tv-hors-sous');
     var sourceCourante = null;
+    // Son : le navigateur n'autorise le son automatique qu'après un premier geste du téléspectateur sur la page.
+    var sonAutorise = false;
+    ['click', 'keydown', 'touchstart'].forEach(function (ev) {
+        document.addEventListener(ev, function () { sonAutorise = true; if (video && video.muted) video.muted = false; });
+    });
     var video = null, hls = null;
 
     function heure(s) { var d = new Date(s.replace(' ', 'T')); return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
@@ -113,7 +118,7 @@ require_once __DIR__ . '/../includes/header.php';
         if (!url) return;
         if (type === 'mp4') {
             video = document.createElement('video');
-            video.src = url; video.autoplay = true; video.loop = false; video.muted = true;
+            video.src = url; video.autoplay = true; video.loop = false; video.muted = !sonAutorise;
             video.controls = false; video.playsInline = true;
             // Comme une télé : pas de pause ni de déplacement pour le téléspectateur.
             video.addEventListener('pause', function () { if (video && !video.ended) video.play().catch(function () {}); });
@@ -126,7 +131,8 @@ require_once __DIR__ . '/../includes/header.php';
                 // Activité déjà passée jusqu'au bout : on garde la dernière image jusqu'à la suite du programme.
                 video.currentTime = Math.max(0, video.duration - 0.2); video.pause();
             });
-            video.play().catch(function () {});
+            // Son activé dès que le navigateur l'autorise ; sinon la vidéo démarre en silence, et le son revient au premier geste.
+            video.play().catch(function () { video.muted = true; video.play().catch(function () {}); });
             // Fin de la vidéo : pas de répétition. La chaîne reste sur « fin de diffusion »
             // jusqu'à la prochaine activité ou au prochain passage en direct.
             video.addEventListener('ended', function () {
