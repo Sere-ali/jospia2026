@@ -105,7 +105,7 @@ require_once __DIR__ . '/../includes/header.php';
     function cleEtat(e) { return e.item_id ? e.item_id + '|' + e.source_url : e.source_url; }
     function rafraichir() { fetch('<?= BASE_URL ?>/tv/etat.php', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(appliquer).catch(function () {}); }
 
-    function afficherSource(type, url, cle, typeElt) {
+    function afficherSource(type, url, cle, typeElt, position, reste) {
         if (cle === sourceCourante) return;
         arreterLecteur();
         sourceCourante = cle;
@@ -115,6 +115,14 @@ require_once __DIR__ . '/../includes/header.php';
             video = document.createElement('video');
             video.src = url; video.autoplay = true; video.loop = false; video.muted = true;
             video.controls = true; video.playsInline = true;
+            // Synchronisation « télé » : on reprend au point où la chaîne en est, pour tous les spectateurs.
+            video.addEventListener('loadedmetadata', function () {
+                if (!position || position <= 0) return;
+                if (position < video.duration - 0.5) { video.currentTime = position; return; }
+                // Élément déjà passé jusqu'au bout : on garde la dernière image jusqu'à la suite de la liste.
+                video.currentTime = Math.max(0, video.duration - 0.2); video.pause();
+                if (typeElt === 'aleatoire') setTimeout(function () { sourceCourante = null; rafraichir(); }, Math.max(1, reste || 1) * 1000);
+            });
             video.play().catch(function () {});
             // Fin de la vidéo : pas de répétition. La chaîne reste sur « fin de diffusion »
             // jusqu'à la prochaine activité ou au prochain passage en direct.
@@ -181,7 +189,7 @@ require_once __DIR__ . '/../includes/header.php';
         TITRE.textContent = e.titre || 'JOSPIA TV';
         if (e.bandeau) { BANDEAU.hidden = false; BANDEAU_TXT.textContent = e.bandeau; } else { BANDEAU.hidden = true; }
         HORS_SOUS.textContent = e.statut === 'pause' ? "Pause : la diffusion reprend bientôt." : "La diffusion reprendra bientôt.";
-        if (direct) { afficherSource(e.source_type, e.source_url, cleEtat(e), e.item_type); }
+        if (direct) { afficherSource(e.source_type, e.source_url, cleEtat(e), e.item_type, e.position_secondes, e.reste_secondes); }
         else { arreterLecteur(); sourceCourante = null; HORS.hidden = false; }
         majProgramme(e.programme || []);
         MAJ.textContent = 'Mis à jour à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });

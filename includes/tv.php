@@ -151,7 +151,7 @@ function tvEtat(PDO $pdo) {
             }
         }
         if ($e['statut'] === 'aleatoire') {
-            $cur = $pdo->prepare("SELECT titre, source_type, source_url FROM tv_playlist WHERE id = ?");
+            $cur = $pdo->prepare("SELECT titre, source_type, source_url, duree_min FROM tv_playlist WHERE id = ?");
             $cur->execute([(int)$e['aleatoire_id']]);
             if ($x = $cur->fetch()) {
                 $e['statut'] = 'direct';
@@ -160,12 +160,14 @@ function tvEtat(PDO $pdo) {
                 $e['source_url'] = $x['source_url'];
                 $e['item_id'] = (int)$e['aleatoire_id'];
                 $e['item_type'] = 'aleatoire';
+                // Synchronisation : chaque spectateur reprend l'élément au point où la chaîne en est.
+                $e['position_secondes'] = max(0, (int)$x['duree_min'] * 60 - (strtotime($e['aleatoire_fin']) - time()));
             } else {
                 $e['statut'] = 'hors_antenne';
             }
         }
     } elseif ($e['statut'] === 'programme') {
-        $cur = $pdo->prepare("SELECT id, type, titre, source_type, source_url FROM tv_programme
+        $cur = $pdo->prepare("SELECT id, type, titre, source_type, source_url, debut FROM tv_programme
                               WHERE statut <> 'annule' AND source_url IS NOT NULL AND source_url <> ''
                               AND debut <= ? AND (fin IS NULL OR fin > ?) ORDER BY debut DESC LIMIT 1");
         $cur->execute([$maintenant, $maintenant]);
@@ -176,6 +178,7 @@ function tvEtat(PDO $pdo) {
             $e['titre'] = $x['titre'];
             $e['item_id'] = (int)$x['id'];
             $e['item_type'] = $x['type'];
+            $e['position_secondes'] = max(0, time() - strtotime($x['debut']));
         } else {
             $e['statut'] = 'hors_antenne';
         }
