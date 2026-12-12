@@ -17,5 +17,7 @@ echo json_encode([
     'source_url' => $e['statut'] === 'direct' ? $e['source_url'] : '',
     'item_id' => $e['item_id'] ?? null,
     'item_type' => $e['item_type'] ?? null,
+    // Secondes restantes de l'élément de la liste (la page reprend la liste à leur fin).
+    'reste_secondes' => ($e['item_type'] ?? null) === 'aleatoire' && !empty($e['aleatoire_fin']) ? max(0, strtotime($e['aleatoire_fin']) - time()) : null,
     'programme' => $d['programme'],
 ], JSON_UNESCAPED_UNICODE);

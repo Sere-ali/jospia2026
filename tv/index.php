@@ -125,6 +125,10 @@ require_once __DIR__ . '/../includes/header.php';
                 fetch('<?= BASE_URL ?>/tv/etat.php', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
                     if (typeElt === 'publicite' && cleEtat(j) === cle && courant) {
                         courant.currentTime = 0; courant.play().catch(function () {});
+                    } else if (typeElt === 'aleatoire' && cleEtat(j) === cle) {
+                        // Élément de la liste terminé avant la fin de sa durée : la chaîne ne passe pas en « hors antenne ».
+                        // On attend la fin de la durée, puis la liste reprend (même élément, ou suivant).
+                        setTimeout(function () { sourceCourante = null; rafraichir(); }, Math.max(1, j.reste_secondes || 1) * 1000);
                     } else {
                         appliquer(j);
                         if (cleEtat(j) === cle) {
