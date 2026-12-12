@@ -58,6 +58,7 @@ $page = basename($_SERVER['PHP_SELF']);
             <a href="<?= BASE_URL ?>/" class="<?= $page === 'index.php' ? 'actif' : '' ?>">Accueil</a>
             <a href="<?= BASE_URL ?>/inscription_commission" class="<?= $page === 'inscription_commission.php' ? 'actif' : '' ?>">Commission</a>
             <a href="<?= BASE_URL ?>/inscription_seminariste" class="<?= $page === 'inscription_seminariste.php' ? 'actif' : '' ?>">Séminariste</a>
+            <a href="<?= BASE_URL ?>/tv/index" class="<?= strpos($_SERVER['PHP_SELF'], '/tv/') !== false ? 'actif' : '' ?>">JOSPIA TV</a>
             <?php if ($u): ?>
                 <a href="<?= BASE_URL ?>/espace/fiche">Mon espace</a>
                 <?php if (estAdmin()): ?>
@@ -68,6 +69,8 @@ $page = basename($_SERVER['PHP_SELF']);
                     <a href="<?= BASE_URL ?>/finance/paiements">Commission finance</a>
                 <?php elseif (($u['role'] ?? '') === 'sante'): ?>
                     <a href="<?= BASE_URL ?>/sante/index">Commission santé</a>
+                <?php elseif (($u['role'] ?? '') === 'communication'): ?>
+                    <a href="<?= BASE_URL ?>/tv/pilotage">Pilotage JOSPIA TV</a>
                 <?php elseif (($u['role'] ?? '') === 'securite'): ?>
                     <a href="<?= BASE_URL ?>/securite/visiteurs">Commission sécurité</a>
                 <?php elseif (($u['role'] ?? '') === 'protocole'): ?>

@@ -1,0 +1,164 @@
+<?php
+require_once __DIR__ . '/../includes/init.php';
+require_once __DIR__ . '/../includes/tv.php';
+date_default_timezone_set('Africa/Abidjan');
+tvPreparer($pdo);
+
+$titrePage = "JOSPIA TV — Direct";
+$d = tvEtat($pdo);
+$e = $d['etat'];
+$archives = $pdo->query("SELECT id, titre, date_activite, source_type, source_url FROM tv_archives ORDER BY COALESCE(date_activite, created_at) DESC, id DESC LIMIT 24")->fetchAll();
+$etatInitial = [
+    'statut' => $e['statut'],
+    'statut_libelle' => TV_STATUTS[$e['statut']] ?? 'Hors antenne',
+    'titre' => $e['titre'],
+    'bandeau' => $e['bandeau'],
+    'source_type' => $e['source_type'],
+    'source_url' => $e['statut'] === 'direct' ? $e['source_url'] : '',
+    'programme' => $d['programme'],
+];
+
+require_once __DIR__ . '/../includes/header.php';
+?>
+
+<section class="tv">
+<div class="container">
+
+    <div class="tv-entete">
+        <div>
+            <span class="tv-logo">JOSPIA <span>TV</span></span>
+            <p class="tv-sous">Les activités des JOSPIA 2026, en direct et en replay.</p>
+        </div>
+        <div class="tv-badge" id="tv-badge"><span class="tv-point"></span><span id="tv-badge-texte"><?= e($etatInitial['statut_libelle']) ?></span></div>
+    </div>
+
+    <div class="tv-grille">
+        <div class="tv-ecran-bloc">
+            <div class="tv-ecran" id="tv-ecran">
+                <div class="tv-hors" id="tv-hors">
+                    <p class="tv-hors-titre">Hors antenne</p>
+                    <p class="tv-hors-sous" id="tv-hors-sous">La diffusion reprendra bientôt.</p>
+                </div>
+            </div>
+            <div class="tv-infos">
+                <h2 id="tv-titre"><?= e($etatInitial['titre'] ?: 'JOSPIA TV') ?></h2>
+                <p class="tv-maj" id="tv-maj">Mise à jour automatique</p>
+            </div>
+            <div class="tv-bandeau" id="tv-bandeau" <?= $etatInitial['bandeau'] === '' ? 'hidden' : '' ?>><span id="tv-bandeau-texte"><?= e($etatInitial['bandeau']) ?></span></div>
+        </div>
+
+        <aside class="tv-programme">
+            <h3>Programme</h3>
+            <ul id="tv-prog-liste" class="tv-prog-liste"></ul>
+        </aside>
+    </div>
+
+    <div class="tv-archives-bloc">
+        <h3>Replays</h3>
+        <?php if (!$archives): ?>
+            <p class="tv-note">Les replays des activités apparaîtront ici.</p>
+        <?php else: ?>
+        <div class="tv-archives">
+            <?php foreach ($archives as $a): ?>
+                <a class="tv-archive" href="<?= e($a['source_url']) ?>" target="_blank" rel="noopener">
+                    <span class="tv-archive-play">▶</span>
+                    <span class="tv-archive-titre"><?= e($a['titre']) ?></span>
+                    <span class="tv-archive-date"><?= $a['date_activite'] ? date('d/m/Y', strtotime($a['date_activite'])) : '' ?></span>
+                </a>
+            <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
+    </div>
+
+</div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js" defer></script>
+<script>
+(function () {
+    var ETAT = <?= json_encode($etatInitial, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
+    var ECRAN = document.getElementById('tv-ecran');
+    var HORS = document.getElementById('tv-hors');
+    var BADGE = document.getElementById('tv-badge');
+    var BADGE_TXT = document.getElementById('tv-badge-texte');
+    var TITRE = document.getElementById('tv-titre');
+    var MAJ = document.getElementById('tv-maj');
+    var BANDEAU = document.getElementById('tv-bandeau');
+    var BANDEAU_TXT = document.getElementById('tv-bandeau-texte');
+    var LISTE = document.getElementById('tv-prog-liste');
+    var HORS_SOUS = document.getElementById('tv-hors-sous');
+    var sourceCourante = null;
+    var video = null, hls = null;
+
+    function heure(s) { var d = new Date(s.replace(' ', 'T')); return d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }
+    function jour(s) { var d = new Date(s.replace(' ', 'T')); return d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }); }
+
+    function arreterLecteur() {
+        if (hls) { hls.destroy(); hls = null; }
+        if (video) { video.pause(); video.removeAttribute('src'); video.load(); video = null; }
+        Array.prototype.slice.call(ECRAN.querySelectorAll('iframe, video')).forEach(function (n) { n.remove(); });
+    }
+
+    function afficherSource(type, url) {
+        if (url === sourceCourante) return;
+        arreterLecteur();
+        sourceCourante = url;
+        HORS.hidden = !!url;
+        if (!url) return;
+        if (type === 'hls') {
+            video = document.createElement('video');
+            video.controls = true; video.autoplay = true; video.playsInline = true;
+            ECRAN.appendChild(video);
+            if (video.canPlayType('application/vnd.apple.mpegurl')) { video.src = url; }
+            else if (window.Hls && Hls.isSupported()) { hls = new Hls({ liveSyncDurationCount: 3 }); hls.loadSource(url); hls.attachMedia(video); }
+            else { video.remove(); video = null; HORS.hidden = false; HORS_SOUS.textContent = "Votre navigateur ne peut pas lire ce flux."; }
+        } else {
+            var f = document.createElement('iframe');
+            f.src = url; f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture';
+            f.allowFullscreen = true; f.setAttribute('title', 'JOSPIA TV en direct');
+            ECRAN.appendChild(f);
+        }
+    }
+
+    function majProgramme(prog) {
+        var maintenant = Date.now();
+        LISTE.innerHTML = '';
+        if (!prog.length) { LISTE.innerHTML = '<li class="tv-vide">Programme à venir.</li>'; return; }
+        prog.forEach(function (p) {
+            var debut = new Date(p.debut.replace(' ', 'T')).getTime();
+            var fin = p.fin ? new Date(p.fin.replace(' ', 'T')).getTime() : debut + 3600000;
+            var etat = p.statut === 'annule' ? 'annule' : (maintenant >= debut && maintenant < fin ? 'encours' : (maintenant >= fin ? 'passe' : 'avenir'));
+            var li = document.createElement('li');
+            li.className = 'tv-prog-item ' + etat;
+            var lib = etat === 'encours' ? '<span class="tv-tag">En cours</span>' : (etat === 'annule' ? '<span class="tv-tag gris">Annulé</span>' : (p.statut === 'reporte' ? '<span class="tv-tag or">Reporté</span>' : ''));
+            li.innerHTML = '<div class="tv-prog-heure">' + jour(p.debut) + ' · ' + heure(p.debut) + (p.fin ? ' – ' + heure(p.fin) : '') + '</div>'
+                + '<div class="tv-prog-titre">' + lib + ' ' + '<span></span></div>'
+                + (p.lieu ? '<div class="tv-prog-lieu">' + p.lieu + '</div>' : '');
+            li.querySelector('.tv-prog-titre span').textContent = p.titre;
+            LISTE.appendChild(li);
+        });
+    }
+
+    function appliquer(e) {
+        var direct = e.statut === 'direct' && e.source_url;
+        BADGE.className = 'tv-badge ' + (direct ? 'live' : '');
+        BADGE_TXT.textContent = direct ? 'EN DIRECT' : e.statut_libelle;
+        TITRE.textContent = e.titre || 'JOSPIA TV';
+        if (e.bandeau) { BANDEAU.hidden = false; BANDEAU_TXT.textContent = e.bandeau; } else { BANDEAU.hidden = true; }
+        HORS_SOUS.textContent = e.statut === 'pause' ? "Pause : la diffusion reprend bientôt." : "La diffusion reprendra bientôt.";
+        if (direct) { afficherSource(e.source_type, e.source_url); }
+        else { arreterLecteur(); sourceCourante = null; HORS.hidden = false; }
+        majProgramme(e.programme || []);
+        MAJ.textContent = 'Mis à jour à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    appliquer(ETAT);
+    // La commission pilote l'antenne : la page se met à jour toute seule.
+    setInterval(function () {
+        fetch('<?= BASE_URL ?>/tv/etat.php', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(appliquer).catch(function () {});
+    }, 20000);
+    setInterval(function () { majProgramme(ETAT.programme || []); }, 60000);
+})();
+</script>
+
+<?php require_once __DIR__ . '/../includes/footer.php'; ?>

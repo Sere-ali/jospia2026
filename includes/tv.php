@@ -1,0 +1,97 @@
+<?php
+/*  JOSPIA TV : diffusion en direct des activités, pilotée par la commission Mobilisation, Information et Communication.
+ *  Le flux vidéo vient d'une plateforme (YouTube Live, Facebook Live, ou un flux HLS .m3u8) ; le site l'affiche comme une chaîne.
+ *  Rien n'est supprimé par la commission : un programme s'annule, une archive se retire par le super administrateur. */
+
+const TV_ROLES = ['communication', 'admin', 'superadmin'];
+const TV_STATUTS = ['direct' => 'En direct', 'pause' => 'Pause', 'hors_antenne' => 'Hors antenne'];
+
+function tvPreparer(PDO $pdo) {
+    static $ok = false;
+    if ($ok) return;
+    $ok = true;
+    rolesPreparer($pdo); // le rôle « communication » doit exister
+    $pdo->exec("CREATE TABLE IF NOT EXISTS tv_etat (
+        id TINYINT PRIMARY KEY,
+        statut VARCHAR(20) NOT NULL DEFAULT 'hors_antenne',
+        titre VARCHAR(255) NOT NULL DEFAULT '',
+        source_type VARCHAR(20) NOT NULL DEFAULT 'youtube',
+        source_url VARCHAR(500) NOT NULL DEFAULT '',
+        bandeau VARCHAR(255) NOT NULL DEFAULT '',
+        maj_nom VARCHAR(150) NULL,
+        maj_at DATETIME NULL) ENGINE=InnoDB");
+    $pdo->exec("INSERT IGNORE INTO tv_etat (id) VALUES (1)");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS tv_programme (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        debut DATETIME NOT NULL,
+        fin DATETIME NULL,
+        titre VARCHAR(255) NOT NULL,
+        description TEXT NULL,
+        lieu VARCHAR(150) NOT NULL DEFAULT '',
+        statut VARCHAR(20) NOT NULL DEFAULT 'prevu',
+        saisi_nom VARCHAR(150) NOT NULL DEFAULT '',
+        modifie_nom VARCHAR(150) NULL, modifie_at DATETIME NULL,
+        INDEX idx_tv_prog_debut (debut)) ENGINE=InnoDB");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS tv_archives (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        titre VARCHAR(255) NOT NULL,
+        date_activite DATE NULL,
+        source_type VARCHAR(20) NOT NULL DEFAULT 'youtube',
+        source_url VARCHAR(500) NOT NULL,
+        saisi_nom VARCHAR(150) NOT NULL DEFAULT '',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB");
+}
+
+function tvCompteNom() {
+    $u = function_exists('utilisateurCourant') ? utilisateurCourant() : null;
+    $nom = $u['nom_affiche'] ?? $_SESSION['compte']['nom_affiche'] ?? '';
+    return $nom !== '' ? $nom : ($u['identifiant'] ?? 'Compte inconnu');
+}
+
+function peutGererTv() {
+    $u = function_exists('utilisateurCourant') ? utilisateurCourant() : null;
+    return $u && in_array($u['role'], TV_ROLES, true);
+}
+
+/**
+ * Transforme le lien donné par la commission en adresse de lecture autorisée.
+ * Renvoie [type, url] ou [null, message d'erreur].
+ */
+function tvSourceValide($type, $lien) {
+    $lien = trim((string)$lien);
+    if ($lien === '') return [null, "Collez le lien de la diffusion."];
+    if (mb_strlen($lien) > 500) return [null, "Lien trop long."];
+    $hote = strtolower((string)parse_url($lien, PHP_URL_HOST));
+    $chemin = (string)parse_url($lien, PHP_URL_PATH);
+    $requete = (string)parse_url($lien, PHP_URL_QUERY);
+
+    if ($type === 'youtube') {
+        // youtube.com/watch?v=ID, youtu.be/ID, youtube.com/live/ID, youtube.com/embed/ID
+        $id = null;
+        if (in_array($hote, ['youtu.be', 'www.youtu.be'], true)) $id = trim($chemin, '/');
+        elseif (preg_match('#(^|\.)youtube\.com$#', $hote)) {
+            parse_str($requete, $q);
+            if (!empty($q['v'])) $id = $q['v'];
+            elseif (preg_match('#^/(live|embed)/([A-Za-z0-9_-]+)#', $chemin, $m)) $id = $m[2];
+        }
+        if (!$id || !preg_match('/^[A-Za-z0-9_-]{6,20}$/', $id)) return [null, "Lien YouTube non reconnu. Exemple : https://www.youtube.com/live/XXXXXXXX"];
+        return ['youtube', 'https://www.youtube.com/embed/' . $id . '?autoplay=1&rel=0'];
+    }
+    if ($type === 'facebook') {
+        if (!preg_match('#(^|\.)facebook\.com$#', $hote) && $hote !== 'fb.watch') return [null, "Lien Facebook non reconnu."];
+        return ['facebook', 'https://www.facebook.com/plugins/video.php?href=' . rawurlencode($lien) . '&show_text=false&autoplay=true'];
+    }
+    if ($type === 'hls') {
+        if (parse_url($lien, PHP_URL_SCHEME) !== 'https' || !preg_match('#\.m3u8$#i', $chemin)) return [null, "Le flux doit être une adresse https se terminant par .m3u8"];
+        return ['hls', $lien];
+    }
+    return [null, "Type de diffusion inconnu."];
+}
+
+/** État courant de la chaîne (utilisé par la page et par l'API publique). */
+function tvEtat(PDO $pdo) {
+    tvPreparer($pdo);
+    $e = $pdo->query("SELECT * FROM tv_etat WHERE id = 1")->fetch();
+    $prog = $pdo->query("SELECT id, debut, fin, titre, description, lieu, statut FROM tv_programme WHERE DATE(debut) >= DATE_SUB(CURDATE(), INTERVAL 1 DAY) ORDER BY debut LIMIT 60")->fetchAll();
+    return ['etat' => $e, 'programme' => $prog];
+}

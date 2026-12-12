@@ -1194,3 +1194,68 @@ footer a { color: #fff; font-weight: 600; }
 .fin .fin-table-wrap table { min-width: 960px; }
 @media print { #btn-pwa, .btn-pwa, .btn-export-excel, .pwa-modal { display: none !important; } }
 .fin-entete .eyebrow { display: block; }
+
+/* ===== JOSPIA TV ===== */
+.tv { background: #0b0d12; color: #f4f4f6; padding: 28px 0 48px; min-height: 70vh; }
+.tv .container { max-width: 1200px; margin: 0 auto; padding: 0 16px; }
+.tv-entete, .tv-pilote-entete { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.tv-logo { font-size: 1.8rem; font-weight: 900; letter-spacing: .5px; }
+.tv-logo span { color: #F77F00; }
+.tv-sous { color: #a9adb8; margin: 4px 0 0; }
+.tv-badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: #22252e; font-weight: 700; font-size: .9rem; }
+.tv-badge.live { background: #e11d48; color: #fff; }
+.tv-point { width: 9px; height: 9px; border-radius: 50%; background: #6b7080; display: inline-block; }
+.tv-badge.live .tv-point { background: #fff; animation: tv-pulse 1.2s infinite; }
+@keyframes tv-pulse { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+.tv-grille { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(260px, 1fr); gap: 20px; align-items: start; }
+.tv-ecran-bloc { background: #000; border-radius: 12px; overflow: hidden; border: 1px solid #22252e; }
+.tv-ecran { position: relative; aspect-ratio: 16 / 9; background: #000; }
+.tv-ecran iframe, .tv-ecran video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.tv-hors { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px; background: radial-gradient(circle at 50% 40%, #1b1f2a, #000 70%); }
+.tv-hors[hidden] { display: none; }
+.tv-hors-titre { font-size: 1.4rem; font-weight: 800; margin: 0; }
+.tv-hors-sous { color: #a9adb8; margin: 6px 0 0; }
+.tv-infos { padding: 14px 16px; }
+.tv-infos h2 { margin: 0; font-size: 1.15rem; color: #fff; }
+.tv-maj { margin: 4px 0 0; color: #8a8fa0; font-size: .85rem; }
+.tv-bandeau { background: #F77F00; color: #111; font-weight: 800; padding: 8px 16px; overflow: hidden; white-space: nowrap; }
+.tv-bandeau[hidden] { display: none; }
+.tv-programme { background: #14171f; border: 1px solid #22252e; border-radius: 12px; padding: 16px; }
+.tv-programme h3, .tv-archives-bloc h3 { margin: 0 0 12px; color: #F77F00; }
+.tv-prog-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-height: 480px; overflow: auto; }
+.tv-prog-item { padding: 10px 12px; border-radius: 8px; background: #1c2029; border-left: 4px solid #3a3f4d; }
+.tv-prog-item.encours { border-left-color: #e11d48; background: #2a1620; }
+.tv-prog-item.passe { opacity: .55; }
+.tv-prog-item.annule { opacity: .45; text-decoration: line-through; }
+.tv-prog-heure { font-size: .8rem; color: #a9adb8; }
+.tv-prog-titre { font-weight: 700; margin-top: 2px; }
+.tv-prog-lieu { font-size: .85rem; color: #8a8fa0; }
+.tv-tag { display: inline-block; font-size: .7rem; padding: 2px 6px; border-radius: 4px; background: #e11d48; color: #fff; margin-right: 4px; vertical-align: middle; }
+.tv-tag.gris { background: #4b5160; }
+.tv-tag.or { background: #F77F00; color: #111; }
+.tv-vide { color: #8a8fa0; }
+.tv-archives-bloc { margin-top: 28px; }
+.tv-archives { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.tv-archive { display: flex; flex-direction: column; gap: 6px; padding: 14px; background: #14171f; border: 1px solid #22252e; border-radius: 10px; color: #f4f4f6; text-decoration: none; }
+.tv-archive:hover { border-color: #F77F00; }
+.tv-archive-play { color: #F77F00; font-size: 1.2rem; }
+.tv-archive-titre { font-weight: 700; }
+.tv-archive-date { color: #8a8fa0; font-size: .85rem; }
+.tv-note { color: #8a8fa0; font-size: .9rem; }
+.tv-pilote-carte { margin-bottom: 20px; }
+.tv-form { display: grid; gap: 12px; }
+.tv-grille-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: end; }
+.tv-grille-form label { display: grid; gap: 4px; font-weight: 600; }
+.tv-grille-form .tv-pleine { grid-column: 1 / -1; }
+.tv-boutons-statut { display: flex; gap: 8px; flex-wrap: wrap; }
+.tv-choix { padding: 8px 14px; border: 2px solid #d0d4dc; border-radius: 8px; cursor: pointer; font-weight: 700; }
+.tv-choix.actif { border-color: #F77F00; background: #fff4e6; }
+.tv-choix input { margin-right: 4px; }
+.tv-table-wrap { overflow-x: auto; margin-top: 14px; }
+.tv-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.tv-table th, .tv-table td { padding: 8px 10px; border-bottom: 1px solid #e3e6ec; text-align: left; vertical-align: top; }
+.tv-statut-form select { padding: 4px 8px; }
+@media (max-width: 860px) {
+    .tv-grille { grid-template-columns: 1fr; }
+    .tv-ecran-bloc { border-radius: 8px; }
+}

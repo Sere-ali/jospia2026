@@ -1,0 +1,19 @@
+<?php
+// API publique de JOSPIA TV : état de la chaîne et programme (sans données personnelles).
+require_once __DIR__ . '/../includes/init.php';
+require_once __DIR__ . '/../includes/tv.php';
+date_default_timezone_set('Africa/Abidjan');
+header('Content-Type: application/json; charset=UTF-8');
+header('Cache-Control: no-store, max-age=0');
+$d = tvEtat($pdo);
+$e = $d['etat'];
+echo json_encode([
+    'maj' => date('c'),
+    'statut' => $e['statut'],
+    'statut_libelle' => TV_STATUTS[$e['statut']] ?? 'Hors antenne',
+    'titre' => $e['titre'],
+    'bandeau' => $e['bandeau'],
+    'source_type' => $e['source_type'],
+    'source_url' => $e['statut'] === 'direct' ? $e['source_url'] : '',
+    'programme' => $d['programme'],
+], JSON_UNESCAPED_UNICODE);
