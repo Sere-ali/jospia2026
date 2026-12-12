@@ -80,6 +80,24 @@ require_once __DIR__ . '/../includes/header.php';
 (function () {
     var ETAT = <?= json_encode($etatInitial, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
     var ECRAN = document.getElementById('tv-ecran');
+    // Boutons du téléspectateur : son et plein écran. Pas de pause ni de déplacement.
+    ECRAN.style.position = 'relative';
+    var CMD = document.createElement('div');
+    CMD.style.cssText = 'position:absolute;right:12px;bottom:12px;display:flex;gap:8px;z-index:5';
+    CMD.innerHTML = '<button type="button" id="tv-son" style="padding:8px 14px;border:0;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font-weight:600;cursor:pointer">🔊 Activer le son</button>'
+        + '<button type="button" id="tv-plein" style="padding:8px 14px;border:0;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font-weight:600;cursor:pointer">⛶ Plein écran</button>';
+    ECRAN.appendChild(CMD);
+    var BTN_SON = CMD.querySelector('#tv-son');
+    function majBoutonSon() { BTN_SON.textContent = (video && !video.muted) ? '🔇 Couper le son' : '🔊 Activer le son'; }
+    BTN_SON.addEventListener('click', function () {
+        sonAutorise = true;
+        if (video) { video.muted = !video.muted; if (video.paused) video.play().catch(function () {}); }
+        majBoutonSon();
+    });
+    CMD.querySelector('#tv-plein').addEventListener('click', function () {
+        var f = ECRAN.requestFullscreen || ECRAN.webkitRequestFullscreen;
+        if (f) f.call(ECRAN);
+    });
     var HORS = document.getElementById('tv-hors');
     var BADGE = document.getElementById('tv-badge');
     var BADGE_TXT = document.getElementById('tv-badge-texte');
@@ -133,6 +151,7 @@ require_once __DIR__ . '/../includes/header.php';
             });
             // Son activé dès que le navigateur l'autorise ; sinon la vidéo démarre en silence, et le son revient au premier geste.
             video.play().catch(function () { video.muted = true; video.play().catch(function () {}); });
+            majBoutonSon();
             // Fin de la vidéo : pas de répétition. La chaîne reste sur « fin de diffusion »
             // jusqu'à la prochaine activité ou au prochain passage en direct.
             video.addEventListener('ended', function () {
