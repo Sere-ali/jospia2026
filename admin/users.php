@@ -42,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['supprimer_id'])) {
 
     if ($nom === '' || $identifiant === '' || strlen($mdp) < 6) {
         $erreurs[] = "Nom, identifiant obligatoires. Le mot de passe doit contenir au moins 6 caractères.";
-    } elseif (!in_array($role, ['admin','superadmin','finance','scientifique','securite','mg'], true)) {
+    } elseif (!in_array($role, ['admin','superadmin','finance','scientifique','securite','protocole','mg','sante','communication'], true)) {
         $erreurs[] = "Rôle invalide.";
     } else {
         $chk = $pdo->prepare("SELECT COUNT(*) FROM comptes WHERE identifiant = ?");
@@ -92,6 +92,8 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                             <option value="securite">Commission sécurité (visiteurs, sorties du camp)</option>
                             <option value="protocole">Commission protocole (enregistrement des officiels)</option>
                             <option value="mg">MG / MGA (comité managérial : sorties, rapports journaliers)</option>
+                            <option value="sante">Commission santé (allergies, cas médicaux)</option>
+                            <option value="communication">Commission MIC (JOSPIA TV)</option>
                         </select>
                     </div>
                 </div>
