@@ -5,6 +5,7 @@ date_default_timezone_set('Africa/Abidjan');
 tvPreparer($pdo);
 
 $titrePage = "JOSPIA TV — Direct";
+$manifestPage = '/tv/manifest.php';
 $d = tvEtat($pdo);
 $e = $d['etat'];
 $archives = $pdo->query("SELECT id, titre, date_activite, source_type, source_url FROM tv_archives ORDER BY COALESCE(date_activite, created_at) DESC, id DESC LIMIT 24")->fetchAll();

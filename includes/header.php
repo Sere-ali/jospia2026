@@ -10,7 +10,7 @@ $page = basename($_SERVER['PHP_SELF']);
 <title><?= isset($titrePage) ? e($titrePage) . ' - ' : '' ?><?= EVENT_NAME ?></title>
 <link rel="icon" href="<?= BASE_URL ?>/assets/img/logo.jpg">
 <meta name="theme-color" content="#0B8A4E">
-<link rel="manifest" href="<?= BASE_URL ?>/manifest">
+<link rel="manifest" href="<?= BASE_URL ?><?= !empty($manifestPage) ? e($manifestPage) : '/manifest' ?>">
 <link rel="apple-touch-icon" href="<?= BASE_URL ?>/assets/icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
