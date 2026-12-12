@@ -145,7 +145,7 @@ require_once __DIR__ . '/../includes/header.php';
         if (!url) return;
         if (type === 'mp4') {
             video = document.createElement('video');
-            video.src = url; video.autoplay = true; video.loop = false; video.muted = !sonAutorise;
+            video.src = url; video.autoplay = true; video.loop = (typeElt === 'aleatoire'); video.muted = !sonAutorise;
             video.controls = false; video.playsInline = true;
             // Comme une télé : pas de pause ni de déplacement pour le téléspectateur.
             video.addEventListener('pause', function () { if (video && !video.ended) video.play().catch(function () {}); });
@@ -166,7 +166,7 @@ require_once __DIR__ . '/../includes/header.php';
             video.addEventListener('ended', function () {
                 var courant = video;
                 // Élément de la liste (tirage au hasard) : il repart tout de suite, en boucle, jusqu'au prochain programme.
-                if (typeElt === 'aleatoire') { courant.currentTime = 0; courant.play().catch(function () {}); return; }
+                if (typeElt === 'aleatoire') { courant.currentTime = 0; courant.play().catch(function () { courant.muted = true; courant.play().catch(function () {}); }); return; }
                 // Publicité finie : on demande la suite. Si c'est la même publicité encore prévue, on la rejoue.
                 // Activité finie : on affiche la fin, puis la chaîne passe à la suite dès qu'elle commence.
                 fetch('<?= BASE_URL ?>/tv/etat.php', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
