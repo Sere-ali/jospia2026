@@ -18,7 +18,7 @@ const FIN_MODES = ['Espèces', 'Mobile Money', 'Chèque', 'Virement bancaire', '
 /** Commissions dont le budget est suivi (dans l'ordre du tableau de bord). */
 const FIN_COMMISSIONS = [
     'Finances', 'Administration', 'Scientifique', 'Restauration', 'Protocole', 'MIC',
-    'Logistique', 'Sécurité', 'Santé', 'Hygiène', 'Pépinière',
+    'Logistique', 'Sécurité', 'Santé', 'Hygiène', 'Pépinière', 'MG', 'MGA',
 ];
 
 /** Crée les tables si elles n'existent pas encore (idempotent). */
