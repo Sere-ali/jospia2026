@@ -52,16 +52,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (mb_strlen($titre) < 2) { $_SESSION['flash_erreur'] = "Indiquez le titre de l'élément."; redirect('/tv/pilotage'); }
         if ($duree < 1 || $duree > 600) { $_SESSION['flash_erreur'] = "La durée doit être entre 1 et 600 minutes."; redirect('/tv/pilotage'); }
         if ($t === null) { $_SESSION['flash_erreur'] = $url; redirect('/tv/pilotage'); }
-        $pdo->prepare("INSERT INTO tv_playlist (titre, source_type, source_url, duree_min, saisi_nom) VALUES (?,?,?,?,?)")
+        $pdo->prepare("INSERT INTO tv_playlist (titre, source_type, source_url, duree_min, saisi_nom, ordre) VALUES (?,?,?,?,?,(SELECT x.m + 1 FROM (SELECT COALESCE(MAX(ordre),0) AS m FROM tv_playlist) x))")
             ->execute([mb_substr($titre, 0, 255), $t, $url, $duree, $nom]);
-        $_SESSION['flash_succes'] = "Élément ajouté à la liste aléatoire.";
+        $_SESSION['flash_succes'] = "Élément ajouté à la liste de diffusion.";
+        redirect('/tv/pilotage');
+    }
+
+    if ($action === 'playlist_deplacer') {
+        // Ordre de passage défini par la commission MIC : on échange avec l'élément voisin.
+        $id = (int)($_POST['id'] ?? 0);
+        $sens = ($_POST['sens'] ?? '') === 'haut' ? '<' : '>';
+        $ordre = $pdo->prepare("SELECT ordre FROM tv_playlist WHERE id = ?"); $ordre->execute([$id]);
+        $o = $ordre->fetchColumn();
+        if ($o !== false) {
+            $voisin = $pdo->prepare("SELECT id, ordre FROM tv_playlist WHERE ordre $sens ? ORDER BY ordre " . ($sens === '<' ? 'DESC' : 'ASC') . " LIMIT 1");
+            $voisin->execute([$o]);
+            if ($v = $voisin->fetch()) {
+                $pdo->prepare("UPDATE tv_playlist SET ordre = ? WHERE id = ?")->execute([(int)$v['ordre'], $id]);
+                $pdo->prepare("UPDATE tv_playlist SET ordre = ? WHERE id = ?")->execute([(int)$o, (int)$v['id']]);
+            }
+        }
         redirect('/tv/pilotage');
     }
 
     if ($action === 'playlist_activer') {
         // Retirer de la diffusion sans supprimer : la commission peut activer ou désactiver.
         $pdo->prepare("UPDATE tv_playlist SET actif = 1 - actif WHERE id = ?")->execute([(int)($_POST['id'] ?? 0)]);
-        $_SESSION['flash_succes'] = "Liste aléatoire mise à jour.";
+        $_SESSION['flash_succes'] = "Liste de diffusion mise à jour.";
         redirect('/tv/pilotage');
     }
 
@@ -145,7 +162,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // ---------- Lecture ----------
 $etat = $pdo->query("SELECT * FROM tv_etat WHERE id = 1")->fetch();
 $programme = $pdo->query("SELECT * FROM tv_programme WHERE DATE(debut) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) ORDER BY debut LIMIT 100")->fetchAll();
-$playlist = $pdo->query("SELECT * FROM tv_playlist ORDER BY actif DESC, id DESC")->fetchAll();
+$playlist = $pdo->query("SELECT * FROM tv_playlist ORDER BY ordre, id")->fetchAll();
 $archives = $pdo->query("SELECT * FROM tv_archives ORDER BY COALESCE(date_activite, created_at) DESC, id DESC LIMIT 100")->fetchAll();
 $libellesProgramme = ['prevu' => 'Prévu', 'en_cours' => 'En cours', 'termine' => 'Terminé', 'reporte' => 'Reporté', 'annule' => 'Annulé'];
 
@@ -267,10 +284,10 @@ require_once __DIR__ . '/../includes/header.php';
         <p class="tv-note">Pour annuler ou reporter une activité, changez son statut. Les lignes ne sont pas supprimées.</p>
     </div>
 
-    <!-- 4. Liste aléatoire -->
+    <!-- 4. Liste de diffusion -->
     <div class="carte tv-pilote-carte">
-        <h2>4. Liste aléatoire</h2>
-        <p class="tv-note">Choisissez « Lecture aléatoire » dans <b>1. Antenne</b>. La chaîne tire au sort un élément, le diffuse pendant sa durée, puis en tire un autre (jamais le même deux fois de suite).</p>
+        <h2>4. Liste de diffusion (dans l'ordre)</h2>
+        <p class="tv-note">Choisissez « Suivre la liste » dans <b>1. Antenne</b>. La chaîne diffuse les éléments <b>dans l'ordre affiché</b>, chacun pendant sa durée, puis revient au premier. Utilisez ↑ et ↓ pour changer l'ordre.</p>
         <form method="post" class="tv-form tv-grille-form">
             <input type="hidden" name="action" value="playlist_ajouter">
             <label>Titre<input type="text" name="titre" maxlength="255" required placeholder="Ex. Témoignage des séminaristes"></label>
@@ -289,15 +306,22 @@ require_once __DIR__ . '/../includes/header.php';
 
         <div class="tv-table-wrap">
         <table class="tv-table">
-            <thead><tr><th>Titre</th><th>Durée</th><th>Statut</th><th></th></tr></thead>
+            <thead><tr><th>N°</th><th>Titre</th><th>Durée</th><th>Statut</th><th></th></tr></thead>
             <tbody>
-            <?php if (!$playlist): ?><tr><td colspan="4">La liste est vide.</td></tr><?php endif; ?>
-            <?php foreach ($playlist as $pl): ?>
+            <?php if (!$playlist): ?><tr><td colspan="5">La liste est vide.</td></tr><?php endif; ?>
+            <?php $rang = 0; foreach ($playlist as $pl): $rang++; ?>
                 <tr>
+                    <td><?= $rang ?></td>
                     <td><?= e($pl['titre']) ?></td>
                     <td><?= (int)$pl['duree_min'] ?> min</td>
                     <td><?= $pl['actif'] ? '<span class="oui">Dans la liste</span>' : '<span class="non">Retiré</span>' ?></td>
                     <td>
+                        <form method="post" style="display:inline">
+                            <input type="hidden" name="action" value="playlist_deplacer">
+                            <input type="hidden" name="id" value="<?= (int)$pl['id'] ?>">
+                            <button class="btn btn-sm btn-outline" name="sens" value="haut" type="submit">↑</button>
+                            <button class="btn btn-sm btn-outline" name="sens" value="bas" type="submit">↓</button>
+                        </form>
                         <form method="post" style="display:inline">
                             <input type="hidden" name="action" value="playlist_activer">
                             <input type="hidden" name="id" value="<?= (int)$pl['id'] ?>">

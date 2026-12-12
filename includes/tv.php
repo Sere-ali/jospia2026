@@ -4,7 +4,7 @@
  *  Rien n'est supprimé par la commission : un programme s'annule, une archive se retire par le super administrateur. */
 
 const TV_ROLES = ['communication', 'admin', 'superadmin'];
-const TV_STATUTS = ['direct' => 'En direct', 'programme' => 'Suivre le programme', 'aleatoire' => 'Lecture aléatoire', 'pause' => 'Pause', 'hors_antenne' => 'Hors antenne'];
+const TV_STATUTS = ['direct' => 'En direct', 'programme' => 'Suivre le programme', 'aleatoire' => 'Suivre la liste', 'pause' => 'Pause', 'hors_antenne' => 'Hors antenne'];
 
 function tvPreparer(PDO $pdo) {
     static $ok = false;
@@ -57,6 +57,8 @@ function tvPreparer(PDO $pdo) {
         saisi_nom VARCHAR(150) NOT NULL DEFAULT '',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB");
     $pdo->exec("ALTER TABLE tv_etat ADD COLUMN IF NOT EXISTS aleatoire_id INT NULL, ADD COLUMN IF NOT EXISTS aleatoire_fin DATETIME NULL");
+    $pdo->exec("ALTER TABLE tv_playlist ADD COLUMN IF NOT EXISTS ordre INT NOT NULL DEFAULT 0");
+    $pdo->exec("UPDATE tv_playlist SET ordre = id WHERE ordre = 0"); // éléments créés avant l'ordre manuel
     $pdo->exec("ALTER TABLE tv_programme ADD COLUMN IF NOT EXISTS source_type VARCHAR(20) NULL, ADD COLUMN IF NOT EXISTS source_url VARCHAR(500) NULL, ADD COLUMN IF NOT EXISTS type VARCHAR(20) NOT NULL DEFAULT 'activite'");
 }
 
@@ -126,16 +128,15 @@ function tvEtat(PDO $pdo) {
     if ($arrete) {
         $e['statut'] = 'hors_antenne';
     } elseif ($e['statut'] === 'aleatoire') {
-        // Lecture aléatoire : un élément tiré au sort tourne jusqu'à sa durée, puis un autre est tiré.
+        // Suivre la liste : les éléments passent dans l'ordre défini par la commission MIC, puis reviennent au premier.
         $maintenant2 = $maintenant;
         if (empty($e['aleatoire_id']) || empty($e['aleatoire_fin']) || $maintenant2 >= $e['aleatoire_fin']) {
-            $nb = (int)$pdo->query("SELECT COUNT(*) FROM tv_playlist WHERE actif = 1")->fetchColumn();
+            $liste = $pdo->query("SELECT id, titre, source_type, source_url, duree_min FROM tv_playlist WHERE actif = 1 ORDER BY ordre, id")->fetchAll();
             $choix = null;
-            if ($nb > 0) {
-                $sql = "SELECT id, titre, source_type, source_url, duree_min FROM tv_playlist WHERE actif = 1"
-                     . ($nb > 1 && !empty($e['aleatoire_id']) ? " AND id <> " . (int)$e['aleatoire_id'] : "")
-                     . " ORDER BY RAND() LIMIT 1";
-                $choix = $pdo->query($sql)->fetch();
+            if ($liste) {
+                $pos = -1;
+                foreach ($liste as $k => $l) { if ((int)$l['id'] === (int)($e['aleatoire_id'] ?? 0)) { $pos = $k; break; } }
+                $choix = $liste[($pos + 1) % count($liste)];
             }
             if ($choix) {
                 $pdo->prepare("UPDATE tv_etat SET aleatoire_id = ?, aleatoire_fin = DATE_ADD(NOW(), INTERVAL ? MINUTE) WHERE id = 1")
