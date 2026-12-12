@@ -111,7 +111,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                             <option value="securite" <?= $compte['role']==='securite'?'selected':'' ?>>Commission sécurité</option>
                             <option value="protocole" <?= $compte['role']==='protocole'?'selected':'' ?>>Commission protocole</option>
                             <option value="sante" <?= $compte['role']==='sante'?'selected':'' ?>>Commission santé</option>
-                            <option value="communication" <?= $compte['role']==='communication'?'selected':'' ?>>Mobilisation, information et communication (JOSPIA TV)</option>
+                            <option value="communication" <?= $compte['role']==='communication'?'selected':'' ?>>Commission MIC (JOSPIA TV)</option>
                             <option value="mg" <?= $compte['role']==='mg'?'selected':'' ?>>MG / MGA (comité managérial)</option>
                         </select>
                     </div>

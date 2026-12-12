@@ -108,7 +108,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                         <td><?= e($c['nom_affiche']) ?></td>
                         <td class="mono"><?= e($c['identifiant']) ?></td>
                         <td><?php
-                            $libelles = ['superadmin' => 'Super Administrateur', 'admin' => 'Administrateur', 'finance' => 'Commission finance', 'scientifique' => 'Commission scientifique', 'securite' => 'Commission sécurité', 'protocole' => 'Commission protocole', 'mg' => 'MG / MGA', 'sante' => 'Commission santé', 'communication' => 'Communication (JOSPIA TV)'];
+                            $libelles = ['superadmin' => 'Super Administrateur', 'admin' => 'Administrateur', 'finance' => 'Commission finance', 'scientifique' => 'Commission scientifique', 'securite' => 'Commission sécurité', 'protocole' => 'Commission protocole', 'mg' => 'MG / MGA', 'sante' => 'Commission santé', 'communication' => 'Commission MIC (JOSPIA TV)'];
                             $lib = $libelles[$c['role']] ?? $c['role'];
                         ?><span class="pill <?= $c['role'] === 'superadmin' ? 'pill-or' : 'pill-vert' ?>" <?= $c['role'] === 'superadmin' ? 'style="background:#C89A3E;color:#fff;font-weight:800;"' : '' ?>><?= e($lib) ?></span></td>
                         <td><?= $c['actif'] ? '<span class="pill pill-vert">Actif</span>' : '<span class="pill pill-rouge">Désactivé</span>' ?></td>
