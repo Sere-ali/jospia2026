@@ -86,7 +86,16 @@ require_once __DIR__ . '/../includes/header.php';
     CMD.style.cssText = 'position:absolute;right:12px;bottom:12px;display:flex;gap:8px;z-index:5';
     CMD.innerHTML = '<button type="button" id="tv-son" style="padding:8px 14px;border:0;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font-weight:600;cursor:pointer">🔊 Activer le son</button>'
         + '<button type="button" id="tv-plein" style="padding:8px 14px;border:0;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font-weight:600;cursor:pointer">⛶ Plein écran</button>';
+    // Les boutons apparaissent au toucher ou au clic sur l'écran, puis disparaissent après quelques secondes.
+    CMD.style.transition = 'opacity .3s'; CMD.style.opacity = '0'; CMD.style.pointerEvents = 'none';
     ECRAN.appendChild(CMD);
+    var timerCmd = null;
+    function cacherCommandes() { CMD.style.opacity = '0'; CMD.style.pointerEvents = 'none'; }
+    function montrerCommandes() {
+        CMD.style.opacity = '1'; CMD.style.pointerEvents = 'auto';
+        clearTimeout(timerCmd); timerCmd = setTimeout(cacherCommandes, 3500);
+    }
+    ['click', 'touchstart', 'mousemove'].forEach(function (ev) { ECRAN.addEventListener(ev, montrerCommandes, { passive: true }); });
     var BTN_SON = CMD.querySelector('#tv-son');
     function majBoutonSon() { BTN_SON.textContent = (video && !video.muted) ? '🔇 Couper le son' : '🔊 Activer le son'; }
     BTN_SON.addEventListener('click', function () {
