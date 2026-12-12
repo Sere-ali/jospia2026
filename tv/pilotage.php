@@ -45,6 +45,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('/tv/pilotage');
     }
 
+    if ($action === 'playlist_ajouter') {
+        $titre = trim((string)($_POST['titre'] ?? ''));
+        $duree = (int)($_POST['duree_min'] ?? 0);
+        [$t, $url] = tvSourceValide($_POST['source_type'] ?? 'youtube', (string)($_POST['source_url'] ?? ''));
+        if (mb_strlen($titre) < 2) { $_SESSION['flash_erreur'] = "Indiquez le titre de l'élément."; redirect('/tv/pilotage'); }
+        if ($duree < 1 || $duree > 600) { $_SESSION['flash_erreur'] = "La durée doit être entre 1 et 600 minutes."; redirect('/tv/pilotage'); }
+        if ($t === null) { $_SESSION['flash_erreur'] = $url; redirect('/tv/pilotage'); }
+        $pdo->prepare("INSERT INTO tv_playlist (titre, source_type, source_url, duree_min, saisi_nom) VALUES (?,?,?,?,?)")
+            ->execute([mb_substr($titre, 0, 255), $t, $url, $duree, $nom]);
+        $_SESSION['flash_succes'] = "Élément ajouté à la liste aléatoire.";
+        redirect('/tv/pilotage');
+    }
+
+    if ($action === 'playlist_activer') {
+        // Retirer de la diffusion sans supprimer : la commission peut activer ou désactiver.
+        $pdo->prepare("UPDATE tv_playlist SET actif = 1 - actif WHERE id = ?")->execute([(int)($_POST['id'] ?? 0)]);
+        $_SESSION['flash_succes'] = "Liste aléatoire mise à jour.";
+        redirect('/tv/pilotage');
+    }
+
+    if ($action === 'playlist_supprimer') {
+        // Suppression réservée au super administrateur.
+        if (!estSuperAdmin()) {
+            $_SESSION['flash_erreur'] = "Seul le super administrateur peut supprimer un élément de la liste.";
+            redirect('/tv/pilotage');
+        }
+        $pdo->prepare("DELETE FROM tv_playlist WHERE id = ?")->execute([(int)($_POST['id'] ?? 0)]);
+        $_SESSION['flash_succes'] = "Élément retiré de la liste.";
+        redirect('/tv/pilotage');
+    }
+
     if ($action === 'arreter') {
         $pdo->prepare("UPDATE tv_etat SET statut = 'hors_antenne', arret_prevu = NULL, maj_nom = ?, maj_at = NOW() WHERE id = 1")
             ->execute([$nom]);
@@ -114,6 +145,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // ---------- Lecture ----------
 $etat = $pdo->query("SELECT * FROM tv_etat WHERE id = 1")->fetch();
 $programme = $pdo->query("SELECT * FROM tv_programme WHERE DATE(debut) >= DATE_SUB(CURDATE(), INTERVAL 7 DAY) ORDER BY debut LIMIT 100")->fetchAll();
+$playlist = $pdo->query("SELECT * FROM tv_playlist ORDER BY actif DESC, id DESC")->fetchAll();
 $archives = $pdo->query("SELECT * FROM tv_archives ORDER BY COALESCE(date_activite, created_at) DESC, id DESC LIMIT 100")->fetchAll();
 $libellesProgramme = ['prevu' => 'Prévu', 'en_cours' => 'En cours', 'termine' => 'Terminé', 'reporte' => 'Reporté', 'annule' => 'Annulé'];
 
@@ -233,6 +265,57 @@ require_once __DIR__ . '/../includes/header.php';
         </table>
         </div>
         <p class="tv-note">Pour annuler ou reporter une activité, changez son statut. Les lignes ne sont pas supprimées.</p>
+    </div>
+
+    <!-- 4. Liste aléatoire -->
+    <div class="carte tv-pilote-carte">
+        <h2>4. Liste aléatoire</h2>
+        <p class="tv-note">Choisissez « Lecture aléatoire » dans <b>1. Antenne</b>. La chaîne tire au sort un élément, le diffuse pendant sa durée, puis en tire un autre (jamais le même deux fois de suite).</p>
+        <form method="post" class="tv-form tv-grille-form">
+            <input type="hidden" name="action" value="playlist_ajouter">
+            <label>Titre<input type="text" name="titre" maxlength="255" required placeholder="Ex. Témoignage des séminaristes"></label>
+            <label>Plateforme
+                <select name="source_type">
+                    <option value="youtube">YouTube</option>
+                    <option value="facebook">Facebook</option>
+                    <option value="hls">Flux HLS (.m3u8)</option>
+                    <option value="mp4">Vidéo du site (fichier)</option>
+                </select>
+            </label>
+            <label>Lien<input type="text" name="source_url" maxlength="500" required placeholder="https://www.youtube.com/watch?v=..."></label>
+            <label>Durée (minutes)<input type="number" name="duree_min" min="1" max="600" value="5" required></label>
+            <div><button class="btn btn-primaire" type="submit">Ajouter à la liste</button></div>
+        </form>
+
+        <div class="tv-table-wrap">
+        <table class="tv-table">
+            <thead><tr><th>Titre</th><th>Durée</th><th>Statut</th><th></th></tr></thead>
+            <tbody>
+            <?php if (!$playlist): ?><tr><td colspan="4">La liste est vide.</td></tr><?php endif; ?>
+            <?php foreach ($playlist as $pl): ?>
+                <tr>
+                    <td><?= e($pl['titre']) ?></td>
+                    <td><?= (int)$pl['duree_min'] ?> min</td>
+                    <td><?= $pl['actif'] ? '<span class="oui">Dans la liste</span>' : '<span class="non">Retiré</span>' ?></td>
+                    <td>
+                        <form method="post" style="display:inline">
+                            <input type="hidden" name="action" value="playlist_activer">
+                            <input type="hidden" name="id" value="<?= (int)$pl['id'] ?>">
+                            <button class="btn btn-sm btn-outline" type="submit"><?= $pl['actif'] ? 'Retirer' : 'Remettre' ?></button>
+                        </form>
+                        <?php if (estSuperAdmin()): ?>
+                        <form method="post" style="display:inline" onsubmit="return confirm('Supprimer définitivement cet élément ?');">
+                            <input type="hidden" name="action" value="playlist_supprimer">
+                            <input type="hidden" name="id" value="<?= (int)$pl['id'] ?>">
+                            <button class="btn btn-sm btn-outline" type="submit">Supprimer</button>
+                        </form>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+        </div>
     </div>
 
     <!-- 3. Replays -->

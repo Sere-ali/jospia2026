@@ -4,7 +4,7 @@
  *  Rien n'est supprimé par la commission : un programme s'annule, une archive se retire par le super administrateur. */
 
 const TV_ROLES = ['communication', 'admin', 'superadmin'];
-const TV_STATUTS = ['direct' => 'En direct', 'programme' => 'Suivre le programme', 'pause' => 'Pause', 'hors_antenne' => 'Hors antenne'];
+const TV_STATUTS = ['direct' => 'En direct', 'programme' => 'Suivre le programme', 'aleatoire' => 'Lecture aléatoire', 'pause' => 'Pause', 'hors_antenne' => 'Hors antenne'];
 
 function tvPreparer(PDO $pdo) {
     static $ok = false;
@@ -47,6 +47,16 @@ function tvPreparer(PDO $pdo) {
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB");
     // Colonnes ajoutées : arrêt programmé de la diffusion et source propre à chaque activité.
     $pdo->exec("ALTER TABLE tv_etat ADD COLUMN IF NOT EXISTS arret_prevu DATETIME NULL");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS tv_playlist (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        titre VARCHAR(255) NOT NULL,
+        source_type VARCHAR(20) NOT NULL,
+        source_url VARCHAR(500) NOT NULL,
+        duree_min INT NOT NULL DEFAULT 5,
+        actif TINYINT(1) NOT NULL DEFAULT 1,
+        saisi_nom VARCHAR(150) NOT NULL DEFAULT '',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB");
+    $pdo->exec("ALTER TABLE tv_etat ADD COLUMN IF NOT EXISTS aleatoire_id INT NULL, ADD COLUMN IF NOT EXISTS aleatoire_fin DATETIME NULL");
     $pdo->exec("ALTER TABLE tv_programme ADD COLUMN IF NOT EXISTS source_type VARCHAR(20) NULL, ADD COLUMN IF NOT EXISTS source_url VARCHAR(500) NULL, ADD COLUMN IF NOT EXISTS type VARCHAR(20) NOT NULL DEFAULT 'activite'");
 }
 
@@ -115,6 +125,44 @@ function tvEtat(PDO $pdo) {
     $arrete = !empty($e['arret_prevu']) && $maintenant >= $e['arret_prevu'];
     if ($arrete) {
         $e['statut'] = 'hors_antenne';
+    } elseif ($e['statut'] === 'aleatoire') {
+        // Lecture aléatoire : un élément tiré au sort tourne jusqu'à sa durée, puis un autre est tiré.
+        $maintenant2 = $maintenant;
+        if (empty($e['aleatoire_id']) || empty($e['aleatoire_fin']) || $maintenant2 >= $e['aleatoire_fin']) {
+            $nb = (int)$pdo->query("SELECT COUNT(*) FROM tv_playlist WHERE actif = 1")->fetchColumn();
+            $choix = null;
+            if ($nb > 0) {
+                $sql = "SELECT id, titre, source_type, source_url, duree_min FROM tv_playlist WHERE actif = 1"
+                     . ($nb > 1 && !empty($e['aleatoire_id']) ? " AND id <> " . (int)$e['aleatoire_id'] : "")
+                     . " ORDER BY RAND() LIMIT 1";
+                $choix = $pdo->query($sql)->fetch();
+            }
+            if ($choix) {
+                $pdo->prepare("UPDATE tv_etat SET aleatoire_id = ?, aleatoire_fin = DATE_ADD(NOW(), INTERVAL ? MINUTE) WHERE id = 1")
+                    ->execute([(int)$choix['id'], max(1, (int)$choix['duree_min'])]);
+                $e['aleatoire_id'] = (int)$choix['id'];
+                $e['aleatoire_fin'] = date('Y-m-d H:i:s', time() + max(1, (int)$choix['duree_min']) * 60);
+                $e['titre'] = $choix['titre'];
+                $e['source_type'] = $choix['source_type'];
+                $e['source_url'] = $choix['source_url'];
+            } else {
+                $e['statut'] = 'hors_antenne';
+            }
+        }
+        if ($e['statut'] === 'aleatoire') {
+            $cur = $pdo->prepare("SELECT titre, source_type, source_url FROM tv_playlist WHERE id = ?");
+            $cur->execute([(int)$e['aleatoire_id']]);
+            if ($x = $cur->fetch()) {
+                $e['statut'] = 'direct';
+                $e['titre'] = $x['titre'];
+                $e['source_type'] = $x['source_type'];
+                $e['source_url'] = $x['source_url'];
+                $e['item_id'] = (int)$e['aleatoire_id'];
+                $e['item_type'] = 'aleatoire';
+            } else {
+                $e['statut'] = 'hors_antenne';
+            }
+        }
     } elseif ($e['statut'] === 'programme') {
         $cur = $pdo->prepare("SELECT id, type, titre, source_type, source_url FROM tv_programme
                               WHERE statut <> 'annule' AND source_url IS NOT NULL AND source_url <> ''
