@@ -137,10 +137,11 @@ require_once __DIR__ . '/../includes/header.php';
                         <option value="youtube" <?= $typeActuel === 'youtube' ? 'selected' : '' ?>>YouTube Live</option>
                         <option value="facebook" <?= $typeActuel === 'facebook' ? 'selected' : '' ?>>Facebook Live</option>
                         <option value="hls" <?= $typeActuel === 'hls' ? 'selected' : '' ?>>Flux HLS (.m3u8)</option>
+                        <option value="mp4" <?= $typeActuel === 'mp4' ? 'selected' : '' ?>>Vidéo du site (boucle)</option>
                     </select>
                 </label>
                 <label>Lien de la diffusion
-                    <input type="url" name="source_url" maxlength="500" placeholder="https://www.youtube.com/live/..." value="">
+                    <input type="text" name="source_url" maxlength="500" placeholder="https://www.youtube.com/live/... ou /assets/tv/fichier.mp4" value="">
                 </label>
                 <label>Titre affiché
                     <input type="text" name="titre" maxlength="255" value="<?= e($etat['titre']) ?>" placeholder="Ex. Ouverture du séminaire">

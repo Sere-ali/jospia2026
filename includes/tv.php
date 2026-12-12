@@ -85,6 +85,12 @@ function tvSourceValide($type, $lien) {
         if (parse_url($lien, PHP_URL_SCHEME) !== 'https' || !preg_match('#\.m3u8$#i', $chemin)) return [null, "Le flux doit être une adresse https se terminant par .m3u8"];
         return ['hls', $lien];
     }
+    if ($type === 'mp4') {
+        // Vidéo déposée dans le site (dossier assets/tv/), lue en boucle sur la chaîne.
+        $lien = '/' . ltrim($lien, '/');
+        if (!preg_match('#^/assets/tv/[A-Za-z0-9._-]+\.mp4$#i', $lien) || !is_file(__DIR__ . '/..' . $lien)) return [null, "Fichier vidéo introuvable dans assets/tv/."];
+        return ['mp4', $lien];
+    }
     return [null, "Type de diffusion inconnu."];
 }
 
