@@ -9,7 +9,7 @@ echo json_encode([
     'short_name' => 'JOSPIA TV',
     'description' => 'La chaîne en direct des JOSPIA 2026 : activités, programme et replays.',
     'id' => $b . '/tv/',
-    'start_url' => $b . '/tv/index.php?source=pwa',
+    'start_url' => $b . '/tv/index.php?source=pwa&app=tv',
     'scope' => $b . '/tv/',
     'display' => 'standalone',
     'orientation' => 'any',

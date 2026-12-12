@@ -180,8 +180,11 @@ require_once __DIR__ . '/../includes/header.php';
     var BTN = document.getElementById('tv-installer');
     var MODALE = document.getElementById('tv-modale');
     var evtInstall = null;
-    var dejaInstallee = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    if (!dejaInstallee) {
+    // Le bouton reste visible partout (y compris dans l'application JOSPIA installée),
+    // sauf quand on est déjà dans l'application JOSPIA TV elle-même (paramètre app=tv).
+    var enModeApp = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    var dansAppTV = enModeApp && new URLSearchParams(window.location.search).get('app') === 'tv';
+    if (!dansAppTV) {
         BTN.hidden = false;
     }
     window.addEventListener('beforeinstallprompt', function (ev) {
