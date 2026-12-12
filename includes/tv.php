@@ -4,7 +4,7 @@
  *  Rien n'est supprimé par la commission : un programme s'annule, une archive se retire par le super administrateur. */
 
 const TV_ROLES = ['communication', 'admin', 'superadmin'];
-const TV_STATUTS = ['direct' => 'En direct', 'pause' => 'Pause', 'hors_antenne' => 'Hors antenne'];
+const TV_STATUTS = ['direct' => 'En direct', 'programme' => 'Suivre le programme', 'pause' => 'Pause', 'hors_antenne' => 'Hors antenne'];
 
 function tvPreparer(PDO $pdo) {
     static $ok = false;
@@ -45,6 +45,9 @@ function tvPreparer(PDO $pdo) {
         source_url VARCHAR(500) NOT NULL,
         saisi_nom VARCHAR(150) NOT NULL DEFAULT '',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB");
+    // Colonnes ajoutées : arrêt programmé de la diffusion et source propre à chaque activité.
+    $pdo->exec("ALTER TABLE tv_etat ADD COLUMN IF NOT EXISTS arret_prevu DATETIME NULL");
+    $pdo->exec("ALTER TABLE tv_programme ADD COLUMN IF NOT EXISTS source_type VARCHAR(20) NULL, ADD COLUMN IF NOT EXISTS source_url VARCHAR(500) NULL");
 }
 
 function tvCompteNom() {
@@ -99,10 +102,32 @@ function tvSourceValide($type, $lien) {
     return [null, "Type de diffusion inconnu."];
 }
 
-/** État courant de la chaîne (utilisé par la page et par l'API publique). */
+/**
+ * État courant de la chaîne (page et API publique).
+ * - un arrêt programmé passé coupe la diffusion ;
+ * - en mode « Suivre le programme », la chaîne passe toute seule à l'activité en cours.
+ */
 function tvEtat(PDO $pdo) {
     tvPreparer($pdo);
     $e = $pdo->query("SELECT * FROM tv_etat WHERE id = 1")->fetch();
     $prog = $pdo->query("SELECT id, debut, fin, titre, description, lieu, statut FROM tv_programme WHERE DATE(debut) >= DATE_SUB(CURDATE(), INTERVAL 1 DAY) ORDER BY debut LIMIT 60")->fetchAll();
+    $maintenant = date('Y-m-d H:i:s');
+    $arrete = !empty($e['arret_prevu']) && $maintenant >= $e['arret_prevu'];
+    if ($arrete) {
+        $e['statut'] = 'hors_antenne';
+    } elseif ($e['statut'] === 'programme') {
+        $cur = $pdo->prepare("SELECT titre, source_type, source_url FROM tv_programme
+                              WHERE statut <> 'annule' AND source_url IS NOT NULL AND source_url <> ''
+                              AND debut <= ? AND (fin IS NULL OR fin > ?) ORDER BY debut DESC LIMIT 1");
+        $cur->execute([$maintenant, $maintenant]);
+        if ($x = $cur->fetch()) {
+            $e['statut'] = 'direct';
+            $e['source_type'] = $x['source_type'];
+            $e['source_url'] = $x['source_url'];
+            $e['titre'] = $x['titre'];
+        } else {
+            $e['statut'] = 'hors_antenne';
+        }
+    }
     return ['etat' => $e, 'programme' => $prog];
 }

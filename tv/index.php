@@ -109,9 +109,16 @@ require_once __DIR__ . '/../includes/header.php';
         if (!url) return;
         if (type === 'mp4') {
             video = document.createElement('video');
-            video.src = url; video.autoplay = true; video.loop = true; video.muted = true;
+            video.src = url; video.autoplay = true; video.loop = false; video.muted = true;
             video.controls = true; video.playsInline = true;
             video.play().catch(function () {});
+            // Fin de la vidéo : pas de répétition. La chaîne reste sur « fin de diffusion »
+            // jusqu'à la prochaine activité ou au prochain passage en direct.
+            video.addEventListener('ended', function () {
+                arreterLecteur();
+                HORS.hidden = false;
+                HORS_SOUS.textContent = 'Fin de la diffusion. Merci de votre attention.';
+            });
             ECRAN.appendChild(video);
         } else if (type === 'hls') {
             video = document.createElement('video');

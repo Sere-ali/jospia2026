@@ -37,9 +37,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['flash_erreur'] = "Collez le lien de la diffusion pour passer en direct.";
             redirect('/tv/pilotage');
         }
-        $pdo->prepare("UPDATE tv_etat SET statut = ?, titre = ?, bandeau = ?, source_type = ?, source_url = ?, maj_nom = ?, maj_at = NOW() WHERE id = 1")
-            ->execute([$statut, $titre, $bandeau, $sourceType, $sourceUrl, $nom]);
+        $arretD = DateTime::createFromFormat('Y-m-d\TH:i', trim((string)($_POST['arret_prevu'] ?? '')));
+        $arretSql = $arretD ? $arretD->format('Y-m-d H:i:s') : null;
+        $pdo->prepare("UPDATE tv_etat SET statut = ?, titre = ?, bandeau = ?, source_type = ?, source_url = ?, arret_prevu = ?, maj_nom = ?, maj_at = NOW() WHERE id = 1")
+            ->execute([$statut, $titre, $bandeau, $sourceType, $sourceUrl, $arretSql, $nom]);
         $_SESSION['flash_succes'] = $statut === 'direct' ? "La chaîne est en direct." : "Antenne mise à jour : " . TV_STATUTS[$statut] . ".";
+        redirect('/tv/pilotage');
+    }
+
+    if ($action === 'arreter') {
+        $pdo->prepare("UPDATE tv_etat SET statut = 'hors_antenne', arret_prevu = NULL, maj_nom = ?, maj_at = NOW() WHERE id = 1")
+            ->execute([$nom]);
+        $_SESSION['flash_succes'] = "Diffusion arrêtée.";
         redirect('/tv/pilotage');
     }
 
@@ -53,8 +62,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!$debut) { $_SESSION['flash_erreur'] = "Date et heure de début invalides."; redirect('/tv/pilotage'); }
         if (mb_strlen($titre) < 2) { $_SESSION['flash_erreur'] = "Indiquez le titre de l'activité."; redirect('/tv/pilotage'); }
         if ($finD && $finD <= $debut) { $_SESSION['flash_erreur'] = "La fin doit être après le début."; redirect('/tv/pilotage'); }
-        $pdo->prepare("INSERT INTO tv_programme (debut, fin, titre, description, lieu, saisi_nom) VALUES (?,?,?,?,?,?)")
-            ->execute([$debut->format('Y-m-d H:i:s'), $finD ? $finD->format('Y-m-d H:i:s') : null, mb_substr($titre, 0, 255), $description, $lieu, $nom]);
+        $srcType = null; $srcUrl = null;
+        if (trim((string)($_POST['source_url'] ?? '')) !== '') {
+            [$t, $url] = tvSourceValide($_POST['source_type'] ?? '', (string)$_POST['source_url']);
+            if ($t === null) { $_SESSION['flash_erreur'] = $url; redirect('/tv/pilotage'); }
+            $srcType = $t; $srcUrl = $url;
+        }
+        $pdo->prepare("INSERT INTO tv_programme (debut, fin, titre, description, lieu, saisi_nom, source_type, source_url) VALUES (?,?,?,?,?,?,?,?)")
+            ->execute([$debut->format('Y-m-d H:i:s'), $finD ? $finD->format('Y-m-d H:i:s') : null, mb_substr($titre, 0, 255), $description, $lieu, $nom, $srcType, $srcUrl]);
         $_SESSION['flash_succes'] = "Activité ajoutée au programme.";
         redirect('/tv/pilotage');
     }
@@ -146,12 +161,19 @@ require_once __DIR__ . '/../includes/header.php';
                 <label>Titre affiché
                     <input type="text" name="titre" maxlength="255" value="<?= e($etat['titre']) ?>" placeholder="Ex. Ouverture du séminaire">
                 </label>
+                <label>Arrêter automatiquement à (optionnel)
+                    <input type="datetime-local" name="arret_prevu" value="<?= !empty($etat['arret_prevu']) ? e(date('Y-m-d\TH:i', strtotime($etat['arret_prevu']))) : '' ?>">
+                </label>
                 <label>Bandeau défilant (optionnel)
                     <input type="text" name="bandeau" maxlength="255" value="<?= e($etat['bandeau']) ?>" placeholder="Ex. Pause déjeuner jusqu'à 14 h">
                 </label>
             </div>
             <p class="tv-note">Le lien enregistré est conservé : laissez le champ vide pour passer en pause, changer le titre ou revenir en direct sur la même diffusion. Collez un lien seulement pour une nouvelle diffusion.</p>
             <button class="btn btn-primaire" type="submit">Mettre à l'antenne</button>
+        </form>
+        <form method="post" class="tv-form" style="margin-top:10px;">
+            <input type="hidden" name="action" value="arreter">
+            <button class="btn btn-outline" type="submit" onclick="return confirm('Arrêter la diffusion maintenant ?');">Arrêter la diffusion maintenant</button>
         </form>
     </div>
 
@@ -165,6 +187,15 @@ require_once __DIR__ . '/../includes/header.php';
             <label>Activité<input type="text" name="titre" maxlength="255" required placeholder="Ex. Enseignement du matin"></label>
             <label>Lieu<input type="text" name="lieu" maxlength="150" placeholder="Ex. Grande salle"></label>
             <label class="tv-pleine">Description (optionnel)<textarea name="description" rows="2" maxlength="2000"></textarea></label>
+            <label>Plateforme de cette activité (pour « Suivre le programme »)
+                <select name="source_type">
+                    <option value="youtube">YouTube Live</option>
+                    <option value="facebook">Facebook Live</option>
+                    <option value="hls">Flux HLS (.m3u8)</option>
+                    <option value="mp4">Vidéo du site (fichier)</option>
+                </select>
+            </label>
+            <label>Lien de l'activité (optionnel)<input type="text" name="source_url" maxlength="500" placeholder="Laisser vide si pas de diffusion"></label>
             <div><button class="btn btn-primaire" type="submit">Ajouter au programme</button></div>
         </form>
 
