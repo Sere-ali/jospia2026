@@ -60,7 +60,10 @@ $page = basename($_SERVER['PHP_SELF']);
             <a href="<?= BASE_URL ?>/inscription_seminariste" class="<?= $page === 'inscription_seminariste.php' ? 'actif' : '' ?>">Séminariste</a>
             <a href="<?= BASE_URL ?>/tv/index" class="<?= strpos($_SERVER['PHP_SELF'], '/tv/') !== false ? 'actif' : '' ?>">JOSPIA TV</a>
             <?php if ($u): ?>
+                <?php $roleStaff = in_array($u['role'] ?? '', ['admin','superadmin','finance','scientifique','securite','mg','protocole','sante','communication'], true); ?>
+                <?php if (!$roleStaff || !empty($u['membre_id']) || !empty($u['seminariste_id'])): ?>
                 <a href="<?= BASE_URL ?>/espace/fiche">Mon espace</a>
+                <?php endif; ?>
                 <?php if (estAdmin()): ?>
                     <a href="<?= BASE_URL ?>/admin/dashboard">Tableau de bord</a>
                 <?php elseif (($u['role'] ?? '') === 'mg'): ?>
