@@ -118,16 +118,18 @@ require_once __DIR__ . '/../includes/header.php';
             // Synchronisation « télé » : on reprend au point où la chaîne en est, pour tous les spectateurs.
             video.addEventListener('loadedmetadata', function () {
                 if (!position || position <= 0) return;
+                if (typeElt === 'aleatoire' && video.duration > 0) { video.currentTime = position % video.duration; return; }
                 if (position < video.duration - 0.5) { video.currentTime = position; return; }
-                // Élément déjà passé jusqu'au bout : on garde la dernière image jusqu'à la suite de la liste.
+                // Activité déjà passée jusqu'au bout : on garde la dernière image jusqu'à la suite du programme.
                 video.currentTime = Math.max(0, video.duration - 0.2); video.pause();
-                if (typeElt === 'aleatoire') setTimeout(function () { sourceCourante = null; rafraichir(); }, Math.max(1, reste || 1) * 1000);
             });
             video.play().catch(function () {});
             // Fin de la vidéo : pas de répétition. La chaîne reste sur « fin de diffusion »
             // jusqu'à la prochaine activité ou au prochain passage en direct.
             video.addEventListener('ended', function () {
                 var courant = video;
+                // Élément de la liste (tirage au hasard) : il repart tout de suite, en boucle, jusqu'au prochain programme.
+                if (typeElt === 'aleatoire') { courant.currentTime = 0; courant.play().catch(function () {}); return; }
                 // Publicité finie : on demande la suite. Si c'est la même publicité encore prévue, on la rejoue.
                 // Activité finie : on affiche la fin, puis la chaîne passe à la suite dès qu'elle commence.
                 fetch('<?= BASE_URL ?>/tv/etat.php', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {

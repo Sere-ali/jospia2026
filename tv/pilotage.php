@@ -189,7 +189,7 @@ require_once __DIR__ . '/../includes/header.php';
         <form method="post" class="tv-form">
             <input type="hidden" name="action" value="antenne">
             <div class="tv-boutons-statut">
-                <?php foreach (TV_STATUTS as $cle => $lib): ?>
+                <?php foreach (TV_STATUTS as $cle => $lib): if ($cle === 'pause') continue; ?>
                     <label class="tv-choix <?= $etat['statut'] === $cle ? 'actif' : '' ?>">
                         <input type="radio" name="statut" value="<?= e($cle) ?>" <?= $etat['statut'] === $cle ? 'checked' : '' ?>> <?= e($lib) ?>
                     </label>
