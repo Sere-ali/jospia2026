@@ -78,18 +78,7 @@ require_once __DIR__ . '/../includes/header.php';
 </div>
 </section>
 
-<div class="tv-modale" id="tv-modale" hidden>
-    <div class="tv-modale-boite">
-        <button type="button" class="tv-modale-fermer" id="tv-modale-fermer" aria-label="Fermer">×</button>
-        <h3>Installer JOSPIA TV</h3>
-        <ol>
-            <li><b>iPhone (Safari)</b> : touchez le bouton <b>Partager</b> (carré avec une flèche), puis <b>Sur l'écran d'accueil</b>.</li>
-            <li><b>Android (Chrome)</b> : touchez les <b>trois points</b> en haut à droite, puis <b>Installer l'application</b>.</li>
-            <li><b>Ordinateur (Chrome ou Edge)</b> : cliquez sur l'icône <b>Installer</b> dans la barre d'adresse.</li>
-        </ol>
-        <p class="tv-note">Une icône « JOSPIA TV » apparaîtra. Elle ouvre directement la chaîne.</p>
-    </div>
-</div>
+<p class="tv-aide-install" id="tv-aide-install" hidden></p>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js" defer></script>
 <script>
@@ -194,16 +183,25 @@ require_once __DIR__ . '/../includes/header.php';
     window.addEventListener('appinstalled', function () {
         evtInstall = null; BTN.hidden = true;
     });
+    var AIDE = document.getElementById('tv-aide-install');
+    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
     BTN.addEventListener('click', function () {
         if (evtInstall) {
+            // Installation directe : le navigateur lance l'installation sans passer par une fenêtre d'explication.
             evtInstall.prompt();
-            evtInstall.userChoice.then(function () { evtInstall = null; });
+            evtInstall.userChoice.then(function (choix) {
+                if (choix.outcome === 'accepted') { BTN.hidden = true; }
+                evtInstall = null;
+            });
+            AIDE.hidden = true;
+        } else if (ios) {
+            AIDE.textContent = "Sur iPhone : touchez Partager, puis « Sur l'écran d'accueil ».";
+            AIDE.hidden = false;
         } else {
-            MODALE.hidden = false;
+            AIDE.textContent = "Installation non proposée par ce navigateur. Ouvrez le site avec Chrome ou Edge, puis cliquez à nouveau.";
+            AIDE.hidden = false;
         }
     });
-    document.getElementById('tv-modale-fermer').addEventListener('click', function () { MODALE.hidden = true; });
-    MODALE.addEventListener('click', function (ev) { if (ev.target === MODALE) MODALE.hidden = true; });
 
     appliquer(ETAT);
     // La commission pilote l'antenne : la page se met à jour toute seule.
