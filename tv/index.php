@@ -223,6 +223,21 @@ require_once __DIR__ . '/../includes/header.php';
         });
     }
 
+    var syncRef = null;
+    // Recalage toutes les 2 secondes : si l'appareil a pris du retard, il revient sur le point de la chaîne.
+    setInterval(function () {
+        if (!video || !syncRef || !video.duration || !isFinite(video.duration) || video.paused) return;
+        var attendu = syncRef.pos + (Date.now() - syncRef.at) / 1000;
+        var duree = video.duration;
+        if (syncRef.type === 'aleatoire') {
+            attendu = attendu % duree;
+            var ecart = Math.abs(video.currentTime - attendu);
+            ecart = Math.min(ecart, duree - ecart);
+            if (ecart > 2) video.currentTime = attendu;
+        } else if (attendu < duree) {
+            if (Math.abs(video.currentTime - attendu) > 2) video.currentTime = attendu;
+        }
+    }, 2000);
     function appliquer(e) {
         var direct = e.statut === 'direct' && e.source_url;
         BADGE.className = 'tv-badge ' + (direct ? 'live' : '');
@@ -230,7 +245,11 @@ require_once __DIR__ . '/../includes/header.php';
         TITRE.textContent = e.titre || 'JOSPIA TV';
         if (e.bandeau) { BANDEAU.hidden = false; BANDEAU_TXT.textContent = e.bandeau; } else { BANDEAU.hidden = true; }
         HORS_SOUS.textContent = e.statut === 'pause' ? "Pause : la diffusion reprend bientôt." : "La diffusion reprendra bientôt.";
-        if (direct) { afficherSource(e.source_type, e.source_url, cleEtat(e), e.item_type, e.position_secondes, e.reste_secondes); }
+        if (direct) {
+            // Point de référence de la chaîne : chaque appareil s'y recale (même minute partout).
+            syncRef = { pos: e.position_secondes || 0, at: Date.now(), type: e.item_type };
+            afficherSource(e.source_type, e.source_url, cleEtat(e), e.item_type, e.position_secondes, e.reste_secondes);
+        }
         else { arreterLecteur(); sourceCourante = null; HORS.hidden = false; }
         majProgramme(e.programme || []);
         MAJ.textContent = 'Mis à jour à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
