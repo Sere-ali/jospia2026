@@ -21,6 +21,11 @@ function tvPreparer(PDO $pdo) {
         maj_nom VARCHAR(150) NULL,
         maj_at DATETIME NULL) ENGINE=InnoDB");
     $pdo->exec("INSERT IGNORE INTO tv_etat (id) VALUES (1)");
+    // Première mise en service : tant que personne n'a encore piloté l'antenne (maj_at vide),
+    // la vidéo d'explication passe en boucle. Dès qu'un membre de la commission agit, ce réglage ne s'applique plus.
+    $pdo->exec("UPDATE tv_etat SET statut = 'direct', titre = 'Comment s\'inscrire', source_type = 'mp4',
+                source_url = '/assets/tv/explication-inscription.mp4'
+                WHERE id = 1 AND maj_at IS NULL AND statut = 'hors_antenne' AND source_url = ''");
     $pdo->exec("CREATE TABLE IF NOT EXISTS tv_programme (
         id INT AUTO_INCREMENT PRIMARY KEY,
         debut DATETIME NOT NULL,
