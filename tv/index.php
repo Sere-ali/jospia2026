@@ -31,9 +31,6 @@ require_once __DIR__ . '/../includes/header.php';
             <span class="tv-logo">JOSPIA <span>TV</span></span>
             <p class="tv-sous">Les activités des JOSPIA 2026, en direct et en replay.</p>
         </div>
-        <div class="tv-entete-droite">
-            <button type="button" class="tv-installer" id="tv-installer" hidden>Installer JOSPIA TV sur mon appareil</button>
-        </div>
         <div class="tv-badge" id="tv-badge"><span class="tv-point"></span><span id="tv-badge-texte"><?= e($etatInitial['statut_libelle']) ?></span></div>
     </div>
 
@@ -77,8 +74,6 @@ require_once __DIR__ . '/../includes/header.php';
 
 </div>
 </section>
-
-<p class="tv-aide-install" id="tv-aide-install" hidden></p>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js" defer></script>
 <script>
@@ -164,50 +159,6 @@ require_once __DIR__ . '/../includes/header.php';
         majProgramme(e.programme || []);
         MAJ.textContent = 'Mis à jour à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     }
-
-    // Installation de l'application JOSPIA TV
-    var BTN = document.getElementById('tv-installer');
-    var MODALE = document.getElementById('tv-modale');
-    var evtInstall = null;
-    // Le bouton reste visible partout (y compris dans l'application JOSPIA installée),
-    // sauf quand on est déjà dans l'application JOSPIA TV elle-même (paramètre app=tv).
-    var enModeApp = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    var dansAppTV = enModeApp && new URLSearchParams(window.location.search).get('app') === 'tv';
-    var dejaInstallee = false;
-    try { dejaInstallee = localStorage.getItem('jospia_tv_installee') === '1'; } catch (e) {}
-    if (!dansAppTV && !dejaInstallee) {
-        BTN.hidden = false;
-    }
-    function marquerInstallee() {
-        try { localStorage.setItem('jospia_tv_installee', '1'); } catch (e) {}
-        BTN.hidden = true;
-    }
-    window.addEventListener('beforeinstallprompt', function (ev) {
-        ev.preventDefault();
-        evtInstall = ev;
-    });
-    window.addEventListener('appinstalled', function () {
-        evtInstall = null; marquerInstallee();
-    });
-    var AIDE = document.getElementById('tv-aide-install');
-    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    BTN.addEventListener('click', function () {
-        if (evtInstall) {
-            // Installation directe : le navigateur lance l'installation sans passer par une fenêtre d'explication.
-            evtInstall.prompt();
-            evtInstall.userChoice.then(function (choix) {
-                if (choix.outcome === 'accepted') { marquerInstallee(); }
-                evtInstall = null;
-            });
-            AIDE.hidden = true;
-        } else if (ios) {
-            AIDE.textContent = "Sur iPhone : touchez Partager, puis « Sur l'écran d'accueil ».";
-            AIDE.hidden = false;
-        } else {
-            AIDE.textContent = "Installation non proposée par ce navigateur. Ouvrez le site avec Chrome ou Edge, puis cliquez à nouveau.";
-            AIDE.hidden = false;
-        }
-    });
 
     appliquer(ETAT);
     // La commission pilote l'antenne : la page se met à jour toute seule.
