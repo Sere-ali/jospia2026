@@ -180,8 +180,39 @@ function tvEtat(PDO $pdo) {
             $e['item_type'] = $x['type'];
             $e['position_secondes'] = max(0, time() - strtotime($x['debut']));
         } else {
-            $e['statut'] = 'hors_antenne';
+            // Rien au programme à cet instant : la chaîne diffuse au hasard un élément de la liste, pour tous les spectateurs.
+            $e = tvFondAleatoire($pdo, $e);
         }
     }
     return ['etat' => $e, 'programme' => $prog];
+}
+
+/**
+ * Diffusion de remplissage : quand aucune activité du programme ne passe, la chaîne
+ * tire au hasard un élément actif de la liste. Le tirage est gardé en base pour que
+ * tous les spectateurs voient le même élément, au même point, jusqu'à sa fin.
+ */
+function tvFondAleatoire(PDO $pdo, array $e) {
+    $liste = $pdo->query("SELECT id, titre, source_type, source_url, duree_min FROM tv_playlist WHERE actif = 1")->fetchAll();
+    if (!$liste) { $e['statut'] = 'hors_antenne'; return $e; }
+    $actuel = null;
+    foreach ($liste as $l) { if ((int)$l['id'] === (int)($e['aleatoire_id'] ?? 0)) { $actuel = $l; break; } }
+    if (empty($e['aleatoire_fin']) || $actuel === null || time() >= strtotime($e['aleatoire_fin'])) {
+        // Tirage au sort : on évite de rejouer le même élément s'il y en a d'autres.
+        $choix_possibles = count($liste) > 1 ? array_values(array_filter($liste, function ($l) use ($e) { return (int)$l['id'] !== (int)($e['aleatoire_id'] ?? 0); })) : $liste;
+        $choix = $choix_possibles[random_int(0, count($choix_possibles) - 1)];
+        $pdo->prepare("UPDATE tv_etat SET aleatoire_id = ?, aleatoire_fin = DATE_ADD(NOW(), INTERVAL ? MINUTE) WHERE id = 1")
+            ->execute([(int)$choix['id'], max(1, (int)$choix['duree_min'])]);
+        $e['aleatoire_id'] = (int)$choix['id'];
+        $e['aleatoire_fin'] = date('Y-m-d H:i:s', time() + max(1, (int)$choix['duree_min']) * 60);
+        $actuel = $choix;
+    }
+    $e['statut'] = 'direct';
+    $e['titre'] = $actuel['titre'];
+    $e['source_type'] = $actuel['source_type'];
+    $e['source_url'] = $actuel['source_url'];
+    $e['item_id'] = (int)$actuel['id'];
+    $e['item_type'] = 'aleatoire';
+    $e['position_secondes'] = max(0, (int)$actuel['duree_min'] * 60 - (strtotime($e['aleatoire_fin']) - time()));
+    return $e;
 }
