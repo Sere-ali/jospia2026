@@ -172,6 +172,12 @@ function csrfJeton() {
     return $_SESSION['csrf'];
 }
 
+/** Pour les actions déclenchées par un lien (GET) : le jeton CSRF doit figurer dans l'adresse. */
+function csrfGetValide() {
+    $recu = $_GET['_csrf'] ?? '';
+    return is_string($recu) && $recu !== '' && !empty($_SESSION['csrf']) && hash_equals($_SESSION['csrf'], $recu);
+}
+
 /** Refuse toute requête POST dont le jeton ne correspond pas à la session. */
 function csrfVerifier() {
     if (PHP_SAPI === 'cli' || ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {

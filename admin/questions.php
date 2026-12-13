@@ -9,7 +9,7 @@ $succes = null;
 $banques = $pdo->query("SELECT * FROM config_quiz ORDER BY banque")->fetchAll();
 $banquesParId = array_column($banques, 'nom_banque', 'banque');
 
-if (isset($_GET['supprimer']) && estSuperAdmin()) {
+if (isset($_GET['supprimer']) && estSuperAdmin() && csrfGetValide()) {
     $pdo->prepare("DELETE FROM questions WHERE id = ?")->execute([(int)$_GET['supprimer']]);
     redirect('/admin/questions');
 }
@@ -120,7 +120,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                         <td><?= e($q['bonne_reponse']) ?></td>
                         <td style="white-space:nowrap;">
                             <a href="<?= BASE_URL ?>/admin/questions?modifier=<?= $q['id'] ?>" class="btn btn-sm btn-outline">Modifier</a>
-                            <?php if (estSuperAdmin()): ?><a href="<?= BASE_URL ?>/admin/questions?supprimer=<?= $q['id'] ?>" class="btn btn-sm btn-danger" onclick="return confirm('Supprimer cette question ?')">Supprimer</a><?php endif; ?>
+                            <?php if (estSuperAdmin()): ?><a href="<?= BASE_URL ?>/admin/questions?supprimer=<?= $q['id'] ?>&amp;_csrf=<?= e(csrfJeton()) ?>" class="btn btn-sm btn-danger" onclick="return confirm('Supprimer cette question ?')">Supprimer</a><?php endif; ?>
                         </td>
                     </tr>
                 <?php endforeach; ?>

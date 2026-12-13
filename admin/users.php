@@ -6,7 +6,7 @@ rolesPreparer($pdo);
 $erreurs = [];
 $succes = null;
 
-if (isset($_GET['desactiver'])) {
+if (isset($_GET['desactiver']) && csrfGetValide()) {
     $pdo->prepare("UPDATE comptes SET actif = 1 - actif WHERE id = ? AND id <> ? AND (role IN ('admin','finance','scientifique','securite','mg','protocole','sante','communication') OR (role = 'superadmin' AND ?))")->execute([(int)$_GET['desactiver'], (int)$_SESSION['compte_id'], estSuperAdminPrincipal() ? 1 : 0]);
     redirect('/admin/users');
 }
@@ -120,7 +120,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                                 <a href="<?= BASE_URL ?>/admin/edit_user?id=<?= $c['id'] ?>" class="btn btn-sm btn-outline">Modifier</a>
                             <?php endif; ?>
                             <?php if ($gerable && !$moi): ?>
-                                <a href="<?= BASE_URL ?>/admin/users?desactiver=<?= $c['id'] ?>" class="btn btn-sm btn-outline"><?= $c['actif'] ? 'Désactiver' : 'Activer' ?></a>
+                                <a href="<?= BASE_URL ?>/admin/users?desactiver=<?= $c['id'] ?>&amp;_csrf=<?= e(csrfJeton()) ?>" class="btn btn-sm btn-outline"><?= $c['actif'] ? 'Désactiver' : 'Activer' ?></a>
                                 <?php if (estSuperAdmin()): ?><form method="post" style="display:inline;" onsubmit="return confirm('Supprimer définitivement le compte de <?= e(addslashes($c['nom_affiche'])) ?> ?');">
                                     <input type="hidden" name="supprimer_id" value="<?= (int)$c['id'] ?>">
                                     <button type="submit" class="btn btn-sm btn-danger">Supprimer</button>

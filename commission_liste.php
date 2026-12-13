@@ -38,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             journaliser($pdo, 'Membre ajouté (lien commission)', $sigle . ' : ' . $nom);
             $messages[] = "Membre ajouté.";
         }
-    } elseif ($action === 'supprimer') {
+    } elseif ($action === 'supprimer' && estSuperAdmin()) { // suppression réservée au super administrateur
         $id = (int)($_POST['id'] ?? 0);
         $st = $pdo->prepare("SELECT id, nom_prenoms FROM membres_commission WHERE id = ? AND UPPER(commission) = ?");
         $st->execute([$id, $sigle]);
@@ -78,9 +78,9 @@ require __DIR__ . '/includes/header.php';
             <tbody>
             <?php foreach ($liste as $i => $m): ?>
                 <tr><td><?= $i + 1 ?></td><td><?= e($m['nom_prenoms']) ?></td><td><?= e($m['contact']) ?></td><td><?= e($m['matricule']) ?></td>
-                    <td class="no-print"><form method="post" action="<?= e($lienActuel) ?>" onsubmit="return confirm('Supprimer ce membre de la commission ?');" style="margin:0;">
+                    <td class="no-print"><?php if (estSuperAdmin()): ?><form method="post" action="<?= e($lienActuel) ?>" onsubmit="return confirm('Supprimer ce membre de la commission ?');" style="margin:0;">
                         <input type="hidden" name="action" value="supprimer"><input type="hidden" name="id" value="<?= (int)$m['id'] ?>">
-                        <button type="submit" class="btn btn-outline btn-sm">Supprimer</button></form></td></tr>
+                        <button type="submit" class="btn btn-outline btn-sm">Supprimer</button></form><?php endif; ?></td></tr>
             <?php endforeach; ?>
             <?php if (!$liste): ?><tr><td colspan="5" style="text-align:center;">Aucun membre inscrit pour le moment.</td></tr><?php endif; ?>
             </tbody>

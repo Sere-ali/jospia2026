@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../includes/init.php';
 exigerRole(['admin', 'superadmin']);
 
-if (isset($_GET['supprimer']) && estSuperAdmin()) {
+if (isset($_GET['supprimer']) && estSuperAdmin() && csrfGetValide()) {
     $pdo->prepare("DELETE FROM comptes WHERE membre_id = ?")->execute([(int)$_GET['supprimer']]);
     $pdo->prepare("DELETE FROM membres_commission WHERE id = ?")->execute([(int)$_GET['supprimer']]);
     redirect('/admin/commissions');
@@ -94,7 +94,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                             <a href="<?= BASE_URL ?>/admin/identifiants?q=<?= urlencode($m['matricule']) ?>" class="btn btn-sm btn-outline">Identifiant</a>
                             <a href="<?= BASE_URL ?>/admin/download_diplome_membre?id=<?= $m['id'] ?>" class="btn btn-sm btn-primaire">Diplôme</a>
                             <?php if (estSuperAdmin()): ?>
-                                <a href="<?= BASE_URL ?>/admin/commissions?supprimer=<?= $m['id'] ?>" class="btn btn-sm btn-danger" onclick="return confirm('Supprimer ce membre ?')">Supprimer</a>
+                                <a href="<?= BASE_URL ?>/admin/commissions?supprimer=<?= $m['id'] ?>&amp;_csrf=<?= e(csrfJeton()) ?>" class="btn btn-sm btn-danger" onclick="return confirm('Supprimer ce membre ?')">Supprimer</a>
                             <?php endif; ?>
                         </td>
                     </tr>

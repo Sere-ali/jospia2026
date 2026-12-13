@@ -36,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $messages[] = "Membre ajouté à la commission.";
             }
         }
-    } elseif ($action === 'membre_supprimer') {
+    } elseif ($action === 'membre_supprimer' && estSuperAdmin()) { // suppression réservée au super administrateur
         $idM = (int)($_POST['id'] ?? 0);
         if ($idM === (int)($u['membre_id'] ?? 0)) {
             $erreurs[] = "Vous ne pouvez pas vous supprimer vous-même.";
@@ -89,7 +89,7 @@ require_once __DIR__ . '/../includes/header.php';
                 <tbody>
                 <?php foreach ($listeMembres as $i => $m): ?>
                     <tr><td><?= $i + 1 ?></td><td><?= e($m['nom_prenoms']) ?></td><td><?= e($m['contact']) ?></td><td><?= e($m['matricule']) ?></td>
-                        <td class="no-print"><?php if ((int)$m['id'] !== (int)($u['membre_id'] ?? 0)): ?>
+                        <td class="no-print"><?php if (estSuperAdmin() && (int)$m['id'] !== (int)($u['membre_id'] ?? 0)): ?>
                             <form method="post" action="?vue=liste" onsubmit="return confirm('Supprimer ce membre de la commission ?');" style="margin:0;">
                                 <input type="hidden" name="action" value="membre_supprimer"><input type="hidden" name="id" value="<?= (int)$m['id'] ?>">
                                 <button type="submit" class="btn btn-outline btn-sm">Supprimer</button>

@@ -6,6 +6,9 @@ RewriteEngine On
 
 # Dossiers internes jamais accessibles depuis le navigateur
 RewriteRule ^(sql|db|config|includes)(/|$) - [F,L]
+# Fichiers de dépôt, de déploiement et d'installation : jamais accessibles depuis le navigateur
+RewriteRule (^|/)\.(?!well-known/) - [F,L]
+RewriteRule ^(README\.md|Dockerfile|render\.yaml|docker-entrypoint\.sh|install\.php|docker|tools)(/|$) - [F,L]
 
 # Photo absente du disque (après redéploiement) : servie depuis la base
 RewriteCond %{REQUEST_FILENAME} !-f

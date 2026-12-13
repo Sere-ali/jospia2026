@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../includes/init.php';
 exigerRole(['admin', 'superadmin']);
 
-if (isset($_GET['supprimer']) && estSuperAdmin()) {
+if (isset($_GET['supprimer']) && estSuperAdmin() && csrfGetValide()) {
     $pdo->prepare("DELETE FROM comptes WHERE seminariste_id = ?")->execute([(int)$_GET['supprimer']]);
     $pdo->prepare("DELETE FROM seminaristes WHERE id = ?")->execute([(int)$_GET['supprimer']]);
     redirect('/admin/seminaristes');
@@ -102,7 +102,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                                 <a href="<?= BASE_URL ?>/admin/correction?id=<?= $s['id'] ?>" class="btn btn-sm btn-outline">Correction</a>
                             <?php endif; ?>
                             <?php if (estSuperAdmin()): ?>
-                                <a href="<?= BASE_URL ?>/admin/seminaristes?supprimer=<?= $s['id'] ?>" class="btn btn-sm btn-danger" onclick="return confirm('Supprimer ce séminariste ?')">Supprimer</a>
+                                <a href="<?= BASE_URL ?>/admin/seminaristes?supprimer=<?= $s['id'] ?>&amp;_csrf=<?= e(csrfJeton()) ?>" class="btn btn-sm btn-danger" onclick="return confirm('Supprimer ce séminariste ?')">Supprimer</a>
                             <?php endif; ?>
                         </td>
                     </tr>

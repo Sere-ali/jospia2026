@@ -6,6 +6,9 @@
  * 2) Ouvrez ce fichier dans le navigateur : http://localhost/jospia2026/install.php
  * 3) Supprimez ou renommez ce fichier une fois l'installation terminée.
  */
+// Sécurité : ce script ne s'exécute jamais depuis le navigateur (il créait un compte superadmin à mot de passe connu).
+// Installation uniquement en ligne de commande : php install.php
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__ . '/config/db.php';
 
 $messages = [];
@@ -37,11 +40,11 @@ try {
 
     $existe = $pdo->query("SELECT COUNT(*) FROM comptes WHERE role='superadmin'")->fetchColumn();
     if ($existe == 0) {
-        $motDePasse = 'jospia2026';
+        $motDePasse = bin2hex(random_bytes(9));
         $hash = password_hash($motDePasse, PASSWORD_DEFAULT);
         $pdo->prepare("INSERT INTO comptes (identifiant, mot_de_passe, role, nom_affiche) VALUES (?,?,?,?)")
             ->execute(['superadmin', $hash, 'superadmin', 'Super Administrateur']);
-        $messages[] = "Compte Super Admin créé → identifiant : <strong>superadmin</strong> / mot de passe : <strong>$motDePasse</strong> (à changer après la première connexion).";
+        $messages[] = "Compte Super Admin créé → identifiant : <strong>superadmin</strong> / mot de passe : <strong>$motDePasse</strong> (à changer immédiatement après la première connexion).";
     } else {
         $messages[] = "Un compte Super Admin existe déjà, étape ignorée.";
     }

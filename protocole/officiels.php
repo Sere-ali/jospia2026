@@ -11,7 +11,7 @@ $erreurs = []; $succes = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     $id = (int)($_POST['id'] ?? 0);
-    if ($action === 'supprimer' && $id) {
+    if ($action === 'supprimer' && $id && estSuperAdmin()) { // suppression réservée au super administrateur, même via le lien partagé
         $pdo->prepare("DELETE FROM officiels_protocole WHERE id = ?")->execute([$id]);
         journaliser($pdo, 'Officiel supprimé', '#' . $id);
         $succes = "Officiel supprimé.";
@@ -76,7 +76,7 @@ $urlForm = $PARTAGE ? $base . '?p=enregistrer' : BASE_URL . '/protocole/enregist
             <?php foreach ($liste as $i => $r): ?>
                 <tr><td><?= $i + 1 ?></td><td><strong><?= e($r['nom_prenoms']) ?></strong></td><td><?= e($r['profession']) ?></td><td><?= e($r['genre']) ?></td><td class="mono"><?= e($r['contact']) ?></td>
                 <td class="no-print" style="white-space:nowrap;"><a href="<?= $urlForm . ($PARTAGE ? '&' : '?') ?>modifier=<?= (int)$r['id'] ?>" class="btn btn-sm btn-outline">Modifier</a>
-                    <form method="post" style="display:inline;" onsubmit="return confirm('Supprimer cet officiel ?');"><input type="hidden" name="action" value="supprimer"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-sm btn-danger">Supprimer</button></form></td></tr>
+                    <?php if (estSuperAdmin()): ?><form method="post" style="display:inline;" onsubmit="return confirm('Supprimer cet officiel ?');"><input type="hidden" name="action" value="supprimer"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button class="btn btn-sm btn-danger">Supprimer</button></form><?php endif; ?></td></tr>
             <?php endforeach; ?>
             <?php if (!$liste): ?><tr><td colspan="6" class="text-center">Aucun officiel enregistré.</td></tr><?php endif; ?>
             </tbody>

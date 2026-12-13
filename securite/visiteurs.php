@@ -13,7 +13,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $pdo->prepare("UPDATE visiteurs SET heure_sortie = ? WHERE id = ? AND heure_sortie IS NULL")->execute([date('Y-m-d H:i:s'), $id]);
         journaliser($pdo, 'Visiteur : sortie enregistrée', '#' . $id);
         $succes = "Sortie enregistrée.";
-    } elseif ($action === 'supprimer' && $id) {
+    } elseif ($action === 'supprimer' && $id && estSuperAdmin()) { // suppression réservée au super administrateur
         $pdo->prepare("DELETE FROM visiteurs WHERE id = ?")->execute([$id]);
         journaliser($pdo, 'Visiteur supprimé', '#' . $id);
         $succes = "Visiteur supprimé.";
@@ -118,7 +118,7 @@ if (estAdmin()) require_once __DIR__ . '/../includes/admin_nav.php';
                                 <form method="post" style="display:inline;"><input type="hidden" name="action" value="sortie"><input type="hidden" name="id" value="<?= (int)$v['id'] ?>"><button class="btn btn-sm btn-or">Sortie maintenant</button></form>
                             <?php endif; ?>
                             <a href="?modifier=<?= (int)$v['id'] ?>" class="btn btn-sm btn-outline">Modifier</a>
-                            <form method="post" style="display:inline;" onsubmit="return confirm('Supprimer ce visiteur ?');"><input type="hidden" name="action" value="supprimer"><input type="hidden" name="id" value="<?= (int)$v['id'] ?>"><button class="btn btn-sm btn-danger">Supprimer</button></form>
+                            <?php if (estSuperAdmin()): ?><form method="post" style="display:inline;" onsubmit="return confirm('Supprimer ce visiteur ?');"><input type="hidden" name="action" value="supprimer"><input type="hidden" name="id" value="<?= (int)$v['id'] ?>"><button class="btn btn-sm btn-danger">Supprimer</button></form><?php endif; ?>
                         </td>
                     </tr>
                 <?php endforeach; ?>
