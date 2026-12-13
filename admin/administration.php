@@ -17,6 +17,7 @@ $cartes = [
     ['Écran de bienvenue (lancement)', 'Écran animé plein écran à projeter à l\'arrivée des invités : bienvenue, thème, QR de présence en direct.', '/bienvenue_lancement'],
     ['Présentation du site (lancement)', 'Diaporama interactif pour présenter le site à l\'assemblée : démonstrations en direct, QR de présence, test d\'entrée.', '/admin/presentation_site', ['Lien public (sans connexion)', '/presentation_site']],
     ['Présentation', 'Bataille de Kirina : travaux effectués, non effectués et difficultés de la commission (diaporama).', '/admin/presentation_administration', ['Modifier le contenu', '/admin/presentation_administration_edition']],
+    ['Fonctionnement du site (back-end)', 'Kirina 2 : accès par rôle, architecture, modules des commissions, JOSPIA TV et règles de sécurité (diaporama).', '/admin/presentation_backend'],
 ];
 ?>
 <section class="section">
