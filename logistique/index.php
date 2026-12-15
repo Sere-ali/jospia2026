@@ -177,8 +177,9 @@ require_once __DIR__ . '/../includes/header.php';
 
 <?php if ($vue === 'materiel'): ?>
         <p class="help-text" style="margin-bottom:12px;">Matériel reçu de partenaires ou de personnes de bonne volonté pour le camp, à rendre à la fin du séminaire.</p>
-        <div class="carte" style="margin-bottom:24px;">
-            <h3><?= $editMat ? 'Modifier une collecte' : 'Nouvelle collecte de matériel' ?></h3>
+        <details class="carte panneau-formulaire" style="margin-bottom:24px;" <?= ($editMat || $erreurs) ? 'open' : '' ?>>
+            <summary class="btn btn-primaire">+ Nouvelle collecte de matériel</summary>
+            <h3 style="margin-top:16px;"><?= $editMat ? 'Modifier une collecte' : 'Nouvelle collecte de matériel' ?></h3>
             <form method="post" action="<?= BASE_URL ?>/logistique/index?vue=materiel">
                 <input type="hidden" name="action" value="materiel_enregistrer">
                 <input type="hidden" name="id" value="<?= (int)($editMat['id'] ?? 0) ?>">
@@ -195,7 +196,7 @@ require_once __DIR__ . '/../includes/header.php';
                     <?php if ($editMat): ?><a href="<?= BASE_URL ?>/logistique/index?vue=materiel" class="btn btn-outline">Annuler</a><?php endif; ?>
                 </div>
             </form>
-        </div>
+        </details>
 
         <div class="table-responsive"><table class="table">
             <thead><tr><th>Collecté le</th><th>Auprès de</th><th>Matériel</th><th>Quantité</th><th>Restitution</th><th>Observation</th><th></th></tr></thead>
@@ -235,8 +236,9 @@ require_once __DIR__ . '/../includes/header.php';
         </table></div>
 
 <?php elseif ($vue === 'salles'): ?>
-        <div class="carte" style="margin-bottom:24px;">
-            <h3><?= $editSalle ? 'Modifier une salle' : 'Nouvelle salle' ?></h3>
+        <details class="carte panneau-formulaire" style="margin-bottom:24px;" <?= ($editSalle || $erreurs) ? 'open' : '' ?>>
+            <summary class="btn btn-primaire">+ Nouvelle salle</summary>
+            <h3 style="margin-top:16px;"><?= $editSalle ? 'Modifier une salle' : 'Nouvelle salle' ?></h3>
             <p class="help-text">Photographiez la disposition des bancs : depuis le téléphone, la photo ouvre directement la caméra.</p>
             <form method="post" enctype="multipart/form-data" action="<?= BASE_URL ?>/logistique/index?vue=salles">
                 <input type="hidden" name="action" value="salle_enregistrer">
@@ -248,8 +250,8 @@ require_once __DIR__ . '/../includes/header.php';
                     <label>Type de salle
                         <select name="affectation">
                             <option value="">— non déterminé —</option>
-                            <option value="Salle de cours (frères)" <?= ($editSalle['affectation'] ?? '') === 'Salle de cours (frères)' ? 'selected' : '' ?>>Salle de cours (frères, 4 salles)</option>
-                            <option value="Salle de cours (sœurs)" <?= ($editSalle['affectation'] ?? '') === 'Salle de cours (sœurs)' ? 'selected' : '' ?>>Salle de cours (sœurs, 4 salles)</option>
+                            <option value="Salle de cours (frères)" <?= ($editSalle['affectation'] ?? '') === 'Salle de cours (frères)' ? 'selected' : '' ?>>Salle de cours (frères)</option>
+                            <option value="Salle de cours (sœurs)" <?= ($editSalle['affectation'] ?? '') === 'Salle de cours (sœurs)' ? 'selected' : '' ?>>Salle de cours (sœurs)</option>
                             <optgroup label="Dortoir (bancs déplacés)">
                                 <?php foreach ($dortoirs as $d): $val = 'Dortoir : ' . $d['nom']; ?>
                                     <option value="<?= e($val) ?>" <?= ($editSalle['affectation'] ?? '') === $val ? 'selected' : '' ?>><?= e($d['nom']) ?> (<?= e($d['genre']) ?>)</option>
@@ -271,7 +273,7 @@ require_once __DIR__ . '/../includes/header.php';
                     <?php if ($editSalle): ?><a href="<?= BASE_URL ?>/logistique/index?vue=salles" class="btn btn-outline">Annuler</a><?php endif; ?>
                 </div>
             </form>
-        </div>
+        </details>
 
         <div class="table-responsive"><table class="table">
             <thead><tr><th>Salle</th><th>Affectée à</th><th>Bancs</th><th>Disposition</th><th>Observation</th><th></th></tr></thead>

@@ -1273,3 +1273,8 @@ footer a { color: #fff; font-weight: 600; }
 .tv-modale-fermer { position: absolute; top: 6px; right: 10px; background: none; border: 0; color: #f4f4f6; font-size: 28px; cursor: pointer; }
 .tv-aide-install { color: #F77F00; font-weight: 700; margin: 8px 0 0; text-align: right; }
 .tv-aide-install[hidden] { display: none; }
+
+/* Formulaires repliés derrière un bouton (logistique) */
+.panneau-formulaire > summary { list-style: none; cursor: pointer; display: inline-block; }
+.panneau-formulaire > summary::-webkit-details-marker { display: none; }
+.panneau-formulaire[open] > summary { margin-bottom: 4px; }
