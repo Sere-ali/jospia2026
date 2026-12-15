@@ -67,7 +67,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $bancs = trim($_POST['nombre_bancs'] ?? '');
         $observation = trim($_POST['observation'] ?? '');
         $affectation = trim($_POST['affectation'] ?? '');
-        $affectationsPossibles = array_merge([''], listeCommissions(), ['Dortoir (bancs déplacés)']);
+        $detail = trim($_POST['affectation_detail'] ?? '');
+        $affectationsPossibles = array_merge([''], listeCommissions(), ['Salle de cours', 'Dortoir (bancs déplacés)']);
+        if ($affectation === 'Salle de cours' && $detail === '') $erreurs[] = "Précisez le cours ou la formation qui se tient dans cette salle.";
+        if (mb_strlen($detail) > 190) $erreurs[] = "Précisions trop longues (190 caractères au maximum).";
         if ($nomSalle === '' || mb_strlen($nomSalle) > 120) $erreurs[] = "Indiquez le nom ou le numéro de la salle.";
         if (!ctype_digit($bancs) || (int)$bancs > 5000) $erreurs[] = "Le nombre de bancs doit être un nombre entier positif.";
         if (!in_array($affectation, $affectationsPossibles, true)) $erreurs[] = "Affectation inconnue.";
@@ -80,18 +83,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!$erreurs) {
             $obs = $observation !== '' ? mb_substr($observation, 0, 255) : null;
             $aff = $affectation !== '' ? $affectation : null;
+            $affDetail = ($aff !== null && $detail !== '') ? mb_substr($detail, 0, 190) : null;
             if ($id > 0) {
                 if ($nomPhoto !== null) {
-                    $pdo->prepare("UPDATE logistique_salles SET nom_salle=?, nombre_bancs=?, observation=?, affectation=?, disposition=? WHERE id=?")
-                        ->execute([$nomSalle, (int)$bancs, $obs, $aff, $nomPhoto, $id]);
+                    $pdo->prepare("UPDATE logistique_salles SET nom_salle=?, nombre_bancs=?, observation=?, affectation=?, affectation_detail=?, disposition=? WHERE id=?")
+                        ->execute([$nomSalle, (int)$bancs, $obs, $aff, $affDetail, $nomPhoto, $id]);
                 } else {
-                    $pdo->prepare("UPDATE logistique_salles SET nom_salle=?, nombre_bancs=?, observation=?, affectation=? WHERE id=?")
-                        ->execute([$nomSalle, (int)$bancs, $obs, $aff, $id]);
+                    $pdo->prepare("UPDATE logistique_salles SET nom_salle=?, nombre_bancs=?, observation=?, affectation=?, affectation_detail=? WHERE id=?")
+                        ->execute([$nomSalle, (int)$bancs, $obs, $aff, $affDetail, $id]);
                 }
                 $_SESSION['logi_flash'] = 'Salle modifiée.';
             } else {
-                $pdo->prepare("INSERT INTO logistique_salles (nom_salle, nombre_bancs, observation, affectation, disposition, cree_par) VALUES (?,?,?,?,?,?)")
-                    ->execute([$nomSalle, (int)$bancs, $obs, $aff, $nomPhoto, $auteur]);
+                $pdo->prepare("INSERT INTO logistique_salles (nom_salle, nombre_bancs, observation, affectation, affectation_detail, disposition, cree_par) VALUES (?,?,?,?,?,?,?)")
+                    ->execute([$nomSalle, (int)$bancs, $obs, $aff, $affDetail, $nomPhoto, $auteur]);
                 $_SESSION['logi_flash'] = 'Salle enregistrée.';
             }
             redirect('/logistique/index?vue=salles');
@@ -232,10 +236,11 @@ require_once __DIR__ . '/../includes/header.php';
                     <label>Affectée à
                         <select name="affectation">
                             <option value="">— non affectée —</option>
-                            <?php foreach (array_merge($commissions, ['Dortoir (bancs déplacés)']) as $c): ?>
+                            <?php foreach (array_merge($commissions, ['Salle de cours', 'Dortoir (bancs déplacés)']) as $c): ?>
                                 <option value="<?= e($c) ?>" <?= ($editSalle['affectation'] ?? '') === $c ? 'selected' : '' ?>><?= e($c) ?></option>
                             <?php endforeach; ?>
                         </select></label>
+                    <label>Précisions (cours, formation, groupe)<input type="text" name="affectation_detail" maxlength="190" value="<?= e($editSalle['affectation_detail'] ?? '') ?>" placeholder="ex. Formation de base, groupe A"></label>
                     <label>Observation (facultatif)<input type="text" name="observation" maxlength="255" value="<?= e($editSalle['observation'] ?? '') ?>"></label>
                     <label>Photo de la disposition<?= $editSalle ? ' (laisser vide pour garder l’actuelle)' : '' ?>
                         <input type="file" name="disposition" accept="image/jpeg,image/png,image/webp" capture="environment" <?= $editSalle ? '' : 'required' ?>></label>
@@ -253,7 +258,7 @@ require_once __DIR__ . '/../includes/header.php';
             <?php foreach ($salles as $s): ?>
                 <tr>
                     <td><strong><?= e($s['nom_salle']) ?></strong></td>
-                    <td><?= $s['affectation'] ? e($s['affectation']) : '<span style="color:var(--texte-doux);">non affectée</span>' ?></td>
+                    <td><?php if ($s['affectation']): ?><?= e($s['affectation']) ?><?php if (!empty($s['affectation_detail'])): ?><br><small><?= e($s['affectation_detail']) ?></small><?php endif; ?><?php else: ?><span style="color:var(--texte-doux);">non affectée</span><?php endif; ?></td>
                     <td><?= (int)$s['nombre_bancs'] ?></td>
                     <td><?php if (!empty($s['disposition'])): ?><a href="<?= BASE_URL ?>/uploads/photos/<?= e($s['disposition']) ?>" target="_blank" rel="noopener"><img src="<?= BASE_URL ?>/uploads/photos/<?= e($s['disposition']) ?>" alt="Disposition des bancs de la <?= e($s['nom_salle']) ?>" style="width:140px;height:90px;object-fit:cover;border-radius:8px;"></a><?php endif; ?></td>
                     <td><?= e($s['observation'] ?? '') ?></td>

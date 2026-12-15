@@ -32,7 +32,7 @@ function logistiquePreparer(PDO $pdo) {
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     // Colonnes ajoutées après la première version (restitution du matériel, affectation des salles)
     try { $pdo->exec("ALTER TABLE logistique_materiel ADD COLUMN IF NOT EXISTS date_restitution DATE NULL, ADD COLUMN IF NOT EXISTS restitue_a VARCHAR(190) NULL"); } catch (Throwable $e) {}
-    try { $pdo->exec("ALTER TABLE logistique_salles ADD COLUMN IF NOT EXISTS affectation VARCHAR(120) NULL"); } catch (Throwable $e) {}
+    try { $pdo->exec("ALTER TABLE logistique_salles ADD COLUMN IF NOT EXISTS affectation VARCHAR(120) NULL, ADD COLUMN IF NOT EXISTS affectation_detail VARCHAR(190) NULL"); } catch (Throwable $e) {}
 }
 
 /**
