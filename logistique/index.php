@@ -67,7 +67,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $bancs = trim($_POST['nombre_bancs'] ?? '');
         $observation = trim($_POST['observation'] ?? '');
         $affectation = trim($_POST['affectation'] ?? '');
-        $affectationsPossibles = array_merge([''], ['Salle de cours', 'Dortoir (bancs déplacés)', 'Autre'], array_map(fn($c) => 'Bureau : ' . $c, $commissions));
+        $nomsDortoirs = $pdo->query("SELECT nom FROM dortoirs")->fetchAll(PDO::FETCH_COLUMN);
+        $affectationsPossibles = array_merge([''], ['Salle de cours', 'Autre'], array_map(fn($c) => 'Bureau : ' . $c, listeCommissions()), array_map(fn($d) => 'Dortoir : ' . $d, $nomsDortoirs));
         if (!in_array($affectation, $affectationsPossibles, true)) $erreurs[] = "Affectation inconnue.";
         if ($nomSalle === '' || mb_strlen($nomSalle) > 120) $erreurs[] = "Indiquez le nom ou le numéro de la salle.";
         if (!ctype_digit($bancs) || (int)$bancs > 5000) $erreurs[] = "Le nombre de bancs doit être un nombre entier positif.";
@@ -105,13 +106,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('/logistique/index?vue=salles');
     }
 
-    if ($action === 'seminariste_dortoir') {
-        $cible = trim($_POST['dortoir'] ?? '');
-        $erreur = logistiqueChangerDortoir($pdo, $id, $cible);
-        if ($erreur) { $erreurs[] = $erreur; }
-        else { $_SESSION['logi_flash'] = 'Dortoir attribué.'; redirect('/logistique/index?vue=dortoirs'); }
-        $vue = 'dortoirs';
-    }
 }
 
 $flash = $_SESSION['logi_flash'] ?? null;
@@ -135,7 +129,12 @@ $totalBancs = array_sum(array_column($salles, 'nombre_bancs'));
 $sallesAffectees = count(array_filter($salles, fn($s) => !empty($s['affectation'])));
 $commissions = listeCommissions();
 $dortoirs = $pdo->query("SELECT nom, genre, capacite, occupation FROM dortoirs ORDER BY genre, nom")->fetchAll();
-$seminaristes = $pdo->query("SELECT id, nom_prenoms, genre, age, dortoir FROM seminaristes ORDER BY genre, nom_prenoms")->fetchAll();
+$sallesDortoir = [];
+foreach ($salles as $s) {
+    if (is_string($s['affectation']) && strpos($s['affectation'], 'Dortoir : ') === 0) {
+        $sallesDortoir[substr($s['affectation'], 10)][] = $s['nom_salle'];
+    }
+}
 
 $titrePage = "Commission Logistique";
 require_once __DIR__ . '/../includes/header.php';
@@ -233,7 +232,11 @@ require_once __DIR__ . '/../includes/header.php';
                         <select name="affectation">
                             <option value="">— non déterminé —</option>
                             <option value="Salle de cours" <?= ($editSalle['affectation'] ?? '') === 'Salle de cours' ? 'selected' : '' ?>>Salle de cours</option>
-                            <option value="Dortoir (bancs déplacés)" <?= ($editSalle['affectation'] ?? '') === 'Dortoir (bancs déplacés)' ? 'selected' : '' ?>>Dortoir (bancs déplacés)</option>
+                            <optgroup label="Dortoir (bancs déplacés)">
+                                <?php foreach ($dortoirs as $d): $val = 'Dortoir : ' . $d['nom']; ?>
+                                    <option value="<?= e($val) ?>" <?= ($editSalle['affectation'] ?? '') === $val ? 'selected' : '' ?>><?= e($d['nom']) ?></option>
+                                <?php endforeach; ?>
+                            </optgroup>
                             <optgroup label="Bureau d’une commission">
                                 <?php foreach ($commissions as $c): $val = 'Bureau : ' . $c; ?>
                                     <option value="<?= e($val) ?>" <?= ($editSalle['affectation'] ?? '') === $val ? 'selected' : '' ?>><?= e($c) ?></option>
@@ -278,39 +281,19 @@ require_once __DIR__ . '/../includes/header.php';
         </table></div>
 
 <?php else: ?>
-        <p class="help-text" style="margin-bottom:12px;">Attribution des dortoirs aux séminaristes. Un dortoir ne reçoit que les personnes de son genre, et seulement s'il reste de la place.</p>
-        <div class="table-responsive" style="margin-bottom:24px;"><table class="table">
-            <thead><tr><th>Dortoir</th><th>Genre</th><th>Occupation</th></tr></thead>
+        <p class="help-text" style="margin-bottom:12px;">Les dortoirs sont connus et les séminaristes y sont placés automatiquement. La commission logistique indique seulement la salle physique qui correspond à chaque dortoir (depuis « Salles et affectations », type « Dortoir »).</p>
+        <div class="table-responsive"><table class="table">
+            <thead><tr><th>Dortoir</th><th>Genre</th><th>Occupation (automatique)</th><th>Salle donnée</th></tr></thead>
             <tbody>
             <?php foreach ($dortoirs as $d): ?>
-                <tr><td><?= e($d['nom']) ?></td><td><?= e($d['genre']) ?></td><td><?= (int)$d['occupation'] ?> / <?= (int)$d['capacite'] ?></td></tr>
-            <?php endforeach; ?>
-            </tbody>
-        </table></div>
-        <div class="table-responsive"><table class="table">
-            <thead><tr><th>Séminariste</th><th>Genre</th><th>Âge</th><th>Dortoir actuel</th><th>Nouveau dortoir</th></tr></thead>
-            <tbody>
-            <?php foreach ($seminaristes as $s): ?>
                 <tr>
-                    <td><?= e($s['nom_prenoms']) ?></td>
-                    <td><?= e($s['genre']) ?></td>
-                    <td><?= (int)$s['age'] ?></td>
-                    <td><strong><?= e($s['dortoir'] ?: 'Non affecté') ?></strong></td>
-                    <td>
-                        <form method="post" action="<?= BASE_URL ?>/logistique/index?vue=dortoirs" style="display:flex;gap:6px;align-items:center;">
-                            <input type="hidden" name="action" value="seminariste_dortoir"><input type="hidden" name="id" value="<?= (int)$s['id'] ?>">
-                            <select name="dortoir" aria-label="Nouveau dortoir">
-                                <option value="Pépinière" <?= $s['dortoir'] === 'Pépinière' ? 'selected' : '' ?>>Pépinière</option>
-                                <?php foreach ($dortoirs as $d): if ($d['genre'] !== $s['genre']) continue; ?>
-                                    <option value="<?= e($d['nom']) ?>" <?= $s['dortoir'] === $d['nom'] ? 'selected' : '' ?>><?= e($d['nom']) ?> (<?= (int)$d['occupation'] ?>/<?= (int)$d['capacite'] ?>)</option>
-                                <?php endforeach; ?>
-                            </select>
-                            <button class="btn btn-sm btn-outline">Attribuer</button>
-                        </form>
-                    </td>
+                    <td><strong><?= e($d['nom']) ?></strong></td>
+                    <td><?= e($d['genre']) ?></td>
+                    <td><?= (int)$d['occupation'] ?> / <?= (int)$d['capacite'] ?></td>
+                    <td><?= !empty($sallesDortoir[$d['nom']]) ? e(implode(', ', $sallesDortoir[$d['nom']])) : '<span style="color:var(--texte-doux);">pas encore de salle</span>' ?></td>
                 </tr>
             <?php endforeach; ?>
-            <?php if (!$seminaristes): ?><tr><td colspan="5">Aucun séminariste inscrit.</td></tr><?php endif; ?>
+            <?php if (!$dortoirs): ?><tr><td colspan="4">Aucun dortoir enregistré.</td></tr><?php endif; ?>
             </tbody>
         </table></div>
 <?php endif; ?>
