@@ -69,8 +69,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $observation = trim($_POST['observation'] ?? '');
         $affectation = trim($_POST['affectation'] ?? '');
         $nomsDortoirs = $pdo->query("SELECT nom FROM dortoirs")->fetchAll(PDO::FETCH_COLUMN);
-        $affectationsPossibles = array_merge([''], ['Salle de cours', 'Autre'], array_map(fn($c) => 'Bureau : ' . $c, listeCommissions()), array_map(fn($d) => 'Dortoir : ' . $d, $nomsDortoirs));
+        $affectationsPossibles = array_merge([''], ['Salle de cours (frères)', 'Salle de cours (sœurs)', 'Autre'], array_map(fn($c) => 'Bureau : ' . $c, listeCommissions()), array_map(fn($d) => 'Dortoir : ' . $d, $nomsDortoirs));
         if (!in_array($affectation, $affectationsPossibles, true)) $erreurs[] = "Affectation inconnue.";
+        if ($affectation !== '' && $affectation !== 'Autre' && in_array($affectation, $affectationsPossibles, true)) {
+            // Un dortoir ou un bureau de commission a une seule salle ; 4 salles de cours par groupe (frères ou sœurs).
+            $st = $pdo->prepare("SELECT nom_salle FROM logistique_salles WHERE affectation = ? AND id <> ? LIMIT 1");
+            $st->execute([$affectation, $id]);
+            $deja = $st->fetchColumn();
+            if (strpos($affectation, 'Salle de cours') === 0) {
+                $st = $pdo->prepare("SELECT COUNT(*) FROM logistique_salles WHERE affectation = ? AND id <> ?");
+                $st->execute([$affectation, $id]);
+                if ((int)$st->fetchColumn() >= 4) $erreurs[] = "Les 4 salles de cours « " . $affectation . " » sont déjà données.";
+            } elseif ($deja !== false) {
+                $erreurs[] = "« " . substr($affectation, strpos($affectation, ':') !== false ? strpos($affectation, ':') + 2 : 0) . " » est déjà donné à la salle " . $deja . ".";
+            }
+        }
         if ($nomSalle === '' || mb_strlen($nomSalle) > 120) $erreurs[] = "Indiquez le nom ou le numéro de la salle.";
         if (mb_strlen($batiment) > 120) $erreurs[] = "Nom du bâtiment trop long (120 caractères au maximum).";
         $batiment = $batiment !== '' ? $batiment : null;
@@ -235,10 +248,11 @@ require_once __DIR__ . '/../includes/header.php';
                     <label>Type de salle
                         <select name="affectation">
                             <option value="">— non déterminé —</option>
-                            <option value="Salle de cours" <?= ($editSalle['affectation'] ?? '') === 'Salle de cours' ? 'selected' : '' ?>>Salle de cours</option>
+                            <option value="Salle de cours (frères)" <?= ($editSalle['affectation'] ?? '') === 'Salle de cours (frères)' ? 'selected' : '' ?>>Salle de cours (frères, 4 salles)</option>
+                            <option value="Salle de cours (sœurs)" <?= ($editSalle['affectation'] ?? '') === 'Salle de cours (sœurs)' ? 'selected' : '' ?>>Salle de cours (sœurs, 4 salles)</option>
                             <optgroup label="Dortoir (bancs déplacés)">
                                 <?php foreach ($dortoirs as $d): $val = 'Dortoir : ' . $d['nom']; ?>
-                                    <option value="<?= e($val) ?>" <?= ($editSalle['affectation'] ?? '') === $val ? 'selected' : '' ?>><?= e($d['nom']) ?></option>
+                                    <option value="<?= e($val) ?>" <?= ($editSalle['affectation'] ?? '') === $val ? 'selected' : '' ?>><?= e($d['nom']) ?> (<?= e($d['genre']) ?>)</option>
                                 <?php endforeach; ?>
                             </optgroup>
                             <optgroup label="Bureau d’une commission">
