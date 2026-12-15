@@ -33,6 +33,7 @@ function logistiquePreparer(PDO $pdo) {
     // Colonnes ajoutées après la première version (restitution du matériel, affectation des salles)
     try { $pdo->exec("ALTER TABLE logistique_materiel ADD COLUMN IF NOT EXISTS date_restitution DATE NULL, ADD COLUMN IF NOT EXISTS restitue_a VARCHAR(190) NULL"); } catch (Throwable $e) {}
     try { $pdo->exec("ALTER TABLE logistique_salles ADD COLUMN IF NOT EXISTS affectation VARCHAR(120) NULL"); } catch (Throwable $e) {}
+    try { $pdo->exec("ALTER TABLE logistique_salles ADD COLUMN IF NOT EXISTS batiment VARCHAR(120) NULL"); } catch (Throwable $e) {}
     try { $pdo->exec("ALTER TABLE logistique_salles DROP COLUMN IF EXISTS affectation_detail"); } catch (Throwable $e) {}
 }
 
@@ -54,4 +55,12 @@ function logistiqueEnregistrerPhoto(PDO $pdo, $fichier) {
     photoRedimensionner($chemin, $ext, 1600); // assez net pour voir les rangées de bancs, léger pour la base
     photoSauvegarderEnBase($nom, $chemin, $ext);
     return $nom;
+}
+
+/**
+ * Libellé d'une salle pour l'affichage : « Bâtiment A · Salle 2 » ou « Salle 2 ».
+ */
+function salleLibelle(array $salle) {
+    $nom = (string)($salle['nom_salle'] ?? '');
+    return !empty($salle['batiment']) ? $salle['batiment'] . ' · ' . $nom : $nom;
 }
