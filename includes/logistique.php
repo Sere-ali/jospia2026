@@ -30,6 +30,42 @@ function logistiquePreparer(PDO $pdo) {
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         INDEX idx_log_salle_nom (nom_salle)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    // Colonnes ajoutées après la première version (restitution du matériel, affectation des salles)
+    try { $pdo->exec("ALTER TABLE logistique_materiel ADD COLUMN IF NOT EXISTS date_restitution DATE NULL, ADD COLUMN IF NOT EXISTS restitue_a VARCHAR(190) NULL"); } catch (Throwable $e) {}
+    try { $pdo->exec("ALTER TABLE logistique_salles ADD COLUMN IF NOT EXISTS affectation VARCHAR(120) NULL"); } catch (Throwable $e) {}
+}
+
+/**
+ * Change le dortoir d'un séminariste (attribution par la commission logistique).
+ * Tient à jour l'occupation des dortoirs et le niveau Pépinière comme le fait le recalcul automatique.
+ * Retourne un message d'erreur, ou null si tout est correct.
+ */
+function logistiqueChangerDortoir(PDO $pdo, int $id, string $cible) {
+    $st = $pdo->prepare("SELECT id, genre, dortoir, test_complete, niveau_affecte FROM seminaristes WHERE id = ?");
+    $st->execute([$id]);
+    $s = $st->fetch();
+    if (!$s) return "Séminariste introuvable.";
+    if ($cible === ($s['dortoir'] ?? '')) return null;
+    $ancien = $s['dortoir'] ?? '';
+    if ($cible !== 'Pépinière') {
+        $d = $pdo->prepare("SELECT nom, genre, capacite, occupation FROM dortoirs WHERE nom = ?");
+        $d->execute([$cible]);
+        $dortoir = $d->fetch();
+        if (!$dortoir) return "Dortoir inconnu.";
+        if ($dortoir['genre'] !== $s['genre']) return "Ce dortoir n'est pas pour ce genre.";
+        if ((int)$dortoir['occupation'] >= (int)$dortoir['capacite']) return "Le dortoir " . $dortoir['nom'] . " est complet.";
+    }
+    if ($ancien !== '' && $ancien !== 'Pépinière') {
+        $pdo->prepare("UPDATE dortoirs SET occupation = GREATEST(occupation - 1, 0) WHERE nom = ?")->execute([$ancien]);
+    }
+    if ($cible !== 'Pépinière') {
+        $pdo->prepare("UPDATE dortoirs SET occupation = occupation + 1 WHERE nom = ?")->execute([$cible]);
+        $niveau = ($ancien === 'Pépinière' && !$s['test_complete']) ? null : $s['niveau_affecte'];
+    } else {
+        $niveau = $s['test_complete'] ? $s['niveau_affecte'] : 'Pépinière';
+    }
+    $pdo->prepare("UPDATE seminaristes SET dortoir = ?, niveau_affecte = ? WHERE id = ?")->execute([$cible, $niveau, $id]);
+    return null;
 }
 
 /**

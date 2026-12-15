@@ -8,8 +8,10 @@ logistiquePreparer($pdo);
 $u = utilisateurCourant();
 $auteur = $u['nom_affiche'] ?: $u['identifiant'];
 $superAdmin = estSuperAdmin();
-$vue = in_array($_GET['vue'] ?? '', ['materiel', 'salles'], true) ? $_GET['vue'] : 'materiel';
+$vues = ['materiel', 'salles', 'dortoirs'];
+$vue = in_array($_GET['vue'] ?? '', $vues, true) ? $_GET['vue'] : 'materiel';
 $erreurs = [];
+$verbeDate = fn($d) => preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && strtotime($d);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
@@ -21,8 +23,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $designation = trim($_POST['designation'] ?? '');
         $quantite = trim($_POST['quantite'] ?? '');
         $observation = trim($_POST['observation'] ?? '');
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !strtotime($date)) $erreurs[] = "Date de retrait invalide.";
-        if ($source === '' || mb_strlen($source) > 190) $erreurs[] = "Indiquez la personne ou le lieu où le matériel a été pris (190 caractères au maximum).";
+        if (!$verbeDate($date)) $erreurs[] = "Date de collecte invalide.";
+        if ($source === '' || mb_strlen($source) > 190) $erreurs[] = "Indiquez auprès de qui ou de quel lieu le matériel a été collecté (190 caractères au maximum).";
         if ($designation === '' || mb_strlen($designation) > 190) $erreurs[] = "Indiquez le matériel (190 caractères au maximum).";
         if (!ctype_digit($quantite) || (int)$quantite < 1 || (int)$quantite > 100000) $erreurs[] = "La quantité doit être un nombre entier supérieur à 0.";
         if (!$erreurs) {
@@ -30,12 +32,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($id > 0) {
                 $pdo->prepare("UPDATE logistique_materiel SET date_retrait=?, source=?, designation=?, quantite=?, observation=? WHERE id=?")
                     ->execute([$date, $source, $designation, (int)$quantite, $obs, $id]);
-                $_SESSION['logi_flash'] = 'Matériel modifié.';
+                $_SESSION['logi_flash'] = 'Ligne modifiée.';
             } else {
                 $pdo->prepare("INSERT INTO logistique_materiel (date_retrait, source, designation, quantite, observation, cree_par) VALUES (?,?,?,?,?,?)")
                     ->execute([$date, $source, $designation, (int)$quantite, $obs, $auteur]);
-                $_SESSION['logi_flash'] = 'Matériel enregistré.';
+                $_SESSION['logi_flash'] = 'Matériel collecté enregistré.';
             }
+            redirect('/logistique/index?vue=materiel');
+        }
+        $vue = 'materiel';
+    }
+
+    if ($action === 'materiel_restituer' && $id > 0) {
+        $dateRest = trim($_POST['date_restitution'] ?? '');
+        $restitueA = trim($_POST['restitue_a'] ?? '');
+        if (!$verbeDate($dateRest)) $erreurs[] = "Date de restitution invalide.";
+        if ($restitueA === '' || mb_strlen($restitueA) > 190) $erreurs[] = "Indiquez à qui ou à quel lieu le matériel a été rendu.";
+        if (!$erreurs) {
+            $pdo->prepare("UPDATE logistique_materiel SET date_restitution=?, restitue_a=? WHERE id=?")->execute([$dateRest, $restitueA, $id]);
+            $_SESSION['logi_flash'] = 'Restitution enregistrée.';
             redirect('/logistique/index?vue=materiel');
         }
         $vue = 'materiel';
@@ -43,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($action === 'materiel_supprimer' && $superAdmin && $id > 0) {
         $pdo->prepare("DELETE FROM logistique_materiel WHERE id = ?")->execute([$id]);
-        $_SESSION['logi_flash'] = 'Ligne de matériel supprimée.';
+        $_SESSION['logi_flash'] = 'Ligne supprimée.';
         redirect('/logistique/index?vue=materiel');
     }
 
@@ -51,8 +66,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $nomSalle = trim($_POST['nom_salle'] ?? '');
         $bancs = trim($_POST['nombre_bancs'] ?? '');
         $observation = trim($_POST['observation'] ?? '');
+        $affectation = trim($_POST['affectation'] ?? '');
+        $affectationsPossibles = array_merge([''], listeCommissions(), ['Dortoir (bancs déplacés)']);
         if ($nomSalle === '' || mb_strlen($nomSalle) > 120) $erreurs[] = "Indiquez le nom ou le numéro de la salle.";
         if (!ctype_digit($bancs) || (int)$bancs > 5000) $erreurs[] = "Le nombre de bancs doit être un nombre entier positif.";
+        if (!in_array($affectation, $affectationsPossibles, true)) $erreurs[] = "Affectation inconnue.";
         $nomPhoto = null;
         if (isset($_FILES['disposition']) && ($_FILES['disposition']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
             $nomPhoto = logistiqueEnregistrerPhoto($pdo, $_FILES['disposition']);
@@ -61,18 +79,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($id === 0 && $nomPhoto === null) $erreurs[] = "Ajoutez la photo de la disposition des bancs.";
         if (!$erreurs) {
             $obs = $observation !== '' ? mb_substr($observation, 0, 255) : null;
+            $aff = $affectation !== '' ? $affectation : null;
             if ($id > 0) {
                 if ($nomPhoto !== null) {
-                    $pdo->prepare("UPDATE logistique_salles SET nom_salle=?, nombre_bancs=?, observation=?, disposition=? WHERE id=?")
-                        ->execute([$nomSalle, (int)$bancs, $obs, $nomPhoto, $id]);
+                    $pdo->prepare("UPDATE logistique_salles SET nom_salle=?, nombre_bancs=?, observation=?, affectation=?, disposition=? WHERE id=?")
+                        ->execute([$nomSalle, (int)$bancs, $obs, $aff, $nomPhoto, $id]);
                 } else {
-                    $pdo->prepare("UPDATE logistique_salles SET nom_salle=?, nombre_bancs=?, observation=? WHERE id=?")
-                        ->execute([$nomSalle, (int)$bancs, $obs, $id]);
+                    $pdo->prepare("UPDATE logistique_salles SET nom_salle=?, nombre_bancs=?, observation=?, affectation=? WHERE id=?")
+                        ->execute([$nomSalle, (int)$bancs, $obs, $aff, $id]);
                 }
                 $_SESSION['logi_flash'] = 'Salle modifiée.';
             } else {
-                $pdo->prepare("INSERT INTO logistique_salles (nom_salle, nombre_bancs, observation, disposition, cree_par) VALUES (?,?,?,?,?)")
-                    ->execute([$nomSalle, (int)$bancs, $obs, $nomPhoto, $auteur]);
+                $pdo->prepare("INSERT INTO logistique_salles (nom_salle, nombre_bancs, observation, affectation, disposition, cree_par) VALUES (?,?,?,?,?,?)")
+                    ->execute([$nomSalle, (int)$bancs, $obs, $aff, $nomPhoto, $auteur]);
                 $_SESSION['logi_flash'] = 'Salle enregistrée.';
             }
             redirect('/logistique/index?vue=salles');
@@ -85,6 +104,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['logi_flash'] = 'Salle supprimée.';
         redirect('/logistique/index?vue=salles');
     }
+
+    if ($action === 'seminariste_dortoir') {
+        $cible = trim($_POST['dortoir'] ?? '');
+        $erreur = logistiqueChangerDortoir($pdo, $id, $cible);
+        if ($erreur) { $erreurs[] = $erreur; }
+        else { $_SESSION['logi_flash'] = 'Dortoir attribué.'; redirect('/logistique/index?vue=dortoirs'); }
+        $vue = 'dortoirs';
+    }
 }
 
 $flash = $_SESSION['logi_flash'] ?? null;
@@ -95,46 +122,54 @@ if (isset($_GET['modifier'])) {
     $idEdit = (int)$_GET['modifier'];
     if ($vue === 'materiel') {
         $st = $pdo->prepare("SELECT * FROM logistique_materiel WHERE id = ?"); $st->execute([$idEdit]); $editMat = $st->fetch() ?: null;
-    } else {
+    } elseif ($vue === 'salles') {
         $st = $pdo->prepare("SELECT * FROM logistique_salles WHERE id = ?"); $st->execute([$idEdit]); $editSalle = $st->fetch() ?: null;
     }
 }
 
 $materiels = $pdo->query("SELECT * FROM logistique_materiel ORDER BY date_retrait DESC, id DESC")->fetchAll();
+$materielARendre = array_sum(array_map(fn($m) => empty($m['date_restitution']) ? (int)$m['quantite'] : 0, $materiels));
 $salles = $pdo->query("SELECT * FROM logistique_salles ORDER BY nom_salle ASC, id ASC")->fetchAll();
 $suggestions = $pdo->query("SELECT DISTINCT designation FROM logistique_materiel ORDER BY designation")->fetchAll(PDO::FETCH_COLUMN);
 $totalBancs = array_sum(array_column($salles, 'nombre_bancs'));
+$sallesAffectees = count(array_filter($salles, fn($s) => !empty($s['affectation'])));
+$commissions = listeCommissions();
+$dortoirs = $pdo->query("SELECT nom, genre, capacite, occupation FROM dortoirs ORDER BY genre, nom")->fetchAll();
+$seminaristes = $pdo->query("SELECT id, nom_prenoms, genre, age, dortoir FROM seminaristes ORDER BY genre, nom_prenoms")->fetchAll();
 
 $titrePage = "Commission Logistique";
 require_once __DIR__ . '/../includes/header.php';
 ?>
 <section class="section">
     <div class="container">
-        <div class="section-titre"><span class="eyebrow">Commission logistique</span><h2>Matériel, hébergement et salles</h2></div>
+        <div class="section-titre"><span class="eyebrow">Commission logistique</span><h2>Matériel, salles et dortoirs du camp</h2></div>
 
         <?php if ($flash): ?><div class="alert alert-info"><?= e($flash) ?></div><?php endif; ?>
         <?php foreach ($erreurs as $err): ?><div class="alert alert-danger"><?= e($err) ?></div><?php endforeach; ?>
 
         <div class="stats-ligne" style="display:flex;gap:16px;flex-wrap:wrap;margin:16px 0;">
-            <div class="carte stat-card"><div class="chiffre"><?= count($materiels) ?></div><div class="label">Sorties de matériel</div></div>
+            <div class="carte stat-card"><div class="chiffre"><?= (int)$materielARendre ?></div><div class="label">Pièces à restituer</div></div>
             <div class="carte stat-card"><div class="chiffre"><?= count($salles) ?></div><div class="label">Salles renseignées</div></div>
+            <div class="carte stat-card"><div class="chiffre"><?= (int)$sallesAffectees ?></div><div class="label">Salles affectées</div></div>
             <div class="carte stat-card"><div class="chiffre"><?= (int)$totalBancs ?></div><div class="label">Bancs au total</div></div>
         </div>
 
-        <div style="display:flex;gap:8px;margin-bottom:16px;">
-            <a href="<?= BASE_URL ?>/logistique/index?vue=materiel" class="btn btn-sm <?= $vue === 'materiel' ? 'btn-primaire' : 'btn-outline' ?>">Matériel</a>
-            <a href="<?= BASE_URL ?>/logistique/index?vue=salles" class="btn btn-sm <?= $vue === 'salles' ? 'btn-primaire' : 'btn-outline' ?>">Salles et bancs</a>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+            <a href="<?= BASE_URL ?>/logistique/index?vue=materiel" class="btn btn-sm <?= $vue === 'materiel' ? 'btn-primaire' : 'btn-outline' ?>">Matériel collecté</a>
+            <a href="<?= BASE_URL ?>/logistique/index?vue=salles" class="btn btn-sm <?= $vue === 'salles' ? 'btn-primaire' : 'btn-outline' ?>">Salles et affectations</a>
+            <a href="<?= BASE_URL ?>/logistique/index?vue=dortoirs" class="btn btn-sm <?= $vue === 'dortoirs' ? 'btn-primaire' : 'btn-outline' ?>">Dortoirs des séminaristes</a>
         </div>
 
 <?php if ($vue === 'materiel'): ?>
+        <p class="help-text" style="margin-bottom:12px;">Matériel reçu de partenaires ou de personnes de bonne volonté pour le camp, à rendre à la fin du séminaire.</p>
         <div class="carte" style="margin-bottom:24px;">
-            <h3><?= $editMat ? 'Modifier une sortie de matériel' : 'Nouvelle sortie de matériel' ?></h3>
+            <h3><?= $editMat ? 'Modifier une collecte' : 'Nouvelle collecte de matériel' ?></h3>
             <form method="post" action="<?= BASE_URL ?>/logistique/index?vue=materiel">
                 <input type="hidden" name="action" value="materiel_enregistrer">
                 <input type="hidden" name="id" value="<?= (int)($editMat['id'] ?? 0) ?>">
-                <div class="form-grille" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
-                    <label>Date de retrait<input type="date" name="date_retrait" required value="<?= e($editMat['date_retrait'] ?? date('Y-m-d')) ?>"></label>
-                    <label>Pris sur (personne ou lieu)<input type="text" name="source" required maxlength="190" value="<?= e($editMat['source'] ?? '') ?>" placeholder="ex. M. Koné, ou Mairie d'Anyama"></label>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+                    <label>Date de collecte<input type="date" name="date_retrait" required value="<?= e($editMat['date_retrait'] ?? date('Y-m-d')) ?>"></label>
+                    <label>Collecté auprès de (partenaire, personne ou lieu)<input type="text" name="source" required maxlength="190" value="<?= e($editMat['source'] ?? '') ?>" placeholder="ex. Mairie d'Anyama, M. Koné"></label>
                     <label>Matériel<input type="text" name="designation" required maxlength="190" list="suggestions-materiel" value="<?= e($editMat['designation'] ?? '') ?>" placeholder="ex. chaises, tables, bâches"></label>
                     <datalist id="suggestions-materiel"><?php foreach ($suggestions as $s): ?><option value="<?= e($s) ?>"><?php endforeach; ?></datalist>
                     <label>Quantité<input type="number" name="quantite" required min="1" max="100000" value="<?= e($editMat['quantite'] ?? '') ?>"></label>
@@ -148,16 +183,27 @@ require_once __DIR__ . '/../includes/header.php';
         </div>
 
         <div class="table-responsive"><table class="table">
-            <thead><tr><th>Date</th><th>Pris sur</th><th>Matériel</th><th>Quantité</th><th>Observation</th><th>Saisi par</th><th></th></tr></thead>
+            <thead><tr><th>Collecté le</th><th>Auprès de</th><th>Matériel</th><th>Quantité</th><th>Restitution</th><th>Observation</th><th></th></tr></thead>
             <tbody>
-            <?php foreach ($materiels as $m): ?>
+            <?php foreach ($materiels as $m): $rendu = !empty($m['date_restitution']); ?>
                 <tr>
                     <td><?= e(date('d/m/Y', strtotime($m['date_retrait']))) ?></td>
                     <td><?= e($m['source']) ?></td>
                     <td><?= e($m['designation']) ?></td>
                     <td><strong><?= (int)$m['quantite'] ?></strong></td>
+                    <td>
+                        <?php if ($rendu): ?>
+                            Restitué le <?= e(date('d/m/Y', strtotime($m['date_restitution']))) ?><br><small>à <?= e($m['restitue_a']) ?></small>
+                        <?php else: ?>
+                            <form method="post" action="<?= BASE_URL ?>/logistique/index?vue=materiel" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                                <input type="hidden" name="action" value="materiel_restituer"><input type="hidden" name="id" value="<?= (int)$m['id'] ?>">
+                                <input type="date" name="date_restitution" required value="<?= date('Y-m-d') ?>">
+                                <input type="text" name="restitue_a" required maxlength="190" placeholder="Rendu à" style="min-width:160px;">
+                                <button class="btn btn-sm btn-primaire">Marquer restitué</button>
+                            </form>
+                        <?php endif; ?>
+                    </td>
                     <td><?= e($m['observation'] ?? '') ?></td>
-                    <td><?= e($m['cree_par'] ?? '') ?></td>
                     <td style="white-space:nowrap;">
                         <a href="<?= BASE_URL ?>/logistique/index?vue=materiel&amp;modifier=<?= (int)$m['id'] ?>" class="btn btn-sm btn-outline">Modifier</a>
                         <?php if ($superAdmin): ?>
@@ -169,20 +215,27 @@ require_once __DIR__ . '/../includes/header.php';
                     </td>
                 </tr>
             <?php endforeach; ?>
-            <?php if (!$materiels): ?><tr><td colspan="7">Aucun matériel enregistré pour l'instant.</td></tr><?php endif; ?>
+            <?php if (!$materiels): ?><tr><td colspan="7">Aucun matériel collecté pour l'instant.</td></tr><?php endif; ?>
             </tbody>
         </table></div>
 
-<?php else: ?>
+<?php elseif ($vue === 'salles'): ?>
         <div class="carte" style="margin-bottom:24px;">
             <h3><?= $editSalle ? 'Modifier une salle' : 'Nouvelle salle' ?></h3>
-            <p class="help-text">Prenez en photo la disposition des bancs (depuis le téléphone, la photo ouvre directement la caméra).</p>
+            <p class="help-text">Photographiez la disposition des bancs : depuis le téléphone, la photo ouvre directement la caméra.</p>
             <form method="post" enctype="multipart/form-data" action="<?= BASE_URL ?>/logistique/index?vue=salles">
                 <input type="hidden" name="action" value="salle_enregistrer">
                 <input type="hidden" name="id" value="<?= (int)($editSalle['id'] ?? 0) ?>">
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
                     <label>Nom ou numéro de la salle<input type="text" name="nom_salle" required maxlength="120" value="<?= e($editSalle['nom_salle'] ?? '') ?>" placeholder="ex. Salle 3"></label>
                     <label>Nombre de bancs<input type="number" name="nombre_bancs" required min="0" max="5000" value="<?= e($editSalle['nombre_bancs'] ?? '') ?>"></label>
+                    <label>Affectée à
+                        <select name="affectation">
+                            <option value="">— non affectée —</option>
+                            <?php foreach (array_merge($commissions, ['Dortoir (bancs déplacés)']) as $c): ?>
+                                <option value="<?= e($c) ?>" <?= ($editSalle['affectation'] ?? '') === $c ? 'selected' : '' ?>><?= e($c) ?></option>
+                            <?php endforeach; ?>
+                        </select></label>
                     <label>Observation (facultatif)<input type="text" name="observation" maxlength="255" value="<?= e($editSalle['observation'] ?? '') ?>"></label>
                     <label>Photo de la disposition<?= $editSalle ? ' (laisser vide pour garder l’actuelle)' : '' ?>
                         <input type="file" name="disposition" accept="image/jpeg,image/png,image/webp" capture="environment" <?= $editSalle ? '' : 'required' ?>></label>
@@ -195,11 +248,12 @@ require_once __DIR__ . '/../includes/header.php';
         </div>
 
         <div class="table-responsive"><table class="table">
-            <thead><tr><th>Salle</th><th>Bancs</th><th>Disposition</th><th>Observation</th><th></th></tr></thead>
+            <thead><tr><th>Salle</th><th>Affectée à</th><th>Bancs</th><th>Disposition</th><th>Observation</th><th></th></tr></thead>
             <tbody>
             <?php foreach ($salles as $s): ?>
                 <tr>
                     <td><strong><?= e($s['nom_salle']) ?></strong></td>
+                    <td><?= $s['affectation'] ? e($s['affectation']) : '<span style="color:var(--texte-doux);">non affectée</span>' ?></td>
                     <td><?= (int)$s['nombre_bancs'] ?></td>
                     <td><?php if (!empty($s['disposition'])): ?><a href="<?= BASE_URL ?>/uploads/photos/<?= e($s['disposition']) ?>" target="_blank" rel="noopener"><img src="<?= BASE_URL ?>/uploads/photos/<?= e($s['disposition']) ?>" alt="Disposition des bancs de la <?= e($s['nom_salle']) ?>" style="width:140px;height:90px;object-fit:cover;border-radius:8px;"></a><?php endif; ?></td>
                     <td><?= e($s['observation'] ?? '') ?></td>
@@ -214,7 +268,44 @@ require_once __DIR__ . '/../includes/header.php';
                     </td>
                 </tr>
             <?php endforeach; ?>
-            <?php if (!$salles): ?><tr><td colspan="5">Aucune salle enregistrée pour l'instant.</td></tr><?php endif; ?>
+            <?php if (!$salles): ?><tr><td colspan="6">Aucune salle enregistrée pour l'instant.</td></tr><?php endif; ?>
+            </tbody>
+        </table></div>
+
+<?php else: ?>
+        <p class="help-text" style="margin-bottom:12px;">Attribution des dortoirs aux séminaristes. Un dortoir ne reçoit que les personnes de son genre, et seulement s'il reste de la place.</p>
+        <div class="table-responsive" style="margin-bottom:24px;"><table class="table">
+            <thead><tr><th>Dortoir</th><th>Genre</th><th>Occupation</th></tr></thead>
+            <tbody>
+            <?php foreach ($dortoirs as $d): ?>
+                <tr><td><?= e($d['nom']) ?></td><td><?= e($d['genre']) ?></td><td><?= (int)$d['occupation'] ?> / <?= (int)$d['capacite'] ?></td></tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table></div>
+        <div class="table-responsive"><table class="table">
+            <thead><tr><th>Séminariste</th><th>Genre</th><th>Âge</th><th>Dortoir actuel</th><th>Nouveau dortoir</th></tr></thead>
+            <tbody>
+            <?php foreach ($seminaristes as $s): ?>
+                <tr>
+                    <td><?= e($s['nom_prenoms']) ?></td>
+                    <td><?= e($s['genre']) ?></td>
+                    <td><?= (int)$s['age'] ?></td>
+                    <td><strong><?= e($s['dortoir'] ?: 'Non affecté') ?></strong></td>
+                    <td>
+                        <form method="post" action="<?= BASE_URL ?>/logistique/index?vue=dortoirs" style="display:flex;gap:6px;align-items:center;">
+                            <input type="hidden" name="action" value="seminariste_dortoir"><input type="hidden" name="id" value="<?= (int)$s['id'] ?>">
+                            <select name="dortoir" aria-label="Nouveau dortoir">
+                                <option value="Pépinière" <?= $s['dortoir'] === 'Pépinière' ? 'selected' : '' ?>>Pépinière</option>
+                                <?php foreach ($dortoirs as $d): if ($d['genre'] !== $s['genre']) continue; ?>
+                                    <option value="<?= e($d['nom']) ?>" <?= $s['dortoir'] === $d['nom'] ? 'selected' : '' ?>><?= e($d['nom']) ?> (<?= (int)$d['occupation'] ?>/<?= (int)$d['capacite'] ?>)</option>
+                                <?php endforeach; ?>
+                            </select>
+                            <button class="btn btn-sm btn-outline">Attribuer</button>
+                        </form>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            <?php if (!$seminaristes): ?><tr><td colspan="5">Aucun séminariste inscrit.</td></tr><?php endif; ?>
             </tbody>
         </table></div>
 <?php endif; ?>
