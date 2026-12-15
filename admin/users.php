@@ -7,13 +7,13 @@ $erreurs = [];
 $succes = null;
 
 if (isset($_GET['desactiver']) && csrfGetValide()) {
-    $pdo->prepare("UPDATE comptes SET actif = 1 - actif WHERE id = ? AND id <> ? AND (role IN ('admin','finance','scientifique','securite','mg','protocole','sante','communication') OR (role = 'superadmin' AND ?))")->execute([(int)$_GET['desactiver'], (int)$_SESSION['compte_id'], estSuperAdminPrincipal() ? 1 : 0]);
+    $pdo->prepare("UPDATE comptes SET actif = 1 - actif WHERE id = ? AND id <> ? AND (role IN ('admin','finance','scientifique','securite','mg','protocole','logistique','sante','communication') OR (role = 'superadmin' AND ?))")->execute([(int)$_GET['desactiver'], (int)$_SESSION['compte_id'], estSuperAdminPrincipal() ? 1 : 0]);
     redirect('/admin/users');
 }
 $messageSuppression = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['supprimer_id']) && estSuperAdmin()) {
     $idCible = (int)$_POST['supprimer_id'];
-    $stmt = $pdo->prepare("SELECT id, identifiant, nom_affiche, role FROM comptes WHERE id = ? AND role IN ('admin','superadmin','finance','scientifique','securite','mg','protocole','sante','communication')");
+    $stmt = $pdo->prepare("SELECT id, identifiant, nom_affiche, role FROM comptes WHERE id = ? AND role IN ('admin','superadmin','finance','scientifique','securite','mg','protocole','logistique','sante','communication')");
     $stmt->execute([$idCible]);
     $cible = $stmt->fetch();
     if (!$cible) {
@@ -58,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['supprimer_id'])) {
     }
 }
 
-$comptes = $pdo->query("SELECT * FROM comptes WHERE role IN ('admin','superadmin','finance','scientifique','securite','mg','protocole','sante','communication') ORDER BY role, nom_affiche")->fetchAll();
+$comptes = $pdo->query("SELECT * FROM comptes WHERE role IN ('admin','superadmin','finance','scientifique','securite','mg','protocole','logistique','sante','communication') ORDER BY role, nom_affiche")->fetchAll();
 
 $titrePage = "Comptes administrateurs";
 require_once __DIR__ . '/../includes/header.php';
@@ -91,6 +91,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                             <option value="scientifique">Commission scientifique (notes, bulletins, quiz)</option>
                             <option value="securite">Commission sécurité (visiteurs, sorties du camp)</option>
                             <option value="protocole">Commission protocole (enregistrement des officiels)</option>
+                            <option value="logistique">Commission logistique (matériel, salles et bancs)</option>
                             <option value="mg">MG / MGA (comité managérial : sorties, rapports journaliers)</option>
                             <option value="sante">Commission santé (allergies, cas médicaux)</option>
                             <option value="communication">Commission MIC (JOSPIA TV)</option>
@@ -110,7 +111,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                         <td><?= e($c['nom_affiche']) ?></td>
                         <td class="mono"><?= e($c['identifiant']) ?></td>
                         <td><?php
-                            $libelles = ['superadmin' => 'Super Administrateur', 'admin' => 'Administrateur', 'finance' => 'Commission finance', 'scientifique' => 'Commission scientifique', 'securite' => 'Commission sécurité', 'protocole' => 'Commission protocole', 'mg' => 'MG / MGA', 'sante' => 'Commission santé', 'communication' => 'Commission MIC (JOSPIA TV)'];
+                            $libelles = ['superadmin' => 'Super Administrateur', 'admin' => 'Administrateur', 'finance' => 'Commission finance', 'scientifique' => 'Commission scientifique', 'securite' => 'Commission sécurité', 'protocole' => 'Commission protocole', 'logistique' => 'Commission logistique', 'mg' => 'MG / MGA', 'sante' => 'Commission santé', 'communication' => 'Commission MIC (JOSPIA TV)'];
                             $lib = $libelles[$c['role']] ?? $c['role'];
                         ?><span class="pill <?= $c['role'] === 'superadmin' ? 'pill-or' : 'pill-vert' ?>" <?= $c['role'] === 'superadmin' ? 'style="background:#C89A3E;color:#fff;font-weight:800;"' : '' ?>><?= e($lib) ?></span></td>
                         <td><?= $c['actif'] ? '<span class="pill pill-vert">Actif</span>' : '<span class="pill pill-rouge">Désactivé</span>' ?></td>

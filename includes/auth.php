@@ -147,6 +147,30 @@ function exigerProtocole() {
     }
 }
 
+/** Commission logistique : matériel, salles et bancs (rôle « logistique », administrateurs, membres de la commission LOGISTIQUE). */
+function estLogistique() {
+    static $cache = null;
+    if ($cache !== null) return $cache;
+    $u = utilisateurCourant();
+    if (!$u) return $cache = false;
+    if (in_array($u['role'], ['superadmin', 'admin', 'logistique'], true)) return $cache = true;
+    if ($u['role'] === 'membre' && !empty($u['membre_id'])) {
+        global $pdo;
+        $st = $pdo->prepare("SELECT commission FROM membres_commission WHERE id = ?");
+        $st->execute([$u['membre_id']]);
+        return $cache = (trim(mb_strtoupper((string)$st->fetchColumn(), 'UTF-8')) === 'LOGISTIQUE');
+    }
+    return $cache = false;
+}
+
+function exigerLogistique() {
+    exigerConnexion();
+    if (!estLogistique()) {
+        http_response_code(403);
+        die('<div style="font-family:sans-serif;padding:40px;text-align:center;color:#8a1f1f;"><h2>Accès refusé</h2><p>Cette page est réservée à la commission Logistique.</p><a href="' . BASE_URL . '/index">Retour à l’accueil</a></div>');
+    }
+}
+
 /** Commission scientifique : notes, bulletins, matières, questions et quiz (rôle « scientifique », super admin). */
 function estScientifique() {
     $u = utilisateurCourant();

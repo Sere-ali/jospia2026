@@ -38,8 +38,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         session_regenerate_id(true);
         $_SESSION['compte_id'] = $compte['id'];
         $_SESSION['compte'] = $compte;
-        if (in_array($compte['role'], ['admin', 'superadmin', 'finance', 'scientifique', 'securite', 'protocole'], true)) { journaliser($pdo, 'Connexion', '', $compte); }
-        redirect(in_array($compte['role'], ['admin','superadmin'], true) ? '/admin/dashboard' : ($compte['role'] === 'finance' ? '/finance/paiements' : ($compte['role'] === 'scientifique' ? '/admin/commission_scientifique' : ($compte['role'] === 'mg' ? '/admin/comite_manageriale' : ($compte['role'] === 'securite' ? '/securite/visiteurs' : ($compte['role'] === 'protocole' ? '/protocole/officiels' : '/espace/fiche'))))));
+        if (in_array($compte['role'], ['admin', 'superadmin', 'finance', 'scientifique', 'securite', 'protocole', 'logistique'], true)) { journaliser($pdo, 'Connexion', '', $compte); }
+        redirect(in_array($compte['role'], ['admin','superadmin'], true) ? '/admin/dashboard' : ($compte['role'] === 'finance' ? '/finance/paiements' : ($compte['role'] === 'scientifique' ? '/admin/commission_scientifique' : ($compte['role'] === 'mg' ? '/admin/comite_manageriale' : ($compte['role'] === 'securite' ? '/securite/visiteurs' : ($compte['role'] === 'protocole' ? '/protocole/officiels' : ($compte['role'] === 'logistique' ? '/logistique/index' : '/espace/fiche')))))));
     } else {
         tentativeEchec($pdo, $cleEssais);
         $erreur = "Identifiant ou mot de passe incorrect.";

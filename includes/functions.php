@@ -713,7 +713,7 @@ function journaliser(PDO $pdo, $action, $cible = '', $compte = null) {
  */
 function journalAutomatique(PDO $pdo) {
     $u = $_SESSION['compte'] ?? null;
-    if (!$u || !in_array($u['role'], ['admin', 'superadmin', 'finance', 'scientifique', 'securite', 'protocole'], true)) return;
+    if (!$u || !in_array($u['role'], ['admin', 'superadmin', 'finance', 'scientifique', 'securite', 'protocole', 'logistique'], true)) return;
     $script = basename($_SERVER['SCRIPT_NAME'] ?? '', '.php');
     if (in_array($script, ['login', 'logout'], true)) return;
     $methode = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -797,8 +797,8 @@ function rolesPreparer(PDO $pdo) {
     try {
         $col = $pdo->query("SHOW COLUMNS FROM comptes LIKE 'role'")->fetch();
         $type = (string)($col['Type'] ?? $col['type'] ?? '');
-        if ($type !== '' && (stripos($type, "'securite'") === false || stripos($type, "'mg'") === false || stripos($type, "'protocole'") === false || stripos($type, "'sante'") === false || stripos($type, "'communication'") === false)) {
-            $pdo->exec("ALTER TABLE comptes MODIFY role ENUM('membre','seminariste','admin','superadmin','finance','scientifique','securite','mg','protocole','sante','communication') NOT NULL DEFAULT 'membre'");
+        if ($type !== '' && (stripos($type, "'securite'") === false || stripos($type, "'mg'") === false || stripos($type, "'protocole'") === false || stripos($type, "'sante'") === false || stripos($type, "'communication'") === false || stripos($type, "'logistique'") === false)) {
+            $pdo->exec("ALTER TABLE comptes MODIFY role ENUM('membre','seminariste','admin','superadmin','finance','scientifique','securite','mg','protocole','sante','communication','logistique') NOT NULL DEFAULT 'membre'");
         }
     } catch (Throwable $e) { error_log('Migration rôle sécurité : ' . $e->getMessage()); }
 }
@@ -833,6 +833,7 @@ function commissionPropre(PDO $pdo) {
     elseif ($u['role'] === 'scientifique') { $cible = 'SCIENTIFIQUE'; }
     elseif ($u['role'] === 'securite') { $cible = 'SÉCURITÉ'; }
     elseif ($u['role'] === 'protocole') { $cible = 'PROTOCOLE'; }
+    elseif ($u['role'] === 'logistique') { $cible = 'LOGISTIQUE'; }
     elseif ($u['role'] === 'admin' || $u['role'] === 'superadmin') { $cible = 'ADMINISTRATION'; }
     if (!$cible) return null;
     $n = normaliserCommission($cible);

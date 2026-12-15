@@ -60,7 +60,7 @@ $page = basename($_SERVER['PHP_SELF']);
             <a href="<?= BASE_URL ?>/inscription_seminariste" class="<?= $page === 'inscription_seminariste.php' ? 'actif' : '' ?>">Séminariste</a>
             <a href="<?= BASE_URL ?>/tv/index" class="<?= strpos($_SERVER['PHP_SELF'], '/tv/') !== false ? 'actif' : '' ?>">JOSPIA TV</a>
             <?php if ($u): ?>
-                <?php $roleStaff = in_array($u['role'] ?? '', ['admin','superadmin','finance','scientifique','securite','mg','protocole','sante','communication'], true); ?>
+                <?php $roleStaff = in_array($u['role'] ?? '', ['admin','superadmin','finance','scientifique','securite','mg','protocole','logistique','sante','communication'], true); ?>
                 <?php if (!$roleStaff || !empty($u['membre_id']) || !empty($u['seminariste_id'])): ?>
                 <a href="<?= BASE_URL ?>/espace/fiche">Mon espace</a>
                 <?php endif; ?>
@@ -78,6 +78,8 @@ $page = basename($_SERVER['PHP_SELF']);
                     <a href="<?= BASE_URL ?>/securite/visiteurs">Commission sécurité</a>
                 <?php elseif (($u['role'] ?? '') === 'protocole'): ?>
                     <a href="<?= BASE_URL ?>/protocole/officiels">Commission protocole</a>
+                <?php elseif (($u['role'] ?? '') === 'logistique'): ?>
+                    <a href="<?= BASE_URL ?>/logistique/index">Commission logistique</a>
                 <?php elseif (estScientifique()): ?>
                     <a href="<?= BASE_URL ?>/admin/commission_scientifique">Commission scientifique</a>
                 <?php endif; ?>
