@@ -106,10 +106,25 @@ try {
         $JOS_PARAMS['duree_test_minutes'] = '15';
     }
 } catch (Throwable $e) { /* table absente au premier démarrage */ }
+// Pépinière : seuil porté à 10 ans inclus (une seule fois ; modifiable ensuite dans « Paramètres du site »).
+// Les séminaristes de 10 ans ou moins déjà placés dans un dortoir passent en Pépinière et libèrent leur place.
+try {
+    if (!isset($JOS_PARAMS['pepiniere_10_v1'])) {
+        $__s = $pdo->query("SELECT id, dortoir, test_complete, niveau_affecte FROM seminaristes WHERE age <= 10 AND (dortoir IS NULL OR dortoir <> 'Pépinière')");
+        foreach ($__s->fetchAll() as $__r) {
+            if ($__r['dortoir']) { $pdo->prepare("UPDATE dortoirs SET occupation = GREATEST(occupation - 1, 0) WHERE nom = ?")->execute([$__r['dortoir']]); }
+            $__niveau = $__r['test_complete'] ? $__r['niveau_affecte'] : 'Pépinière';
+            $pdo->prepare("UPDATE seminaristes SET dortoir = 'Pépinière', niveau_affecte = ? WHERE id = ?")->execute([$__niveau, $__r['id']]);
+        }
+        $__i = $pdo->prepare("INSERT INTO parametres (cle, valeur) VALUES (?, ?) ON DUPLICATE KEY UPDATE valeur = VALUES(valeur)");
+        $__i->execute(['age_pepiniere', '10']); $__i->execute(['pepiniere_10_v1', '1']);
+        $JOS_PARAMS['age_pepiniere'] = '10';
+    }
+} catch (Throwable $e) { /* table absente au premier démarrage */ }
 // Frais de participation au séminaire (FCFA)
 define('FRAIS_PARTICIPATION', max(0, (int)($JOS_PARAMS['frais_participation'] ?? 5000)));
-// Seuil d'âge (inclus) jusqu'auquel le DORTOIR attribué devient automatiquement "Pépinière"
-define('AGE_PEPINIERE_SEUIL', (int)($JOS_PARAMS['age_pepiniere'] ?? 9));
+// Seuil d'âge (inclus) jusqu'auquel le DORTOIR attribué devient automatiquement "Pépinière" : 10 ans inclus
+define('AGE_PEPINIERE_SEUIL', (int)($JOS_PARAMS['age_pepiniere'] ?? 10));
 // Durée du test d'entrée (minutes)
 define('DUREE_TEST_MINUTES', max(1, (int)($JOS_PARAMS['duree_test_minutes'] ?? 15)));
 

@@ -159,7 +159,7 @@ function uploadPhoto($fichier, $sousDossier = 'photos') {
 
 /**
  * Affecte automatiquement le dortoir :
- * - Jusqu'à AGE_PEPINIERE_SEUIL inclus (par défaut 9 ans, donc âge <= 9),
+ * - Jusqu'à AGE_PEPINIERE_SEUIL inclus (par défaut 10 ans, donc âge <= 10),
  *   le séminariste est logé dans "Pépinière" (dortoir dédié, sans limite
  *   de places suivie).
  * - Au-delà de ce seuil, répartition équilibrée entre les 4 dortoirs
