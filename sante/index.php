@@ -16,6 +16,34 @@ $stats = $pdo->query("SELECT
     (SELECT COUNT(*) FROM sante_cas) AS cas,
     (SELECT COUNT(*) FROM sante_cas WHERE DATE(date_cas) = CURDATE()) AS cas_jour")->fetch();
 $allergiques = $pdo->query("SELECT * FROM sante_dossiers WHERE TRIM(COALESCE(allergies,'')) <> '' ORDER BY nom_prenoms")->fetchAll();
+// Malades enregistrés (personnes ayant au moins un cas), par groupe et par sexe, et par jour
+$lignesCas = $pdo->query("SELECT d.id AS did, d.type, c.date_cas,
+        COALESCE(NULLIF(d.sexe,''), NULLIF(s.genre,'')) AS sexe_brut,
+        CASE d.type WHEN 'seminariste' THEN 'Séminaristes' WHEN 'formateur' THEN 'Formateurs'
+             ELSE COALESCE(NULLIF(m.commission,''), 'Membres (sans commission)') END AS groupe
+    FROM sante_cas c
+    JOIN sante_dossiers d ON d.id = c.dossier_id
+    LEFT JOIN seminaristes s ON d.type = 'seminariste' AND s.id = d.personne_id
+    LEFT JOIN membres_commission m ON d.type = 'membre' AND m.id = d.personne_id")->fetchAll();
+$sexeCle = function ($v) { return $v === 'Masculin' ? 'Hommes' : ($v === 'Féminin' ? 'Femmes' : 'Non renseigné'); };
+$statGroupes = []; $statJours = []; $totalGroupes = [];
+foreach ($lignesCas as $l) {
+    $sx = $sexeCle($l['sexe_brut']);
+    $g = $l['groupe'];
+    $statGroupes[$g][$sx][$l['did']] = true;
+    $statGroupes[$g]['cas'] = ($statGroupes[$g]['cas'] ?? 0) + 1;
+    $j = substr((string)$l['date_cas'], 0, 10);
+    $statJours[$j][$sx][$l['did']] = true;
+    $statJours[$j]['cas'] = ($statJours[$j]['cas'] ?? 0) + 1;
+}
+$ordreGroupes = ['Séminaristes' => 0, 'Formateurs' => 1];
+uksort($statGroupes, function ($a, $b) use ($ordreGroupes) {
+    $oa = $ordreGroupes[$a] ?? 2; $ob = $ordreGroupes[$b] ?? 2;
+    return $oa === $ob ? strcmp($a, $b) : $oa <=> $ob;
+});
+krsort($statJours);
+$nb = function ($bloc, $sx) { return isset($bloc[$sx]) ? count($bloc[$sx]) : 0; };
+
 $derniersCas = $pdo->query("SELECT c.*, d.type, d.personne_id, d.matricule, d.nom_prenoms FROM sante_cas c JOIN sante_dossiers d ON d.id = c.dossier_id ORDER BY c.date_cas DESC, c.id DESC LIMIT 10")->fetchAll();
 
 require_once __DIR__ . '/../includes/header.php';
@@ -47,6 +75,49 @@ require_once __DIR__ . '/../includes/header.php';
         <div class="fin-kpi gris"><span class="fin-kpi-label">Dossiers ouverts</span><span class="fin-kpi-valeur"><?= (int)$stats['dossiers'] ?></span><span class="fin-kpi-sous">séminaristes et membres</span></div>
     </div>
 
+    <div class="carte" style="margin-bottom:22px;">
+        <h3 class="fin-titre-carte">Malades enregistrés par sexe et par groupe</h3>
+        <p class="fin-note">Une personne est comptée une fois par groupe (les cas sont comptés à part).</p>
+        <div class="fin-table-wrap">
+        <table data-no-export>
+            <thead><tr><th>Groupe</th><th>Hommes</th><th>Femmes</th><th>Non renseigné</th><th>Total malades</th><th>Cas enregistrés</th></tr></thead>
+            <tbody>
+            <?php foreach ($statGroupes as $g => $bloc):
+                $h = $nb($bloc, 'Hommes'); $f = $nb($bloc, 'Femmes'); $n = $nb($bloc, 'Non renseigné'); ?>
+                <tr>
+                    <td><strong><?= e($g) ?></strong></td>
+                    <td><?= $h ?></td><td><?= $f ?></td><td><?= $n ?></td>
+                    <td><strong><?= $h + $f + $n ?></strong></td>
+                    <td><?= (int)$bloc['cas'] ?></td>
+                </tr>
+            <?php endforeach; ?>
+            <?php if (!$statGroupes): ?><tr><td colspan="6" class="text-center">Aucun malade enregistré pour le moment.</td></tr><?php endif; ?>
+            </tbody>
+        </table>
+        </div>
+    </div>
+
+    <div class="carte" style="margin-bottom:22px;">
+        <h3 class="fin-titre-carte">Malades enregistrés par jour et par sexe</h3>
+        <div class="fin-table-wrap">
+        <table data-no-export>
+            <thead><tr><th>Jour</th><th>Hommes</th><th>Femmes</th><th>Non renseigné</th><th>Total malades</th><th>Cas enregistrés</th></tr></thead>
+            <tbody>
+            <?php foreach ($statJours as $j => $bloc):
+                $h = $nb($bloc, 'Hommes'); $f = $nb($bloc, 'Femmes'); $n = $nb($bloc, 'Non renseigné'); ?>
+                <tr>
+                    <td><strong><?= e(date('d/m/Y', strtotime($j))) ?></strong></td>
+                    <td><?= $h ?></td><td><?= $f ?></td><td><?= $n ?></td>
+                    <td><strong><?= $h + $f + $n ?></strong></td>
+                    <td><?= (int)$bloc['cas'] ?></td>
+                </tr>
+            <?php endforeach; ?>
+            <?php if (!$statJours): ?><tr><td colspan="6" class="text-center">Aucun jour à afficher.</td></tr><?php endif; ?>
+            </tbody>
+        </table>
+        </div>
+    </div>
+
     <div class="carte">
         <h3 class="fin-titre-carte">Rechercher une personne</h3>
         <form method="get" class="fin-recherche" role="search">
@@ -65,7 +136,7 @@ require_once __DIR__ . '/../includes/header.php';
                     <tr>
                         <td class="mono"><?= e($r['matricule']) ?></td>
                         <td><strong><?= e($r['nom_prenoms']) ?></strong></td>
-                        <td><?= $r['type'] === 'membre' ? 'Membre de commission' : 'Séminariste' ?></td>
+                        <td><?= e(santeTypeLibelle($r['type'])) ?></td>
                         <td><?= e($r['info']) ?></td>
                         <td><a class="btn btn-primaire btn-sm" href="<?= BASE_URL ?>/sante/dossier?type=<?= e($r['type']) ?>&id=<?= (int)$r['id'] ?>">Ouvrir le dossier</a></td>
                     </tr>
@@ -93,7 +164,7 @@ require_once __DIR__ . '/../includes/header.php';
                 <tr data-recherche="<?= e(mb_strtolower($d['matricule'] . ' ' . $d['nom_prenoms'] . ' ' . $d['allergies'], 'UTF-8')) ?>">
                     <td class="mono"><?= e($d['matricule']) ?></td>
                     <td><strong><?= e($d['nom_prenoms']) ?></strong></td>
-                    <td><?= $d['type'] === 'membre' ? 'Membre' : 'Séminariste' ?></td>
+                    <td><?= e(santeTypeLibelle($d['type'])) ?></td>
                     <td><span class="fin-pastille rouge"><?= e($d['allergies']) ?></span></td>
                     <td><small class="fin-note"><?= $d['allergies_maj_at'] ? date('d/m/Y H:i', strtotime($d['allergies_maj_at'])) . '<br>par ' . e($d['allergies_maj_nom']) : '—' ?></small></td>
                     <td><a class="btn btn-outline btn-sm" href="<?= BASE_URL ?>/sante/dossier?type=<?= e($d['type']) ?>&id=<?= (int)$d['personne_id'] ?>">Ouvrir</a></td>

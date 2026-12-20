@@ -36,7 +36,29 @@ function santePreparer(PDO $pdo) {
         saisi_nom VARCHAR(150) NOT NULL DEFAULT '',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         INDEX idx_sante_cas_dossier (dossier_id)) ENGINE=InnoDB");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS sante_constantes (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        dossier_id INT NOT NULL,
+        date_mesure DATETIME NOT NULL,
+        pouls INT NULL,
+        tension_sys INT NULL,
+        tension_dia INT NULL,
+        temperature DECIMAL(4,1) NULL,
+        poids DECIMAL(5,1) NULL,
+        saisi_par INT NULL,
+        saisi_nom VARCHAR(150) NOT NULL DEFAULT '',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_sante_const_dossier (dossier_id)) ENGINE=InnoDB");
+    // Sexe saisi dans le dossier (les membres et formateurs n'ont pas de sexe dans leur fiche)
+    try { $pdo->exec("ALTER TABLE sante_dossiers ADD COLUMN IF NOT EXISTS sexe VARCHAR(12) NULL"); } catch (Throwable $e) {}
+    require_once __DIR__ . '/formateurs.php';
+    formateursPreparer($pdo);
 }
+
+/** Types de personnes suivies par la commission santé. */
+const SANTE_TYPES = ['seminariste', 'membre', 'formateur'];
+function santeTypeNormaliser($t) { return in_array($t, SANTE_TYPES, true) ? $t : 'seminariste'; }
+function santeTypeLibelle($t) { return ['seminariste' => 'Séminariste', 'membre' => 'Membre de commission', 'formateur' => 'Formateur'][$t] ?? 'Séminariste'; }
 
 function santeCompteNom() {
     $u = function_exists('utilisateurCourant') ? utilisateurCourant() : null;
@@ -59,16 +81,24 @@ function santeRechercher(PDO $pdo, $q) {
                          UNION ALL
                          SELECT 'membre' AS type, id, matricule, nom_prenoms, commission AS info
                          FROM membres_commission WHERE matricule LIKE ? OR nom_prenoms LIKE ?
+                         UNION ALL
+                         SELECT 'formateur' AS type, id, '' AS matricule, CONCAT(nom, ' ', prenoms) COLLATE utf8mb4_general_ci AS nom_prenoms, fonction COLLATE utf8mb4_general_ci AS info
+                         FROM formateurs WHERE nom LIKE ? OR prenoms LIKE ? OR CONCAT(nom, ' ', prenoms) LIKE ?
                          ORDER BY nom_prenoms LIMIT 40");
-    $st->execute([$like, $like, $like, $like]);
+    $st->execute([$like, $like, $like, $like, $like, $like, $like]);
     return $st->fetchAll();
 }
 
 /** Ouvre (ou crée) le dossier santé d'une personne. Renvoie son id. */
 function santeDossierPour(PDO $pdo, $type, $personneId) {
-    $type = $type === 'membre' ? 'membre' : 'seminariste';
-    $table = $type === 'membre' ? 'membres_commission' : 'seminaristes';
-    $st = $pdo->prepare("SELECT matricule, nom_prenoms FROM $table WHERE id = ?");
+    $type = santeTypeNormaliser($type);
+    if ($type === 'formateur') {
+        $st = $pdo->prepare("SELECT '' AS matricule, CONCAT(nom, ' ', prenoms) AS nom_prenoms FROM formateurs WHERE id = ?");
+    } elseif ($type === 'membre') {
+        $st = $pdo->prepare("SELECT matricule, nom_prenoms FROM membres_commission WHERE id = ?");
+    } else {
+        $st = $pdo->prepare("SELECT matricule, nom_prenoms FROM seminaristes WHERE id = ?");
+    }
     $st->execute([(int)$personneId]);
     $p = $st->fetch();
     if (!$p) return null;

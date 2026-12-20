@@ -5,7 +5,7 @@ require_once __DIR__ . '/../includes/sante.php';
 date_default_timezone_set('Africa/Abidjan');
 santePreparer($pdo);
 
-$type = ($_GET['type'] ?? $_POST['type'] ?? '') === 'membre' ? 'membre' : 'seminariste';
+$type = santeTypeNormaliser($_GET['type'] ?? $_POST['type'] ?? '');
 $personneId = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
 $dossierId = $personneId ? santeDossierPour($pdo, $type, $personneId) : null;
 if (!$dossierId) {
@@ -28,12 +28,52 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['flash_succes'] = $texte === '' ? "Allergies retirées du dossier." : "Allergies enregistrées.";
         redirect('/sante/dossier?type=' . $type . '&id=' . $personneId);
     }
+    if ($action === 'sexe') {
+        $sexe = trim((string)($_POST['sexe'] ?? ''));
+        if (!in_array($sexe, ['Masculin', 'Féminin', ''], true)) { $sexe = ''; }
+        $pdo->prepare("UPDATE sante_dossiers SET sexe = ? WHERE id = ?")->execute([$sexe !== '' ? $sexe : null, $dossierId]);
+        $_SESSION['flash_succes'] = "Sexe enregistré.";
+        redirect('/sante/dossier?type=' . $type . '&id=' . $personneId);
+    }
+    if ($action === 'constantes') {
+        $erreurs = [];
+        $quand = trim((string)($_POST['date_mesure'] ?? ''));
+        $date = DateTime::createFromFormat('Y-m-d\TH:i', $quand) ?: DateTime::createFromFormat('Y-m-d H:i', $quand);
+        if (!$date) $erreurs[] = "Date et heure de la prise invalides.";
+        $entier = function ($cle, $min, $max, $libelle) use (&$erreurs) {
+            $v = trim((string)($_POST[$cle] ?? ''));
+            if ($v === '') return null;
+            if (!ctype_digit($v) || (int)$v < $min || (int)$v > $max) { $erreurs[] = "$libelle : valeur hors limites ($min à $max)."; return null; }
+            return (int)$v;
+        };
+        $pouls = $entier('pouls', 20, 250, 'Pouls (battements par minute)');
+        $sys = $entier('tension_sys', 40, 260, 'Tension systolique');
+        $dia = $entier('tension_dia', 20, 200, 'Tension diastolique');
+        $temp = trim((string)($_POST['temperature'] ?? '')); $temp = str_replace(',', '.', $temp);
+        if ($temp !== '' && (!is_numeric($temp) || (float)$temp < 30 || (float)$temp > 45)) { $erreurs[] = "Température : valeur hors limites (30 à 45 °C)."; $temp = null; }
+        $poids = trim((string)($_POST['poids'] ?? '')); $poids = str_replace(',', '.', $poids);
+        if ($poids !== '' && (!is_numeric($poids) || (float)$poids < 1 || (float)$poids > 300)) { $erreurs[] = "Poids : valeur hors limites (1 à 300 kg)."; $poids = null; }
+        if ($sys !== null && $dia !== null && $dia >= $sys) { $erreurs[] = "La tension diastolique doit être inférieure à la systolique."; }
+        if (($sys === null) !== ($dia === null)) { $erreurs[] = "Renseignez les deux valeurs de la tension (systolique et diastolique)."; }
+        if (($pouls ?? null) === null && $sys === null && $temp === '' && $poids === '') { $erreurs[] = "Renseignez au moins une constante."; }
+        if ($erreurs) {
+            $_SESSION['flash_erreur'] = implode(' ', array_unique($erreurs));
+            redirect('/sante/dossier?type=' . $type . '&id=' . $personneId . '#constantes');
+        }
+        $pdo->prepare("INSERT INTO sante_constantes (dossier_id, date_mesure, pouls, tension_sys, tension_dia, temperature, poids, saisi_par, saisi_nom)
+                       VALUES (?,?,?,?,?,?,?,?,?)")
+            ->execute([$dossierId, $date ? $date->format('Y-m-d H:i:s') : date('Y-m-d H:i:s'), $pouls, $sys, $dia,
+                       $temp !== '' ? (float)$temp : null, $poids !== '' ? (float)$poids : null, santeCompteId(), santeCompteNom()]);
+        $_SESSION['flash_succes'] = "Constantes enregistrées.";
+        redirect('/sante/dossier?type=' . $type . '&id=' . $personneId . '#constantes');
+    }
     if ($action === 'supprimer') {
         if (!estSuperAdmin()) {
             $_SESSION['flash_erreur'] = "Seul le super administrateur peut supprimer un dossier.";
             redirect('/sante/dossier?type=' . $type . '&id=' . $personneId);
         }
         $pdo->prepare("DELETE FROM sante_cas WHERE dossier_id = ?")->execute([$dossierId]);
+        $pdo->prepare("DELETE FROM sante_constantes WHERE dossier_id = ?")->execute([$dossierId]);
         $pdo->prepare("DELETE FROM sante_dossiers WHERE id = ?")->execute([$dossierId]);
         $_SESSION['flash_succes'] = "Dossier supprimé.";
         redirect('/sante/index');
@@ -72,7 +112,9 @@ $dossier->execute([$dossierId]);
 $dossier = $dossier->fetch();
 
 // Infos complémentaires de la personne (commission, sous-comité, contact)
-if ($type === 'membre') {
+if ($type === 'formateur') {
+    $fiche = $pdo->prepare("SELECT fonction AS groupe, contact FROM formateurs WHERE id = ?");
+} elseif ($type === 'membre') {
     $fiche = $pdo->prepare("SELECT commission AS groupe, contact FROM membres_commission WHERE id = ?");
 } else {
     $fiche = $pdo->prepare("SELECT CONCAT(anyama, ' · ', section) AS groupe, contact FROM seminaristes WHERE id = ?");
@@ -83,6 +125,10 @@ $fiche = $fiche->fetch() ?: ['groupe' => '', 'contact' => ''];
 $cas = $pdo->prepare("SELECT * FROM sante_cas WHERE dossier_id = ? ORDER BY date_cas DESC, id DESC");
 $cas->execute([$dossierId]);
 $cas = $cas->fetchAll();
+
+$constantes = $pdo->prepare("SELECT * FROM sante_constantes WHERE dossier_id = ? ORDER BY date_mesure DESC, id DESC");
+$constantes->execute([$dossierId]);
+$constantes = $constantes->fetchAll();
 
 $titrePage = "Dossier santé — " . $dossier['nom_prenoms'];
 require_once __DIR__ . '/../includes/header.php';
@@ -96,7 +142,7 @@ require_once __DIR__ . '/../includes/header.php';
             <a class="fin-retour" href="<?= BASE_URL ?>/sante/index">← Retour à la commission santé</a>
             <span class="eyebrow">Dossier santé</span>
             <h2><?= e($dossier['nom_prenoms']) ?></h2>
-            <p class="fin-sous"><span class="mono"><?= e($dossier['matricule']) ?></span> · <?= $type === 'membre' ? 'Membre de commission' : 'Séminariste' ?> · <?= e($fiche['groupe']) ?><?= $fiche['contact'] ? ' · ' . e($fiche['contact']) : '' ?></p>
+            <p class="fin-sous"><?php if ($dossier['matricule'] !== ''): ?><span class="mono"><?= e($dossier['matricule']) ?></span> · <?php endif; ?><?= e(santeTypeLibelle($type)) ?> · <?= e($fiche['groupe']) ?><?= $fiche['contact'] ? ' · ' . e($fiche['contact']) : '' ?><?= $dossier['sexe'] ? ' · ' . e($dossier['sexe']) : '' ?></p>
         </div>
         <div class="fin-actions">
             <button type="button" class="btn btn-outline" onclick="window.print()">Imprimer le dossier</button>
@@ -123,6 +169,21 @@ require_once __DIR__ . '/../includes/header.php';
 
     <div class="fin-deux">
         <div class="carte">
+            <h3 class="fin-titre-carte">Informations</h3>
+            <form method="post" class="non-imprimable" style="margin-bottom:18px;">
+                <input type="hidden" name="action" value="sexe">
+                <input type="hidden" name="type" value="<?= $type ?>">
+                <input type="hidden" name="id" value="<?= $personneId ?>">
+                <div class="form-group">
+                    <label for="sexe">Sexe</label>
+                    <select id="sexe" name="sexe">
+                        <option value="">— non renseigné —</option>
+                        <option value="Masculin" <?= $dossier['sexe'] === 'Masculin' ? 'selected' : '' ?>>Masculin</option>
+                        <option value="Féminin" <?= $dossier['sexe'] === 'Féminin' ? 'selected' : '' ?>>Féminin</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-outline btn-sm">Enregistrer le sexe</button>
+            </form>
             <h3 class="fin-titre-carte">Allergies</h3>
             <?php if (trim((string)$dossier['allergies']) !== ''): ?>
                 <p><span class="fin-pastille rouge" style="font-size:.9rem;"><?= nl2br(e($dossier['allergies'])) ?></span></p>
@@ -141,6 +202,68 @@ require_once __DIR__ . '/../includes/header.php';
                 <button type="submit" class="btn btn-primaire btn-sm">Enregistrer les allergies</button>
                 <small class="fin-note">Laissez vide pour retirer la personne de la base des allergies.</small>
             </form>
+        </div>
+
+        <div class="carte" id="constantes">
+            <h3 class="fin-titre-carte">Constantes</h3>
+            <form method="post" class="non-imprimable">
+                <input type="hidden" name="action" value="constantes">
+                <input type="hidden" name="type" value="<?= $type ?>">
+                <input type="hidden" name="id" value="<?= $personneId ?>">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="date_mesure">Date et heure <span class="req">*</span></label>
+                        <input type="datetime-local" id="date_mesure" name="date_mesure" value="<?= date('Y-m-d\TH:i') ?>" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="pouls">Pouls (bpm)</label>
+                        <input type="number" id="pouls" name="pouls" min="20" max="250" inputmode="numeric" placeholder="ex. 78">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="tension_sys">Tension systolique (mmHg)</label>
+                        <input type="number" id="tension_sys" name="tension_sys" min="40" max="260" inputmode="numeric" placeholder="ex. 120">
+                    </div>
+                    <div class="form-group">
+                        <label for="tension_dia">Tension diastolique (mmHg)</label>
+                        <input type="number" id="tension_dia" name="tension_dia" min="20" max="200" inputmode="numeric" placeholder="ex. 80">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="temperature">Température (°C)</label>
+                        <input type="text" id="temperature" name="temperature" inputmode="decimal" placeholder="ex. 37,2">
+                    </div>
+                    <div class="form-group">
+                        <label for="poids">Poids (kg)</label>
+                        <input type="text" id="poids" name="poids" inputmode="decimal" placeholder="ex. 62,5">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primaire">Enregistrer les constantes</button>
+            </form>
+            <h4 style="margin:22px 0 8px;">Historique des constantes (<?= count($constantes) ?>)</h4>
+            <?php if (!$constantes): ?>
+                <p class="fin-note">Aucune constante enregistrée.</p>
+            <?php else: ?>
+            <div class="fin-table-wrap">
+            <table data-no-export>
+                <thead><tr><th>Date</th><th>Pouls</th><th>Tension</th><th>Température</th><th>Poids</th><th>Saisi par</th></tr></thead>
+                <tbody>
+                <?php foreach ($constantes as $k): ?>
+                    <tr>
+                        <td><?= date('d/m/Y H:i', strtotime($k['date_mesure'])) ?></td>
+                        <td><?= $k['pouls'] !== null ? (int)$k['pouls'] . ' bpm' : '—' ?></td>
+                        <td><?= $k['tension_sys'] !== null ? (int)$k['tension_sys'] . '/' . (int)$k['tension_dia'] . ' mmHg' : '—' ?></td>
+                        <td><?= $k['temperature'] !== null ? number_format((float)$k['temperature'], 1, ',', '') . ' °C' : '—' ?></td>
+                        <td><?= $k['poids'] !== null ? number_format((float)$k['poids'], 1, ',', '') . ' kg' : '—' ?></td>
+                        <td><?= e($k['saisi_nom']) ?><br><small class="fin-note"><?= date('d/m/Y H:i', strtotime($k['created_at'])) ?></small></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+            </div>
+            <?php endif; ?>
         </div>
 
         <div class="carte" id="nouveau-cas">
