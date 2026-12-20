@@ -121,6 +121,20 @@ try {
         $JOS_PARAMS['age_pepiniere'] = '10';
     }
 } catch (Throwable $e) { /* table absente au premier démarrage */ }
+// Nom complet de la commission Logistique : « Logistique, Transport et Hébergement » (une seule fois).
+// Met à jour la ligne LOGISTIQUE enregistrée dans « Paramètres du site », si elle existe.
+try {
+    if (!isset($JOS_PARAMS['logistique_hebergement_v1'])) {
+        $__n = $pdo->query("SELECT valeur FROM parametres WHERE cle = 'noms_commissions'")->fetchColumn();
+        if ($__n !== false && $__n !== null) {
+            $__maj = preg_replace('/^(\s*LOGISTIQUE\s*=).*$/mu', '$1 Logistique, Transport et Hébergement', (string)$__n);
+            if ($__maj !== $__n) {
+                $pdo->prepare("UPDATE parametres SET valeur = ? WHERE cle = 'noms_commissions'")->execute([$__maj]);
+            }
+        }
+        $pdo->prepare("INSERT INTO parametres (cle, valeur) VALUES ('logistique_hebergement_v1', '1') ON DUPLICATE KEY UPDATE valeur = VALUES(valeur)")->execute();
+    }
+} catch (Throwable $e) { /* table absente au premier démarrage */ }
 // Frais de participation au séminaire (FCFA)
 define('FRAIS_PARTICIPATION', max(0, (int)($JOS_PARAMS['frais_participation'] ?? 5000)));
 // Seuil d'âge (inclus) jusqu'auquel le DORTOIR attribué devient automatiquement "Pépinière" : 10 ans inclus
