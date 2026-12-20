@@ -45,7 +45,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
             <div class="carte" style="border-left:4px solid var(--orange);">
                 <h3>Tous les niveaux</h3>
                 <p><strong><?= $totalSem ?></strong> <?= $mot ?><?= $totalSem > 1 ? 's' : '' ?></p>
-                <?php if ($totalSem): ?><a href="<?= BASE_URL ?>/admin/apercu_documents?doc=<?= $MODE ?>&groupe=sem" class="btn btn-or btn-sm">Voir</a> <a href="<?= BASE_URL ?>/admin/pdf?type=<?= $typeSem ?>&tous=1" class="btn btn-outline btn-sm">Tout en PDF</a><?php endif; ?>
+                <?php if ($totalSem): ?><a href="<?= BASE_URL ?>/admin/apercu_documents?doc=<?= $MODE ?>&groupe=sem" class="btn btn-or btn-sm">Voir</a> <a href="<?= BASE_URL ?>/admin/diplomes_images?groupe=sem" class="btn btn-outline btn-sm">Images (ZIP)</a> <a href="<?= BASE_URL ?>/admin/pdf?type=<?= $typeSem ?>&tous=1" class="btn btn-outline btn-sm">Tout en PDF</a><?php endif; ?>
             </div>
         </div>
 
@@ -62,7 +62,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
             <div class="carte" style="border-left:4px solid var(--orange);">
                 <h3>Toutes les commissions</h3>
                 <p><strong><?= $totalCom ?></strong> <?= $mot ?><?= $totalCom > 1 ? 's' : '' ?></p>
-                <?php if ($totalCom): ?><a href="<?= BASE_URL ?>/admin/apercu_documents?doc=<?= $MODE ?>&groupe=com" class="btn btn-or btn-sm">Voir</a> <a href="<?= BASE_URL ?>/admin/pdf?type=<?= $typeCom ?>&tous=1" class="btn btn-outline btn-sm">Tout en PDF</a><?php endif; ?>
+                <?php if ($totalCom): ?><a href="<?= BASE_URL ?>/admin/apercu_documents?doc=<?= $MODE ?>&groupe=com" class="btn btn-or btn-sm">Voir</a> <a href="<?= BASE_URL ?>/admin/diplomes_images?groupe=com" class="btn btn-outline btn-sm">Images (ZIP)</a> <a href="<?= BASE_URL ?>/admin/pdf?type=<?= $typeCom ?>&tous=1" class="btn btn-outline btn-sm">Tout en PDF</a><?php endif; ?>
             </div>
         </div>
         <p style="color:var(--texte-doux);margin-top:18px;">Avec beaucoup de documents, la génération du PDF peut prendre un peu de temps : patientez après avoir cliqué.</p>
