@@ -222,7 +222,7 @@ function nomsCommissionsComplets() {
     static $map = null;
     if ($map !== null) return $map;
     $map = [
-        'LOGISTIQUE' => 'Logistique et Transport',
+        'LOGISTIQUE' => 'Logistique, Transport et Hébergement',
         'HYGIÈNE' => 'Hygiène et Cadre de vie',
     ];
     foreach (preg_split('/\R/u', (string)parametre('noms_commissions', '')) as $ligne) {
