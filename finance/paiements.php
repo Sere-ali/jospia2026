@@ -59,6 +59,51 @@ require_once __DIR__ . '/../includes/finance_nav.php';
         </div>
 
         <?php
+        // Recherche d'un ticket : qui l'a utilisé pour s'inscrire ?
+        $ticketSaisi = trim($_GET['ticket'] ?? '');
+        if ($ticketSaisi !== '') {
+            ticketsInscriptionPreparer($pdo);
+            $ticketCode = ticketNormaliser($ticketSaisi);
+            $stT = $pdo->prepare("SELECT COUNT(*) FROM tickets WHERE code = ?");
+            $stT->execute([$ticketCode]);
+            $ticketExiste = (int)$stT->fetchColumn() > 0;
+            $ticketSem = null;
+            if ($ticketExiste) {
+                $stS = $pdo->prepare("SELECT id, matricule, nom_prenoms, genre, age, dortoir, created_at FROM seminaristes WHERE ticket_code = ? LIMIT 1");
+                $stS->execute([$ticketCode]);
+                $ticketSem = $stS->fetch() ?: null;
+            }
+        }
+        ?>
+        <div class="carte" style="margin-bottom:24px;">
+            <h3 style="margin-top:0;">Rechercher un ticket</h3>
+            <form method="get" action="<?= BASE_URL ?>/finance/paiements" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <input type="text" name="ticket" maxlength="20" value="<?= e($ticketSaisi) ?>" placeholder="ex. NS071" aria-label="Numéro de ticket" style="max-width:220px;">
+                <button type="submit" class="btn btn-primaire">Vérifier le ticket</button>
+            </form>
+            <?php if ($ticketSaisi !== ''): ?>
+                <?php if (!$ticketExiste): ?>
+                    <p style="margin-top:12px;">Le ticket <strong><?= e($ticketCode) ?></strong> n'existe pas dans la série générée.</p>
+                <?php elseif (!$ticketSem): ?>
+                    <p style="margin-top:12px;">Le ticket <strong><?= e($ticketCode) ?></strong> est valide mais n'a pas encore été utilisé pour une inscription.</p>
+                <?php else: ?>
+                    <p style="margin-top:12px;">Le ticket <strong><?= e($ticketCode) ?></strong> a été utilisé par :</p>
+                    <table>
+                        <thead><tr><th>Séminariste</th><th>Matricule</th><th>Genre</th><th>Âge</th><th>Dortoir</th><th>Inscription</th></tr></thead>
+                        <tbody><tr>
+                            <td><strong><?= e($ticketSem['nom_prenoms']) ?></strong></td>
+                            <td><?= e($ticketSem['matricule'] ?? '') ?></td>
+                            <td><?= e($ticketSem['genre']) ?></td>
+                            <td><?= (int)$ticketSem['age'] ?></td>
+                            <td><?= e($ticketSem['dortoir'] ?? '') ?></td>
+                            <td><?= e(date('d/m/Y H:i', strtotime($ticketSem['created_at']))) ?></td>
+                        </tr></tbody>
+                    </table>
+                <?php endif; ?>
+            <?php endif; ?>
+        </div>
+
+        <?php
         $stats = ['total' => count($paiements), 'valides' => 0, 'payes' => 0, 'en_attente' => 0, 'rejetes' => 0];
         foreach ($paiements as $p) {
             if ($p['statut'] === 'validé') $stats['valides']++;
