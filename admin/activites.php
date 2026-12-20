@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../includes/init.php';
 require_once __DIR__ . '/../includes/activites.php';
-exigerRole(['scientifique', 'admin', 'superadmin']);
+exigerRole(['communication', 'admin', 'superadmin']);
 activitesPreparer($pdo);
 
 $erreurs = []; $succes = null;
@@ -40,7 +40,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
 <section class="section">
     <div class="container">
         <div class="section-titre">
-            <span class="eyebrow">Commission scientifique</span>
+            <span class="eyebrow">Commission MIC</span>
             <h2>Activités du camp</h2>
             <p>Chaque activité ajoutée ici apparaît sur le <a href="<?= BASE_URL ?>/compte_a_rebours" target="_blank" rel="noopener">compte à rebours en direct</a>, avec le temps restant avant son début.</p>
         </div>

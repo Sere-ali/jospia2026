@@ -74,6 +74,7 @@ $page = basename($_SERVER['PHP_SELF']);
                     <a href="<?= BASE_URL ?>/sante/index">Commission santé</a>
                 <?php elseif (($u['role'] ?? '') === 'communication'): ?>
                     <a href="<?= BASE_URL ?>/tv/pilotage">Pilotage JOSPIA TV</a>
+                    <a href="<?= BASE_URL ?>/admin/activites">Activités et compte à rebours</a>
                 <?php elseif (($u['role'] ?? '') === 'securite'): ?>
                     <a href="<?= BASE_URL ?>/securite/visiteurs">Commission sécurité</a>
                 <?php elseif (($u['role'] ?? '') === 'protocole'): ?>
