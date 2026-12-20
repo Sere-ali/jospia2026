@@ -29,6 +29,9 @@ else { $urlRetour = BASE_URL . (estAdmin() ? '/admin/dashboard' : '/admin/commis
     <?php elseif (!estAdmin()): ?>
     <div class="carte" style="padding:12px 18px;display:flex;gap:8px;flex-wrap:wrap;">
         <a href="<?= BASE_URL ?>/admin/commission_scientifique" class="btn btn-sm btn-primaire">Commission scientifique</a>
+        <?php if ((utilisateurCourant()['role'] ?? '') === 'communication'): ?>
+        <a href="<?= BASE_URL ?>/admin/activites" class="btn btn-sm <?= strpos($_SERVER['PHP_SELF'], '/admin/activites') !== false ? 'btn-primaire' : 'btn-outline' ?>">Activités et compte à rebours</a>
+        <?php endif; ?>
     </div>
     <?php elseif (!estSuperAdmin()): ?>
     <div class="carte" style="padding:12px 18px;display:flex;gap:8px;flex-wrap:wrap;">
@@ -44,6 +47,7 @@ else { $urlRetour = BASE_URL . (estAdmin() ? '/admin/dashboard' : '/admin/commis
         <a href="<?= BASE_URL ?>/admin/commission_scientifique" class="btn btn-sm <?= $dansScientifique ? 'btn-primaire' : 'btn-outline' ?>">Commission scientifique</a>
         <a href="<?= BASE_URL ?>/protocole/officiels" class="btn btn-sm <?= strpos($_SERVER['PHP_SELF'], '/protocole/') !== false ? 'btn-primaire' : 'btn-outline' ?>">Commission protocole</a>
         <a href="<?= BASE_URL ?>/logistique/index" class="btn btn-sm <?= strpos($_SERVER['PHP_SELF'], '/logistique/') !== false ? 'btn-primaire' : 'btn-outline' ?>">Commission logistique</a>
+        <a href="<?= BASE_URL ?>/admin/activites" class="btn btn-sm <?= strpos($_SERVER['PHP_SELF'], '/admin/activites') !== false ? 'btn-primaire' : 'btn-outline' ?>">Activités et compte à rebours</a>
         <?php if (estSecurite()): ?>
         <a href="<?= BASE_URL ?>/securite/visiteurs" class="btn btn-sm <?= strpos($_SERVER['PHP_SELF'], '/securite/') !== false ? 'btn-primaire' : 'btn-outline' ?>">Commission sécurité</a>
         <?php endif; ?>
