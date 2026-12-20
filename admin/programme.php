@@ -50,6 +50,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
         <div class="section-titre">
             <span class="eyebrow">Commission scientifique</span>
             <h2>Programme journalier</h2>
+            <p><a href="<?= BASE_URL ?>/admin/activites" class="btn btn-outline btn-sm">Activités du camp et compte à rebours</a></p>
         </div>
         <?php foreach ($erreurs as $er): ?><div class="alert alert-erreur"><?= e($er) ?></div><?php endforeach; ?>
         <?php if ($succes): ?><div class="alert alert-succes"><?= e($succes) ?></div><?php endif; ?>
