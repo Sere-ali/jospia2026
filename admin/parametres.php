@@ -13,15 +13,23 @@ $bascules = [
     'inscriptions_commission'   => ['Inscriptions des membres de commission ouvertes', '1'],
     'publier_badge_diplome_seminaristes' => ['Badge et diplôme visibles dans l\'espace des séminaristes', '0'],
 ];
+// Arrivée sur le camp (page « Vérifier un séminariste ») : message au parent / tuteur.
+require_once __DIR__ . '/../includes/arrivee.php';
+$basculesArrivee = [
+    'sms_arrivee_auto' => ['Envoyer automatiquement un SMS au parent quand le séminariste est marqué présent', '1'],
+];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $v = [];
     foreach ($defs as $cle => [$lib, $type, $def]) { $v[$cle] = trim($_POST[$cle] ?? ''); }
     if (!ctype_digit($v['frais_participation']) || (int)$v['frais_participation'] < 100) $erreurs[] = "Frais de participation invalides.";
     if (!ctype_digit($v['age_pepiniere']) || (int)$v['age_pepiniere'] > 18) $erreurs[] = "Âge Pépinière invalide (0 à 18).";
+    if (mb_strlen(trim((string)($_POST['message_arrivee'] ?? ''))) > 459) $erreurs[] = "Message d'arrivée trop long (459 caractères au maximum, soit 3 SMS).";
     if (!ctype_digit($v['duree_test_minutes']) || (int)$v['duree_test_minutes'] < 1 || (int)$v['duree_test_minutes'] > 240) $erreurs[] = "Durée du test invalide (1 à 240 minutes).";
     if (!$erreurs) {
-        foreach ($bascules as $cle => $b) { $v[$cle] = isset($_POST[$cle]) ? '1' : '0'; }
+        foreach ($bascules + $basculesArrivee as $cle => $b) { $v[$cle] = isset($_POST[$cle]) ? '1' : '0'; }
+        $msg = trim((string)($_POST['message_arrivee'] ?? ''));
+        $v['message_arrivee'] = $msg === MESSAGE_ARRIVEE_DEFAUT ? '' : $msg;
         $pdo->exec("CREATE TABLE IF NOT EXISTS parametres (cle VARCHAR(50) PRIMARY KEY, valeur TEXT NOT NULL) ENGINE=InnoDB");
         try { $pdo->exec("ALTER TABLE parametres MODIFY valeur TEXT NOT NULL"); } catch (Throwable $e) { /* déjà TEXT */ }
         $st = $pdo->prepare("INSERT INTO parametres (cle, valeur) VALUES (?, ?) ON DUPLICATE KEY UPDATE valeur = VALUES(valeur)");
@@ -51,6 +59,16 @@ require_once __DIR__ . '/../includes/admin_nav.php';
             <?php foreach ($bascules as $cle => [$lib, $def]): ?>
                 <label class="option-item" style="display:block;margin-bottom:8px;"><input type="checkbox" name="<?= $cle ?>" value="1" <?= ($_SERVER['REQUEST_METHOD'] === 'POST' ? isset($_POST[$cle]) : parametre($cle, $def) === '1') ? 'checked' : '' ?>> <?= e($lib) ?></label>
             <?php endforeach; ?>
+            <h3 style="margin-top:20px;">Arrivée sur le camp</h3>
+            <?php foreach ($basculesArrivee as $cle => [$lib, $def]): ?>
+                <label class="option-item" style="display:block;margin-bottom:8px;"><input type="checkbox" name="<?= $cle ?>" value="1" <?= ($_SERVER['REQUEST_METHOD'] === 'POST' ? isset($_POST[$cle]) : parametre($cle, $def) === '1') ? 'checked' : '' ?>> <?= e($lib) ?></label>
+            <?php endforeach; ?>
+            <p class="help-text"><?= smsAutoConfigure() ? "L'envoi automatique de SMS (Orange) est configuré sur le serveur." : "L'envoi automatique de SMS n'est pas encore configuré sur le serveur : en attendant, la page de vérification propose d'envoyer le message par WhatsApp ou SMS depuis le téléphone." ?></p>
+            <div class="form-group">
+                <label>Message envoyé au parent</label>
+                <textarea name="message_arrivee" rows="4" style="width:100%;"><?= e($_POST['message_arrivee'] ?? (trim((string)parametre('message_arrivee', '')) ?: MESSAGE_ARRIVEE_DEFAUT)) ?></textarea>
+                <p class="help-text">Champs remplacés automatiquement : {parent}, {seminariste}, {evenement}, {date}, {heure}, {dortoir}.</p>
+            </div>
             <h3 style="margin-top:20px;">Commissions</h3>
             <p class="help-text">Renommer une commission, ajouter un nom complet (affiché sur les badges et certificats) ou créer une commission.</p>
             <a href="<?= BASE_URL ?>/admin/commissions_noms" class="btn btn-or btn-sm">Modifier le nom des commissions</a>

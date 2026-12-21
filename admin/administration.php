@@ -7,7 +7,9 @@ require_once __DIR__ . '/../includes/admin_nav.php';
 $cartes = [
     ['Membres commission', 'Liste, badges et diplômes des membres de commission.', '/admin/commissions'],
     ['Formateurs', 'Base des formateurs inscrits (nom, prénoms, contact) pour leurs badges et diplômes, avec le lien du formulaire à partager.', '/admin/formateurs'],
+    ['Vérifier un séminariste (ticket)', 'À l\'entrée du camp : saisir le numéro du ticket, voir le séminariste avec sa photo, le marquer présent et prévenir son parent ou tuteur.', '/admin/verifier_ticket'],
     ['Séminaristes', 'Liste, fiches, badges et diplômes des séminaristes.', '/admin/seminaristes'],
+    ['Parents et tuteurs', 'Base des parents et tuteurs des séminaristes, avec leurs enfants et leur arrivée sur le camp (export Excel).', '/admin/parents'],
     ['Badges', 'Badges par niveau (séminaristes) et par commission, en PDF.', '/admin/badges'],
     ['Diplômes', 'Diplômes par niveau et par commission, en PDF.', '/admin/diplomes'],
     ['Identifiants', 'Retrouver un identifiant ou réinitialiser un mot de passe.', '/admin/identifiants'],
