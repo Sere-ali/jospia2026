@@ -63,7 +63,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
             <?php foreach ($basculesArrivee as $cle => [$lib, $def]): ?>
                 <label class="option-item" style="display:block;margin-bottom:8px;"><input type="checkbox" name="<?= $cle ?>" value="1" <?= ($_SERVER['REQUEST_METHOD'] === 'POST' ? isset($_POST[$cle]) : parametre($cle, $def) === '1') ? 'checked' : '' ?>> <?= e($lib) ?></label>
             <?php endforeach; ?>
-            <p class="help-text"><?= smsAutoConfigure() ? "L'envoi automatique de SMS (Orange) est configuré sur le serveur." : "L'envoi automatique de SMS n'est pas encore configuré sur le serveur : en attendant, la page de vérification propose d'envoyer le message par WhatsApp ou SMS depuis le téléphone." ?></p>
+            <p class="help-text"><?= smsAutoConfigure() ? "L'envoi automatique de SMS (" . smsServiceConfigure() . ") est configuré sur le serveur." : "L'envoi automatique de SMS n'est pas encore configuré sur le serveur : en attendant, la page de vérification propose d'envoyer le message par WhatsApp ou SMS depuis le téléphone." ?></p>
             <div class="form-group">
                 <label>Message envoyé au parent</label>
                 <textarea name="message_arrivee" rows="4" style="width:100%;"><?= e($_POST['message_arrivee'] ?? (trim((string)parametre('message_arrivee', '')) ?: MESSAGE_ARRIVEE_DEFAUT)) ?></textarea>

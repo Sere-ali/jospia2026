@@ -3,8 +3,12 @@
  * Arrivée des séminariste sur le camp : vérification par numéro de ticket, pointage « présent »
  * et message au parent / tuteur.
  *
- * Envoi automatique des SMS : API SMS d'Orange Côte d'Ivoire (developer.orange.com).
- * Rien n'est envoyé tant que les variables d'environnement ci-dessous ne sont pas définies sur Render :
+ * Envoi automatique des SMS : Infobip (infobip.com) ou API SMS d'Orange Côte d'Ivoire (developer.orange.com).
+ * Rien n'est envoyé tant que les variables d'environnement d'un des deux services ne sont pas définies sur Render.
+ * Infobip (utilisé en priorité s'il est configuré) :
+ *   INFOBIP_API_KEY, INFOBIP_BASE_URL (adresse propre au compte, ex. xxxxx.api.infobip.com)
+ *   INFOBIP_SENDER (facultatif, nom d'expéditeur enregistré, ex. JOSPIA)
+ * Orange :
  *   ORANGE_SMS_CLIENT_ID, ORANGE_SMS_CLIENT_SECRET  (identifiants de l'application Orange Developer)
  *   ORANGE_SMS_SENDER   (facultatif, numéro expéditeur fourni par Orange, par défaut +2250000)
  *   ORANGE_SMS_SENDER_NAME (facultatif, nom d'expéditeur validé par Orange, ex. JOSPIA)
@@ -50,9 +54,49 @@ function numeroInternationalCI($tel) {
     return preg_match('/^[0-9]{10}$/', $n) ? '225' . $n : '';
 }
 
-/** L'envoi automatique est-il configuré sur le serveur ? */
-function smsAutoConfigure() {
+function infobipConfigure() {
+    return trim((string)getenv('INFOBIP_API_KEY')) !== '' && trim((string)getenv('INFOBIP_BASE_URL')) !== '';
+}
+function orangeConfigure() {
     return trim((string)getenv('ORANGE_SMS_CLIENT_ID')) !== '' && trim((string)getenv('ORANGE_SMS_CLIENT_SECRET')) !== '';
+}
+
+/** L'envoi automatique est-il configuré sur le serveur ? Retourne le nom du service, ou '' s'il n'y en a aucun. */
+function smsServiceConfigure() {
+    return infobipConfigure() ? 'Infobip' : (orangeConfigure() ? 'Orange' : '');
+}
+function smsAutoConfigure() {
+    return smsServiceConfigure() !== '';
+}
+
+/** Envoie le SMS par le service configuré (Infobip en priorité). Retourne null si envoyé, sinon le message d'erreur. */
+function envoyerSmsParent($contact, $texte) {
+    if (infobipConfigure()) return envoyerSmsInfobip($contact, $texte);
+    if (orangeConfigure()) return envoyerSmsOrange($contact, $texte);
+    return "Envoi automatique non configuré";
+}
+
+/** Envoie un SMS par l'API Infobip. Retourne null si envoyé, sinon le message d'erreur. */
+function envoyerSmsInfobip($contact, $texte) {
+    $dest = numeroInternationalCI($contact);
+    if ($dest === '') return "Numéro du parent invalide";
+    $base = preg_replace('#^https?://#i', '', rtrim(trim((string)getenv('INFOBIP_BASE_URL')), '/'));
+    if (!preg_match('/^[a-z0-9.-]+$/i', $base)) return "Adresse Infobip invalide (INFOBIP_BASE_URL)";
+    $msg = ['destinations' => [['to' => $dest]], 'text' => $texte];
+    $exp = trim((string)getenv('INFOBIP_SENDER'));
+    if ($exp !== '') $msg['from'] = $exp;
+    [$code, $rep] = arriveeHttpPost('https://' . $base . '/sms/2/text/advanced',
+        ['Authorization: App ' . trim((string)getenv('INFOBIP_API_KEY')), 'Content-Type: application/json', 'Accept: application/json'],
+        json_encode(['messages' => [$msg]], JSON_UNESCAPED_UNICODE));
+    $j = json_decode($rep, true);
+    if ($code === 200) {
+        $groupe = $j['messages'][0]['status']['groupName'] ?? '';
+        if (in_array($groupe, ['PENDING', 'DELIVERED'], true)) return null;
+        return mb_substr("Infobip a refusé l'envoi : " . ($j['messages'][0]['status']['description'] ?? $groupe), 0, 250);
+    }
+    if ($code === 0) return "Connexion à Infobip impossible";
+    $detail = $j['requestError']['serviceException']['text'] ?? '';
+    return mb_substr("Infobip a refusé l'envoi (code $code)" . ($detail ? " : $detail" : ''), 0, 250);
 }
 
 /** Appel HTTPS simple (POST). Retourne [code HTTP, corps] ou [0, message d'erreur]. */
@@ -86,7 +130,7 @@ function orangeJeton($forcer = false) {
 
 /** Envoie un SMS par l'API Orange. Retourne null si envoyé, sinon le message d'erreur. */
 function envoyerSmsOrange($contact, $texte) {
-    if (!smsAutoConfigure()) return "Envoi automatique non configuré";
+    if (!orangeConfigure()) return "Envoi automatique non configuré";
     $dest = numeroInternationalCI($contact);
     if ($dest === '') return "Numéro du parent invalide";
     $exp = preg_replace('/[^0-9]/', '', (string)(getenv('ORANGE_SMS_SENDER') ?: '2250000'));

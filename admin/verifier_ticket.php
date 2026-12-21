@@ -34,8 +34,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['
     if ($nouveau || ($_POST['action'] ?? '') === 'renvoyer') {
         $texte = messageArriveeTexte($s);
         if (smsAutoConfigure() && parametre('sms_arrivee_auto', '1') === '1') {
-            $err = envoyerSmsOrange($s['parent_contact'], $texte);
-            messageParentJournaliser($pdo, $s['id'], $s['parent_contact'], $texte, 'sms_auto', $err === null ? 'envoyé' : 'échec', (string)$err);
+            $err = envoyerSmsParent($s['parent_contact'], $texte);
+            messageParentJournaliser($pdo, $s['id'], $s['parent_contact'], $texte, 'sms_' . strtolower(smsServiceConfigure()), $err === null ? 'envoyé' : 'échec', (string)$err);
             $resultatEnvoi = $err === null
                 ? ['ok' => true, 'texte' => "SMS envoyé au parent (" . $s['parent_contact'] . ")."]
                 : ['ok' => false, 'texte' => "Le SMS automatique n'est pas parti : $err. Envoyez-le avec un des boutons ci-dessous."];
