@@ -194,3 +194,19 @@ function refuserMontants() {
     http_response_code(403);
     die('<div style="font-family:sans-serif;padding:40px;text-align:center;color:#8a1f1f;"><h2>Accès réservé</h2><p>Les montants de la trésorerie sont réservés au responsable de la commission Finances et au super administrateur.</p><a href="' . BASE_URL . '/index">Retour à l\'accueil</a></div>');
 }
+
+/** Dons en nature (riz, huile, etc.) : suivi séparé des montants, avec quantités en kg et nombre de pièces. */
+function financeDonsPreparer(PDO $pdo) {
+    static $ok = false;
+    if ($ok) return;
+    $ok = true;
+    $pdo->exec("CREATE TABLE IF NOT EXISTS fin_dons_nature (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        date_don DATE NOT NULL,
+        designation VARCHAR(190) NOT NULL,
+        nombre INT NOT NULL DEFAULT 0,
+        donateur VARCHAR(190) NOT NULL,
+        quantite_kg DECIMAL(10,2) NOT NULL DEFAULT 0,
+        saisi_par VARCHAR(150) NOT NULL DEFAULT '',
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+}

@@ -5,14 +5,52 @@ require_once __DIR__ . '/../includes/finance_compta.php';
 if (!peutVoirMontants($pdo)) { refuserMontants(); }
 date_default_timezone_set('Africa/Abidjan');
 financeComptaPreparer($pdo);
+financeDonsPreparer($pdo);
 
 $titrePage = "Trésorerie du séminaire";
-$vuesValides = ['accueil', 'recettes', 'depenses', 'budgets', 'journal'];
+$vuesValides = ['accueil', 'recettes', 'depenses', 'budgets', 'dons', 'journal'];
 $vue = in_array($_GET['vue'] ?? '', $vuesValides, true) ? $_GET['vue'] : 'accueil';
 
 // ---------- Actions (annuler / rétablir / budgets) ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
+
+    // ---------- Dons en nature ----------
+    if (str_starts_with($action, 'don_')) {
+        $auteurDon = utilisateurCourant();
+        $auteurDon = $auteurDon['nom_affiche'] ?: ($auteurDon['identifiant'] ?? '');
+        if ($action === 'don_ajouter') {
+            $dateDon = trim($_POST['date_don'] ?? '');
+            $designation = trim($_POST['designation'] ?? '');
+            $nombre = trim($_POST['nombre'] ?? '');
+            $donateur = trim($_POST['donateur'] ?? '');
+            $kg = str_replace(',', '.', trim($_POST['quantite_kg'] ?? '0'));
+            $dateOk = (bool)DateTime::createFromFormat('Y-m-d', $dateDon);
+            if (!$dateOk) $erreur = "Date du don invalide.";
+            elseif ($designation === '' || mb_strlen($designation) > 190) $erreur = "Indiquez la désignation (riz, huile, savon…).";
+            elseif ($donateur === '' || mb_strlen($donateur) > 190) $erreur = "Indiquez le donateur.";
+            elseif (!ctype_digit($nombre)) $erreur = "Le nombre doit être un entier positif.";
+            elseif (!is_numeric($kg) || (float)$kg < 0) $erreur = "La quantité en kg doit être un nombre positif.";
+            else {
+                $pdo->prepare("INSERT INTO fin_dons_nature (date_don, designation, nombre, donateur, quantite_kg, saisi_par) VALUES (?,?,?,?,?,?)")
+                    ->execute([$dateDon, $designation, (int)$nombre, $donateur, round((float)$kg, 2), $auteurDon]);
+                $_SESSION['flash_succes'] = "Don en nature enregistré.";
+                redirect('/finance/tresorerie?vue=dons');
+            }
+            $_SESSION['flash_erreur'] = $erreur;
+            redirect('/finance/tresorerie?vue=dons');
+        }
+        if ($action === 'don_supprimer') {
+            if (!estSuperAdmin()) {
+                $_SESSION['flash_erreur'] = "Seul le super administrateur peut supprimer un don.";
+            } else {
+                $pdo->prepare("DELETE FROM fin_dons_nature WHERE id = ?")->execute([(int)($_POST['id'] ?? 0)]);
+                $_SESSION['flash_succes'] = "Don supprimé.";
+            }
+            redirect('/finance/tresorerie?vue=dons');
+        }
+    }
+
     $typeOp = ($_POST['type'] ?? '') === 'depense' ? 'depense' : 'recette';
     $table = $typeOp === 'depense' ? 'fin_depenses' : 'fin_recettes';
     $id = (int)($_POST['id'] ?? 0);
@@ -79,7 +117,7 @@ require_once __DIR__ . '/../includes/finance_nav.php';
 
 $vuesLibelles = [
     'accueil' => 'Vue d\'ensemble', 'recettes' => 'Recettes', 'depenses' => 'Dépenses',
-    'budgets' => 'Budgets par commission', 'journal' => 'Journal de traçabilité',
+    'budgets' => 'Budgets par commission', 'dons' => 'Dons en nature', 'journal' => 'Journal de traçabilité',
 ];
 $pourcent = fn($part, $tout) => $tout > 0 ? min(100, round($part / $tout * 100)) : 0;
 ?>
@@ -326,6 +364,65 @@ $pourcent = fn($part, $tout) => $tout > 0 ? min(100, round($part / $tout * 100))
                     <button type="submit" class="btn btn-primaire">Enregistrer les budgets</button>
                 </div>
             </form>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($vue === 'dons'):
+        $dons = $pdo->query("SELECT * FROM fin_dons_nature ORDER BY date_don DESC, id DESC")->fetchAll();
+        $totalNombre = array_sum(array_map(fn($d) => (int)$d['nombre'], $dons));
+        $totalKg = array_sum(array_map(fn($d) => (float)$d['quantite_kg'], $dons));
+    ?>
+        <details class="carte panneau-formulaire" style="margin-bottom:24px;">
+            <summary class="btn btn-primaire">+ Nouveau don en nature</summary>
+            <form method="post" action="<?= BASE_URL ?>/finance/tresorerie?vue=dons" style="margin-top:16px;">
+                <input type="hidden" name="action" value="don_ajouter">
+                <div class="fin-grille-form">
+                    <label>Date du don<input type="date" name="date_don" required value="<?= date('Y-m-d') ?>"></label>
+                    <label>Désignation<input type="text" name="designation" required maxlength="190" placeholder="ex. riz (sacs de 25 kg)"></label>
+                    <label>Nombre de pièces<input type="number" name="nombre" required min="0" step="1" value="0"></label>
+                    <label>Quantité (kg)<input type="text" name="quantite_kg" inputmode="decimal" value="0" placeholder="ex. 100"></label>
+                    <label>Donateur<input type="text" name="donateur" required maxlength="190" placeholder="Nom du donateur"></label>
+                </div>
+                <button class="btn btn-primaire" style="margin-top:12px;">Enregistrer le don</button>
+            </form>
+        </details>
+
+        <div class="carte">
+            <h3 class="fin-titre-carte">Suivi des dons en nature</h3>
+            <p class="fin-note">Les dons en nature ne sont pas des montants d'argent : ils sont suivis en nombre de pièces et en kilogrammes, sans effet sur le solde.</p>
+            <div class="fin-kpi-grille">
+                <div class="fin-kpi vert"><span class="fin-kpi-label">Total des pièces</span><span class="fin-kpi-valeur"><?= (int)$totalNombre ?></span><span class="fin-kpi-sous"><?= count($dons) ?> don(s)</span></div>
+                <div class="fin-kpi or"><span class="fin-kpi-label">Total en kilogrammes</span><span class="fin-kpi-valeur"><?= e(rtrim(rtrim(number_format($totalKg, 2, ',', ' '), '0'), ',')) ?> kg</span><span class="fin-kpi-sous">tous dons confondus</span></div>
+            </div>
+            <div class="fin-table-wrap">
+            <table>
+                <thead><tr><th>Date</th><th>Désignation</th><th>Nombre</th><th>Donateur</th><th>Quantité (kg)</th><th>Saisi par</th><th></th></tr></thead>
+                <tbody>
+                <?php foreach ($dons as $d): ?>
+                    <tr>
+                        <td><?= date('d/m/Y', strtotime($d['date_don'])) ?></td>
+                        <td><?= e($d['designation']) ?></td>
+                        <td><?= (int)$d['nombre'] ?></td>
+                        <td><?= e($d['donateur']) ?></td>
+                        <td><?= e(number_format((float)$d['quantite_kg'], 2, ',', ' ')) ?></td>
+                        <td><?= e($d['saisi_par']) ?></td>
+                        <td>
+                            <?php if (estSuperAdmin()): ?>
+                            <form method="post" action="<?= BASE_URL ?>/finance/tresorerie?vue=dons" style="display:inline;" onsubmit="return confirm('Supprimer ce don ?');">
+                                <input type="hidden" name="action" value="don_supprimer"><input type="hidden" name="id" value="<?= (int)$d['id'] ?>">
+                                <button class="btn btn-sm btn-outline">Supprimer</button>
+                            </form>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                <?php if (!$dons): ?><tr><td colspan="7" class="text-center">Aucun don en nature enregistré.</td></tr><?php endif; ?>
+                </tbody>
+                <?php if ($dons): ?>
+                <tfoot><tr><th>TOTAL</th><th></th><th><?= (int)$totalNombre ?></th><th></th><th><?= e(number_format($totalKg, 2, ',', ' ')) ?></th><th></th><th></th></tr></tfoot>
+                <?php endif; ?>
+            </table>
+            </div>
         </div>
     <?php endif; ?>
 
