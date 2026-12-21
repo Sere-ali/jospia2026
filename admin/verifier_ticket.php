@@ -33,7 +33,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['
     // Message au parent : automatique à l'arrivée si l'envoi est configuré et activé ; « renvoyer » relance à la demande.
     if ($nouveau || ($_POST['action'] ?? '') === 'renvoyer') {
         $texte = messageArriveeTexte($s);
-        if (smsAutoConfigure() && parametre('sms_arrivee_auto', '1') === '1') {
+        if (whatsappArriveeConfigure() && parametre('sms_arrivee_auto', '1') === '1') {
+            $res = whatsappArriveeEnvoyer($s);
+            $err = $res['ok'] ? null : $res['message'];
+            messageParentJournaliser($pdo, $s['id'], $s['parent_contact'], $texte, 'whatsapp', $err === null ? 'envoyé' : 'échec', (string)$err);
+            $resultatEnvoi = $err === null
+                ? ['ok' => true, 'texte' => "WhatsApp envoyé au parent (" . $s['parent_contact'] . ")."]
+                : ['ok' => false, 'texte' => "Le WhatsApp automatique n'est pas parti : $err. Envoyez-le avec un des boutons ci-dessous."];
+        } elseif (smsAutoConfigure() && parametre('sms_arrivee_auto', '1') === '1') {
             $err = envoyerSmsParent($s['parent_contact'], $texte);
             messageParentJournaliser($pdo, $s['id'], $s['parent_contact'], $texte, 'sms_' . strtolower(smsServiceConfigure()), $err === null ? 'envoyé' : 'échec', (string)$err);
             $resultatEnvoi = $err === null
