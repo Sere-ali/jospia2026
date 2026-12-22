@@ -25,12 +25,15 @@ if (($_GET['action'] ?? '') === 'search') {
     $conditions = []; $params = [];
     foreach ($mots as $mot) {
         $m = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $mot) . '%';
-        $conditions[] = "(matricule LIKE ? OR nom_prenoms LIKE ? OR ticket_code LIKE ?)";
-        array_push($params, $m, $m, $m);
+        // Jointure avec le compte de connexion : le nom du compte et l'identifiant comptent aussi
+        $conditions[] = "(s.matricule LIKE ? OR s.nom_prenoms LIKE ? OR s.ticket_code LIKE ? OR c.nom_affiche LIKE ? OR c.identifiant LIKE ?)";
+        array_push($params, $m, $m, $m, $m, $m);
     }
-    $sql = "SELECT id, matricule, ticket_code, nom_prenoms, note_test, test_complete, niveau_coran
-        FROM seminaristes WHERE (" . implode(' AND ', $conditions) . ") OR ticket_code = ?
-        ORDER BY nom_prenoms LIMIT 10";
+    $sql = "SELECT s.id, s.matricule, s.ticket_code, s.nom_prenoms, s.note_test, s.test_complete, s.niveau_coran, c.identifiant
+        FROM seminaristes s
+        LEFT JOIN comptes c ON c.seminariste_id = s.id
+        WHERE (" . implode(' AND ', $conditions) . ") OR s.ticket_code = ?
+        GROUP BY s.id ORDER BY s.nom_prenoms LIMIT 10";
     $params[] = $ticket;
     $st = $pdo->prepare($sql);
     $st->execute($params);
