@@ -401,6 +401,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function titreDe(table) {
+        if (table.dataset.titre) { return table.dataset.titre; }
         var carte = table.closest('.carte');
         var h = carte && carte.querySelector('h2, h3, h4');
         if (h) { var c = h.cloneNode(true); [].slice.call(c.querySelectorAll('.pill, .tag')).forEach(function (p) { p.remove(); }); return texte(c).replace(/^[^\wÀ-ÿ]+/, ''); }
@@ -437,7 +438,16 @@ document.addEventListener('DOMContentLoaded', function () {
         panneaux.forEach(function (p) {
             var tables = [].slice.call(p.querySelectorAll('table'));
             if (!tables.length) { return; }
-            tables.forEach(function (t) { dejaGeres.push(t); });
+            tables.forEach(function (t) {
+                dejaGeres.push(t);
+                // Tableau marqué data-titre (ex. « ILM - Garçons ») : téléchargeable à part
+                if (t.dataset.titre && t.parentNode) {
+                    var bloc = t.parentNode;
+                    bloc.parentNode.insertBefore(bouton('Télécharger ' + t.dataset.titre, function () {
+                        telecharger([{ nom: t.dataset.titre, lignes: lignesTable(t) }], 'Liste_' + t.dataset.titre.replace(/[^\wÀ-ÿ]+/g, '_') + '_' + dateJour);
+                    }), bloc);
+                }
+            });
             var nom = 'Liste_' + p.getAttribute('data-panneau');
             p.insertBefore(bouton('Exporter en Excel', function () {
                 telecharger(tables.map(function (t) { return { nom: titreDe(t), lignes: lignesTable(t) }; }), nom + '_' + dateJour);

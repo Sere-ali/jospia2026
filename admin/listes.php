@@ -109,7 +109,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                     ?>
                     <h4 style="margin:14px 0 6px;"><?= e($libelleGenre) ?> <span class="pill pill-vert"><?= count($listeGenre) ?></span></h4>
                     <div class="table-wrap" style="box-shadow:none;">
-                        <table>
+                        <table data-titre="<?= e($nomNiveau . ' - ' . $libelleGenre) ?>">
                             <thead><tr><th>Matricule</th><th>Nom et prénoms</th><th>Note /20</th><th>Section</th><th>Dortoir</th><th>Contact</th><th></th></tr></thead>
                             <tbody>
                             <?php foreach ($listeGenre as $s): ?>
