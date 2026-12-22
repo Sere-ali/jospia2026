@@ -6,7 +6,7 @@ require_once __DIR__ . '/../includes/finance_compta.php';
 financeComptaPreparer($pdo);
 
 $id = (int)($_GET['id'] ?? 0);
-$stmt = $pdo->prepare("SELECT * FROM comptes WHERE id = ? AND role IN ('admin','superadmin','finance','scientifique','securite','mg','protocole','logistique','sante','communication')");
+$stmt = $pdo->prepare("SELECT * FROM comptes WHERE id = ? AND role IN ('admin','superadmin','finance','scientifique','securite','mg','protocole','logistique','sante','communication','restauration')");
 $stmt->execute([$id]);
 $compte = $stmt->fetch();
 if (!$compte) { die("Compte introuvable."); }
@@ -111,6 +111,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                             <option value="securite" <?= $compte['role']==='securite'?'selected':'' ?>>Commission sécurité</option>
                             <option value="protocole" <?= $compte['role']==='protocole'?'selected':'' ?>>Commission protocole</option>
                             <option value="logistique" <?= $compte['role']==='logistique'?'selected':'' ?>>Commission logistique</option>
+                            <option value="restauration" <?= $compte['role']==='restauration'?'selected':'' ?>>Commission restauration</option>
                             <option value="sante" <?= $compte['role']==='sante'?'selected':'' ?>>Commission santé</option>
                             <option value="communication" <?= $compte['role']==='communication'?'selected':'' ?>>Commission MIC (JOSPIA TV)</option>
                             <option value="mg" <?= $compte['role']==='mg'?'selected':'' ?>>MG / MGA (comité managérial)</option>

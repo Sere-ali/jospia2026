@@ -797,8 +797,8 @@ function rolesPreparer(PDO $pdo) {
     try {
         $col = $pdo->query("SHOW COLUMNS FROM comptes LIKE 'role'")->fetch();
         $type = (string)($col['Type'] ?? $col['type'] ?? '');
-        if ($type !== '' && (stripos($type, "'securite'") === false || stripos($type, "'mg'") === false || stripos($type, "'protocole'") === false || stripos($type, "'sante'") === false || stripos($type, "'communication'") === false || stripos($type, "'logistique'") === false)) {
-            $pdo->exec("ALTER TABLE comptes MODIFY role ENUM('membre','seminariste','admin','superadmin','finance','scientifique','securite','mg','protocole','sante','communication','logistique') NOT NULL DEFAULT 'membre'");
+        if ($type !== '' && (stripos($type, "'securite'") === false || stripos($type, "'mg'") === false || stripos($type, "'protocole'") === false || stripos($type, "'sante'") === false || stripos($type, "'communication'") === false || stripos($type, "'logistique'") === false || stripos($type, "'restauration'") === false)) {
+            $pdo->exec("ALTER TABLE comptes MODIFY role ENUM('membre','seminariste','admin','superadmin','finance','scientifique','securite','mg','protocole','sante','communication','logistique','restauration') NOT NULL DEFAULT 'membre'");
         }
     } catch (Throwable $e) { error_log('Migration rôle sécurité : ' . $e->getMessage()); }
 }
