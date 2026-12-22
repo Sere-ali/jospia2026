@@ -100,11 +100,19 @@ require_once __DIR__ . '/../includes/admin_nav.php';
             <?php foreach ($parNiveau as $nomNiveau => $liste): ?>
                 <div class="carte" style="margin-bottom:18px;">
                     <h3><?= e($nomNiveau) ?> <span class="pill pill-or"><?= count($liste) ?></span></h3>
+                    <?php
+                    // Dans chaque niveau : les garçons d'abord, puis les filles, chacun dans son tableau
+                    $parGenre = ['Garçons' => [], 'Filles' => []];
+                    foreach ($liste as $s) { $parGenre[stripos((string)$s['genre'], 'f') === 0 ? 'Filles' : 'Garçons'][] = $s; }
+                    foreach ($parGenre as $libelleGenre => $listeGenre):
+                        if (!$listeGenre) continue;
+                    ?>
+                    <h4 style="margin:14px 0 6px;"><?= e($libelleGenre) ?> <span class="pill pill-vert"><?= count($listeGenre) ?></span></h4>
                     <div class="table-wrap" style="box-shadow:none;">
                         <table>
                             <thead><tr><th>Matricule</th><th>Nom et prénoms</th><th>Note /20</th><th>Section</th><th>Dortoir</th><th>Contact</th><th></th></tr></thead>
                             <tbody>
-                            <?php foreach ($liste as $s): ?>
+                            <?php foreach ($listeGenre as $s): ?>
                                 <tr>
                                     <td class="mono"><?= e($s['matricule']) ?></td>
                                     <td><?= e($s['nom_prenoms']) ?></td>
@@ -129,6 +137,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                             </tbody>
                         </table>
                     </div>
+                    <?php endforeach; ?>
                 </div>
             <?php endforeach; ?>
             <?php if (!$parNiveau): ?><div class="alert alert-info">Aucun séminariste inscrit pour le moment.</div><?php endif; ?>
