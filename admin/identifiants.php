@@ -1,11 +1,14 @@
 <?php
 require_once __DIR__ . '/../includes/init.php';
-exigerRole(['admin', 'superadmin']);
+exigerRole(['admin', 'superadmin', 'scientifique']);
+
+// La commission scientifique voit l'identifiant seulement : mot de passe et réinitialisation réservés à l'administration
+$peutVoirMdp = estAdmin();
 
 $message = null; $nouveau = null;
 
 // Réinitialisation du mot de passe d'une personne (nouveau code à 6 chiffres à lui remettre)
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reinit'])) {
+if ($peutVoirMdp && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reinit'])) {
     $cid = (int)$_POST['reinit'];
     $st = $pdo->prepare("SELECT * FROM comptes WHERE id = ? AND role IN ('membre','seminariste')");
     $st->execute([$cid]);
@@ -68,7 +71,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
         <?php else: ?>
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Nom</th><th>Type</th><th>Matricule</th><th>Identifiant de connexion</th><th>Mot de passe initial</th><th>Action</th></tr></thead>
+                <thead><tr><th>Nom</th><th>Type</th><th>Matricule</th><th>Identifiant de connexion</th><?php if ($peutVoirMdp): ?><th>Mot de passe initial</th><th>Action</th><?php endif; ?></tr></thead>
                 <tbody>
                 <?php foreach ($lignes as $l): ?>
                     <tr>
@@ -76,6 +79,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                         <td><?= $l['role'] === 'membre' ? 'Commission ' . e($l['commission']) : 'Séminariste' ?></td>
                         <td class="mono"><?= e($l['matricule']) ?></td>
                         <td class="mono"><strong><?= e($l['identifiant']) ?></strong></td>
+                        <?php if ($peutVoirMdp): ?>
                         <td class="mono"><?= $l['mdp_initial'] !== null ? e($l['mdp_initial']) : '<small>non conservé (compte déjà utilisé)</small>' ?></td>
                         <td>
                             <form method="post" onsubmit="return confirm('Réinitialiser le mot de passe de cette personne ?');">
@@ -83,6 +87,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                                 <button class="btn btn-sm btn-outline">Nouveau mot de passe</button>
                             </form>
                         </td>
+                        <?php endif; ?>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>

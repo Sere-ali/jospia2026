@@ -29,6 +29,9 @@ else { $urlRetour = BASE_URL . (estAdmin() ? '/admin/dashboard' : '/admin/commis
     <?php elseif (!estAdmin()): ?>
     <div class="carte" style="padding:12px 18px;display:flex;gap:8px;flex-wrap:wrap;">
         <a href="<?= BASE_URL ?>/admin/commission_scientifique" class="btn btn-sm btn-primaire">Commission scientifique</a>
+        <?php if ((utilisateurCourant()['role'] ?? '') === 'scientifique'): ?>
+        <a href="<?= BASE_URL ?>/admin/identifiants" class="btn btn-sm <?= $pageAdmin === 'identifiants.php' ? 'btn-primaire' : 'btn-outline' ?>">Identifiant</a>
+        <?php endif; ?>
         <?php if ((utilisateurCourant()['role'] ?? '') === 'communication'): ?>
         <a href="<?= BASE_URL ?>/admin/activites" class="btn btn-sm <?= strpos($_SERVER['PHP_SELF'], '/admin/activites') !== false ? 'btn-primaire' : 'btn-outline' ?>">Activités et compte à rebours</a>
         <?php endif; ?>
