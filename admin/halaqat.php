@@ -57,6 +57,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'assig
     halaqatJson(['ok' => true, 'message' => 'Niveau « ' . HALAQAT_NIVEAUX[$niveau] . ' » enregistré pour ' . $nom . '.', 'niveau' => $niveau]);
 }
 
+/* ---- 2 bis. Suppression du niveau affecté (la fiche du séminariste reste ; sa suppression est réservée au super administrateur) ---- */
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'retirer') {
+    if (!hash_equals(resJeton(), (string)($_POST['jeton'] ?? ''))) halaqatJson(['ok' => false, 'message' => 'Page expirée : rechargez la page.'], 400);
+    $id = (int)($_POST['id'] ?? 0);
+    $s = $pdo->prepare("SELECT nom_prenoms, niveau_coran FROM seminaristes WHERE id = ?");
+    $s->execute([$id]);
+    $ligne = $s->fetch(PDO::FETCH_ASSOC);
+    if (!$ligne) halaqatJson(['ok' => false, 'message' => 'Séminariste introuvable.'], 404);
+    if (!$ligne['niveau_coran']) halaqatJson(['ok' => false, 'message' => 'Aucun niveau à supprimer pour ' . $ligne['nom_prenoms'] . '.'], 422);
+    $pdo->prepare("UPDATE seminaristes SET niveau_coran = NULL, niveau_coran_date = NULL, niveau_coran_par = NULL WHERE id = ?")->execute([$id]);
+    if (!$PARTAGE) journaliser($pdo, 'Niveau de Coran supprimé', $ligne['nom_prenoms']);
+    halaqatJson(['ok' => true, 'message' => 'Niveau supprimé pour ' . $ligne['nom_prenoms'] . '.']);
+}
+
 /* ---- 3. Récapitulatif et export ---- */
 $filtre = (int)($_GET['niveau'] ?? 0);
 $aucun = ($_GET['niveau'] ?? '') === 'aucun';
@@ -171,7 +185,8 @@ $base = $PARTAGE ? BASE_URL . '/l/' . $CODE_PARTAGE : BASE_URL . '/admin/halaqat
         });
         var note = (s.note_test !== null && s.note_test !== '') ? ' · test : <strong>' + esc(s.note_test) + ' / 20</strong>' : ' · test non composé';
         var actuel = s.niveau_coran ? ' · niveau actuel : <strong>' + esc(NIV[s.niveau_coran]) + '</strong>' : '';
-        return '<div class="carte hq-resultat"><div><span class="nom"><strong>' + esc(s.nom_prenoms) + '</strong></span><br><small>' + esc(s.matricule) + (s.ticket_code ? ' · ticket : <strong>' + esc(s.ticket_code) + '</strong>' : '') + note + actuel + '</small></div><div class="hq-niveaux">' + b + '</div></div>';
+        var suppr = s.niveau_coran ? '<button type="button" class="btn btn-sm btn-danger hq-suppr" data-id="' + s.id + '" data-retirer="1">Supprimer le niveau</button>' : '';
+        return '<div class="carte hq-resultat"><div><span class="nom"><strong>' + esc(s.nom_prenoms) + '</strong></span><br><small>' + esc(s.matricule) + (s.ticket_code ? ' · ticket : <strong>' + esc(s.ticket_code) + '</strong>' : '') + note + actuel + '</small></div><div class="hq-niveaux">' + b + '</div>' + (suppr ? '<div style="margin-top:8px;">' + suppr + '</div>' : '') + '</div>';
     }
     function chercher() {
         var q = inp.value.trim(), n = ++seq;
@@ -185,6 +200,18 @@ $base = $PARTAGE ? BASE_URL . '/l/' . $CODE_PARTAGE : BASE_URL . '/admin/halaqat
     document.getElementById('hqForm').addEventListener('submit', function () { clearTimeout(t); chercher(); });
     document.getElementById('hqRecharger').addEventListener('click', function () { location.reload(); });
     res.addEventListener('click', function (e) {
+        var sup = e.target.closest('button[data-retirer]');
+        if (sup) {
+            if (!confirm('Supprimer le niveau de cette personne ? (la fiche reste dans la base)')) return;
+            var fs = new FormData(); fs.append('action', 'retirer'); fs.append('id', sup.dataset.id); fs.append('jeton', JETON);
+            sup.disabled = true;
+            fetch(URL_, { method: 'POST', body: fs, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
+                msg.innerHTML = '<div class="alert ' + (d.ok ? 'alert-succes' : 'alert-erreur') + '">' + esc(d.message) + '</div>';
+                if (d.ok) { chercher(); setTimeout(function () { location.reload(); }, 1500); }
+                else sup.disabled = false;
+            }).catch(function () { msg.innerHTML = '<div class="alert alert-erreur">Erreur serveur.</div>'; sup.disabled = false; });
+            return;
+        }
         var b = e.target.closest('button[data-n]'); if (!b) return;
         var fd = new FormData(); fd.append('action', 'assign'); fd.append('id', b.dataset.id); fd.append('niveau', b.dataset.n); fd.append('jeton', JETON);
         b.disabled = true;
