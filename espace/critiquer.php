@@ -20,15 +20,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     elseif (strlen($contenu) > 3000) $erreurs[] = "Votre message est trop long.";
 
     if (empty($erreurs)) {
-        $pdo->prepare("INSERT INTO critiques (seminariste_id, commission, contenu) VALUES (?,?,?)")
-            ->execute([$seminariste['id'], $commission, $contenu]);
+        // Anonymat : aucun lien vers le séminariste n'est conservé.
+        $pdo->exec("ALTER TABLE critiques MODIFY seminariste_id INT NULL");
+        $pdo->prepare("INSERT INTO critiques (seminariste_id, commission, contenu) VALUES (NULL,?,?)")
+            ->execute([$commission, $contenu]);
         $succes = "Votre critique a été envoyée à la commission $commission. Merci pour votre retour !"; $_POST = [];
     }
 }
 
-$mesCritiques = $pdo->prepare("SELECT * FROM critiques WHERE seminariste_id = ? ORDER BY created_at DESC");
-$mesCritiques->execute([$seminariste['id']]);
-$mesCritiques = $mesCritiques->fetchAll();
 
 $titrePage = "Critiquer une commission";
 require_once __DIR__ . '/../includes/header.php';
@@ -67,25 +66,6 @@ require_once __DIR__ . '/../includes/header.php';
             <button type="submit" class="btn btn-primaire btn-block">Envoyer ma critique</button>
         </form>
 
-        <?php if ($mesCritiques): ?>
-        <div class="carte" style="margin-top:30px;">
-            <h3>Mes critiques envoyées</h3>
-            <div class="table-wrap" style="box-shadow:none;">
-                <table>
-                    <thead><tr><th>Date</th><th>Commission</th><th>Message</th></tr></thead>
-                    <tbody>
-                    <?php foreach ($mesCritiques as $c): ?>
-                        <tr>
-                            <td><?= date('d/m/Y à H:i', strtotime($c['created_at'])) ?></td>
-                            <td><span class="pill pill-vert"><?= e($c['commission']) ?></span></td>
-                            <td><?= nl2br(e($c['contenu'])) ?></td>
-                        </tr>
-                    <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-        <?php endif; ?>
     </div>
 </section>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

@@ -3,8 +3,7 @@ require_once __DIR__ . '/../includes/init.php';
 exigerRole(['superadmin']);
 
 $filtreCommission = $_GET['commission'] ?? '';
-$sql = "SELECT c.*, s.nom_prenoms, s.matricule FROM critiques c
-        JOIN seminaristes s ON s.id = c.seminariste_id WHERE 1=1";
+$sql = "SELECT c.* FROM critiques c WHERE 1=1";
 $params = [];
 if ($filtreCommission !== '') {
     $sql .= " AND c.commission = ?";
@@ -40,17 +39,16 @@ require_once __DIR__ . '/../includes/admin_nav.php';
 
         <div class="table-wrap">
             <table>
-                <thead><tr><th>Date</th><th>Commission</th><th>Séminariste (matricule)</th><th>Message</th></tr></thead>
+                <thead><tr><th>Date</th><th>Commission</th><th>Message</th></tr></thead>
                 <tbody>
                 <?php foreach ($critiques as $c): ?>
                     <tr>
                         <td style="white-space:nowrap;"><?= date('d/m/Y à H:i', strtotime($c['created_at'])) ?></td>
                         <td><span class="pill pill-vert"><?= e($c['commission']) ?></span></td>
-                        <td><?= e($c['nom_prenoms']) ?> <span class="mono" style="color:var(--texte-doux);">(<?= e($c['matricule']) ?>)</span></td>
                         <td><?= nl2br(e($c['contenu'])) ?></td>
                     </tr>
                 <?php endforeach; ?>
-                <?php if (!$critiques): ?><tr><td colspan="4">Aucune critique pour le moment.</td></tr><?php endif; ?>
+                <?php if (!$critiques): ?><tr><td colspan="3">Aucune critique pour le moment.</td></tr><?php endif; ?>
                 </tbody>
             </table>
         </div>

@@ -235,11 +235,6 @@ require_once __DIR__ . '/../includes/header.php';
             <?php endif; ?>
         </div>
 
-        <div class="carte" style="max-width:720px;margin:24px auto 0;">
-            <h3>Votre avis compte</h3>
-            <p style="color:var(--texte-doux);">Vous pouvez donner votre avis sur le travail d'une commission durant les JOSPIA. Votre message sera transmis directement à ses membres.</p>
-            <a href="<?= BASE_URL ?>/espace/critiquer" class="btn btn-outline">Critiquer une commission</a>
-        </div>
     <?php else: ?>
         <div class="alert alert-info">Aucune fiche associée à ce compte.</div>
     <?php endif; ?>
