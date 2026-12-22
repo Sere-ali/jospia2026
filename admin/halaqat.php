@@ -92,6 +92,9 @@ $base = $PARTAGE ? BASE_URL . '/l/' . $CODE_PARTAGE : BASE_URL . '/admin/halaqat
 .hq-recherche { margin-bottom:20px; }
 .hq-recherche h3 { margin:0 0 4px; }
 .hq-input { width:100%; font-size:1.1rem; padding:.8em 1em; border-radius:999px; }
+.hq-barre { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.hq-barre .hq-input { flex:1 1 220px; width:auto; }
+.hq-bouton { min-height:44px; }
 .hq-resultat { padding:12px 14px; }
 .hq-resultat .nom { font-size:1.05rem; }
 .hq-niveaux { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
@@ -126,7 +129,11 @@ $base = $PARTAGE ? BASE_URL . '/l/' . $CODE_PARTAGE : BASE_URL . '/admin/halaqat
         <div class="carte hq-recherche no-print">
             <h3>Affecter un niveau</h3>
             <p class="text-muted" style="margin:4px 0 12px;">Tapez le nom, le matricule ou le numéro de ticket du séminariste, choisissez-le, puis touchez son niveau.</p>
-            <input type="search" id="hq" class="hq-input" placeholder="Nom, prénoms, matricule ou ticket…" autocomplete="off">
+            <form id="hqForm" class="hq-barre" onsubmit="return false;">
+                <input type="search" id="hq" class="hq-input" placeholder="Nom, prénoms, matricule ou ticket…" autocomplete="off" enterkeyhint="search">
+                <button type="submit" class="btn btn-primaire hq-bouton">Chercher</button>
+                <button type="button" class="btn btn-outline hq-bouton" id="hqRecharger">Recharger</button>
+            </form>
             <div id="hqRes" style="margin-top:12px;display:flex;flex-direction:column;gap:10px;"></div>
             <div id="hqMsg" role="status" style="margin-top:10px;"></div>
         </div>
@@ -172,6 +179,8 @@ $base = $PARTAGE ? BASE_URL . '/l/' . $CODE_PARTAGE : BASE_URL . '/admin/halaqat
         }).catch(function () { res.innerHTML = '<p class="text-muted">Erreur de recherche.</p>'; });
     }
     inp.addEventListener('input', function () { clearTimeout(t); t = setTimeout(chercher, 250); });
+    document.getElementById('hqForm').addEventListener('submit', function () { clearTimeout(t); chercher(); });
+    document.getElementById('hqRecharger').addEventListener('click', function () { location.reload(); });
     res.addEventListener('click', function (e) {
         var b = e.target.closest('button[data-n]'); if (!b) return;
         var fd = new FormData(); fd.append('action', 'assign'); fd.append('id', b.dataset.id); fd.append('niveau', b.dataset.n); fd.append('jeton', JETON);
