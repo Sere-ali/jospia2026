@@ -1,5 +1,5 @@
 <?php
-// Page publique : toutes les critiques, anonymes (aucun nom ni matricule).
+// Page du QR code : formulaire d'envoi anonyme seulement. La liste est sur /critiques_liste.
 require_once __DIR__ . '/includes/init.php';
 
 $commissions = listeCommissions();
@@ -26,24 +26,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['envoyer_critique'])) 
     }
 }
 
-$filtre = $_GET['commission'] ?? '';
-$sql = "SELECT commission, contenu, created_at FROM critiques WHERE 1=1";
-$params = [];
-if ($filtre !== '' && in_array($filtre, $commissions, true)) {
-    $sql .= " AND commission = ?";
-    $params[] = $filtre;
-}
-$sql .= " ORDER BY created_at DESC";
-$stmt = $pdo->prepare($sql);
-$stmt->execute($params);
-$critiques = $stmt->fetchAll();
 ?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Critiques anonymes · JOSPIA 2026</title>
+<title>Critiques · JOSPIA 2026</title>
 <style>
   body { margin:0; font-family: "Helvetica Neue", Arial, sans-serif; background:#fff; color:#222; }
   .haut { background:#E0701E; color:#fff; text-align:center; padding:28px 16px 22px; }
@@ -72,7 +61,7 @@ $critiques = $stmt->fetchAll();
 <body>
 <header class="haut">
   <img src="/assets/img/logo.jpg" alt="JOSPIA 2026">
-  <h1>Critiques</h1>
+  <h1>Donner une critique</h1>
   <p>Votre avis compte · Anonyme</p>
 </header>
 <main>
@@ -98,25 +87,7 @@ $critiques = $stmt->fetchAll();
     </form>
   </section>
 
-  <h2 id="critiques" class="titre-liste">Critiques reçues</h2>
-  <form class="filtre" method="get">
-    <select name="commission" onchange="this.form.submit()">
-      <option value="">Toutes les commissions</option>
-      <?php foreach ($commissions as $c): ?>
-        <option value="<?= e($c) ?>" <?= $filtre === $c ? 'selected' : '' ?>><?= e($c) ?></option>
-      <?php endforeach; ?>
-    </select>
-  </form>
-  <?php foreach ($critiques as $c): ?>
-    <div class="carte">
-      <div class="meta">
-        <span class="pill"><?= e($c['commission']) ?></span>
-        <span><?= date('d/m/Y à H:i', strtotime($c['created_at'])) ?></span>
-      </div>
-      <div class="texte"><?= e($c['contenu']) ?></div>
-    </div>
-  <?php endforeach; ?>
-  <?php if (!$critiques): ?><div class="vide">Aucune critique pour le moment.</div><?php endif; ?>
+  <p class="aide" style="text-align:center;margin-top:20px;"><a href="/critiques_liste" style="color:#E0701E;font-weight:700;">Voir toutes les critiques reçues</a></p>
 </main>
 </body>
 </html>
