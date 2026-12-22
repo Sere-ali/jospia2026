@@ -78,7 +78,7 @@ $params = [];
 if ($aucun) { $where = 'niveau_coran IS NULL'; }
 elseif ($filtre >= 1 && $filtre <= 4) { $where = 'niveau_coran = ?'; $params[] = $filtre; }
 else { $where = 'niveau_coran IS NOT NULL'; }
-$st = $pdo->prepare("SELECT matricule, nom_prenoms, note_test, niveau_coran, niveau_coran_date, niveau_coran_par FROM seminaristes WHERE $where ORDER BY niveau_coran, nom_prenoms");
+$st = $pdo->prepare("SELECT matricule, nom_prenoms, genre, note_test, niveau_coran, niveau_coran_date, niveau_coran_par FROM seminaristes WHERE $where ORDER BY niveau_coran, genre, nom_prenoms");
 $st->execute($params);
 $liste = $st->fetchAll(PDO::FETCH_ASSOC);
 $cpt = array_fill(1, 4, 0);
@@ -131,6 +131,7 @@ $base = $PARTAGE ? BASE_URL . '/l/' . $CODE_PARTAGE : BASE_URL . '/admin/halaqat
     .hq-filtres .btn { flex:0 0 auto; white-space:nowrap; }
     .hq-filtres .btn-imprimer { margin-left:0; }
     .hq-tableau table { min-width:560px; }
+    .hq-groupe td { background:#E8F3EC; color:var(--vert); padding-top:12px; }
 }
 </style>
 <section class="section">
@@ -164,7 +165,20 @@ $base = $PARTAGE ? BASE_URL . '/l/' . $CODE_PARTAGE : BASE_URL . '/admin/halaqat
         <div class="table-wrap hq-tableau"><table>
             <thead><tr><th>N°</th><th>Matricule</th><th>Nom et prénom(s)</th><th>Note du test</th><th>Niveau de Coran</th><th>Affecté par</th></tr></thead>
             <tbody>
-            <?php foreach ($liste as $i => $r): ?>
+            <?php
+            // Dans chaque niveau : les masculins d'abord, puis les féminins, chacun sous son en-tête
+            $cleSuivie = null;
+            $libelleGenre = function ($g) { $g = (string)$g; return stripos($g, 'f') === 0 ? 'Féminins' : (stripos($g, 'm') === 0 ? 'Masculins' : 'Genre non renseigné'); };
+            foreach ($liste as $i => $r):
+                $cle = ($r['niveau_coran'] ?: 'sans') . '|' . $libelleGenre($r['genre'] ?? '');
+                if ($cle !== $cleSuivie):
+                    $cleSuivie = $cle;
+                    $nbGroupe = 0;
+                    foreach ($liste as $x) { if ((($x['niveau_coran'] ?: 'sans') . '|' . $libelleGenre($x['genre'] ?? '')) === $cle) $nbGroupe++; }
+                    $titreNiveau = $r['niveau_coran'] ? HALAQAT_NIVEAUX[(int)$r['niveau_coran']] : 'Sans niveau';
+            ?>
+                <tr class="hq-groupe"><td colspan="6"><strong><?= e($titreNiveau) ?></strong> — <?= e($libelleGenre($r['genre'] ?? '')) ?> (<?= $nbGroupe ?>)</td></tr>
+            <?php endif; ?>
                 <tr><td><?= $i + 1 ?></td><td class="mono"><?= e($r['matricule']) ?></td><td><strong><?= e($r['nom_prenoms']) ?></strong></td><td><?= $r['note_test'] !== null ? e($r['note_test']) . ' / 20' : '—' ?></td><td><?= $r['niveau_coran'] ? e(HALAQAT_NIVEAUX[(int)$r['niveau_coran']]) : '—' ?></td><td><?= e($r['niveau_coran_par']) ?><?= $r['niveau_coran_date'] ? ' · ' . e(date('d/m H:i', strtotime($r['niveau_coran_date']))) : '' ?></td></tr>
             <?php endforeach; ?>
             <?php if (!$liste): ?><tr><td colspan="6" class="text-center">Aucun séminariste dans cette liste.</td></tr><?php endif; ?>
