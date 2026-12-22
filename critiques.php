@@ -14,8 +14,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['envoyer_critique'])) 
     elseif (mb_strlen($txt) < 10) $erreurCritique = "Votre critique est trop courte (10 caractères minimum).";
     elseif (mb_strlen($txt) > 3000) $erreurCritique = "Votre critique est trop longue (3000 caractères maximum).";
     else {
-        $pdo->prepare("INSERT INTO critiques (seminariste_id, commission, contenu) VALUES (NULL,?,?)")->execute([$com, $txt]);
-        redirect('/critiques?envoye=1#critiques');
+        try {
+            // La colonne doit accepter l'anonymat (NULL) : opération sans effet si déjà faite.
+            try { $pdo->exec("ALTER TABLE critiques MODIFY seminariste_id INT NULL"); } catch (Throwable $e) {}
+            $pdo->prepare("INSERT INTO critiques (seminariste_id, commission, contenu) VALUES (NULL,?,?)")->execute([$com, $txt]);
+            redirect('/critiques?envoye=1#critiques');
+        } catch (Throwable $e) {
+            error_log('Critique anonyme non enregistrée : ' . $e->getMessage());
+            $erreurCritique = "L'envoi n'a pas abouti. Merci de réessayer dans quelques instants.";
+        }
     }
 }
 
