@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includes/init.php';
 exigerRole(['admin', 'superadmin']);
 require_once __DIR__ . '/../includes/arrivee.php';
+require_once __DIR__ . '/../includes/whatsapp.php';
 date_default_timezone_set('Africa/Abidjan');
 ticketsInscriptionPreparer($pdo);
 arriveePreparer($pdo);
