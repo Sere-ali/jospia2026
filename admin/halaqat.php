@@ -178,7 +178,7 @@ $base = $PARTAGE ? BASE_URL . '/l/' . $CODE_PARTAGE : BASE_URL . '/admin/halaqat
         if (q.length < 2) { res.innerHTML = ''; return; }
         fetch(URL_ + '?action=search&q=' + encodeURIComponent(q), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
             if (n !== seq) return;
-            res.innerHTML = d.length ? d.map(carte).join('') : '<p class="text-muted">Aucun séminariste trouvé.</p>';
+            res.innerHTML = d.length ? d.map(carte).join('') : '<div class="alert alert-erreur">Introuvable : cette personne n\'est pas dans la base des séminaristes. Vérifiez l\'orthographe, ou cherchez par matricule ou ticket.</div>';
         }).catch(function () { res.innerHTML = '<p class="text-muted">Erreur de recherche.</p>'; });
     }
     inp.addEventListener('input', function () { clearTimeout(t); t = setTimeout(chercher, 250); });
