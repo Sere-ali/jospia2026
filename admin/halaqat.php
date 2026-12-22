@@ -72,31 +72,62 @@ require_once __DIR__ . '/../includes/header.php';
 if (!$PARTAGE) require_once __DIR__ . '/../includes/admin_nav.php';
 $base = $PARTAGE ? BASE_URL . '/l/' . $CODE_PARTAGE : BASE_URL . '/admin/halaqat';
 ?>
+<style>
+/* Halaqât : mise en page téléphone et tablette */
+.hq-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:18px; }
+.hq-stat { text-align:center; text-decoration:none; color:inherit; border-top:4px solid var(--vert); transition:transform .15s, box-shadow .15s; }
+.hq-stat:hover { transform:translateY(-2px); box-shadow:0 10px 24px rgba(15,95,58,.12); }
+.hq-stat .label { font-size:.92rem; color:var(--texte-doux, #4b5b53); }
+.hq-stat .valeur { font-size:2.2rem; font-weight:700; color:var(--vert); line-height:1.1; margin-top:4px; }
+.hq-recherche { margin-bottom:20px; }
+.hq-recherche h3 { margin:0 0 4px; }
+.hq-input { width:100%; font-size:1.1rem; padding:.8em 1em; border-radius:999px; }
+.hq-resultat { padding:12px 14px; }
+.hq-resultat .nom { font-size:1.05rem; }
+.hq-niveaux { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+.hq-niv { border-radius:999px; }
+.hq-filtres { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; align-items:center; }
+.hq-tableau { border-radius:14px; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+@media (max-width: 900px) {
+    .hq-stats { grid-template-columns:repeat(2,1fr); }
+}
+@media (max-width: 640px) {
+    .hq-stats { gap:10px; }
+    .hq-stat .valeur { font-size:1.8rem; }
+    .hq-stat .label { font-size:.85rem; }
+    .hq-input { font-size:16px; }
+    .hq-niveaux .btn, .hq-filtres .btn { min-height:44px; flex:1 1 auto; }
+    .hq-filtres { flex-wrap:nowrap; overflow-x:auto; padding-bottom:6px; }
+    .hq-filtres .btn { flex:0 0 auto; white-space:nowrap; }
+    .hq-filtres .btn-imprimer { margin-left:0; }
+    .hq-tableau table { min-width:560px; }
+}
+</style>
 <section class="section">
     <div class="container">
         <div class="section-titre"><span class="eyebrow">Commission scientifique</span><h2>Halaqât at-Ta'lîm : niveau de Coran</h2></div>
 
-        <div class="grid grid-4 no-print" style="margin-bottom:18px;">
+        <div class="hq-stats no-print">
             <?php foreach (HALAQAT_NIVEAUX as $k => $nm): ?>
-                <a class="carte" href="<?= $base ?>?niveau=<?= $k ?>" style="text-align:center;text-decoration:none;color:inherit;"><div class="label"><?= e($nm) ?></div><div class="valeur" style="font-size:2rem;color:var(--vert);"><?= $cpt[$k] ?></div></a>
+                <a class="carte hq-stat" href="<?= $base ?>?niveau=<?= $k ?>"><div class="label"><?= e($nm) ?></div><div class="valeur"><?= $cpt[$k] ?></div></a>
             <?php endforeach; ?>
         </div>
 
-        <div class="carte no-print" style="margin-bottom:20px;">
+        <div class="carte hq-recherche no-print">
             <h3>Affecter un niveau</h3>
-            <p class="text-muted" style="margin:4px 0 10px;">Tapez le nom, le matricule ou le numéro de ticket du séminariste, choisissez-le, puis touchez son niveau.</p>
-            <input type="search" id="hq" placeholder="Nom, prénoms, matricule ou ticket…" autocomplete="off" style="width:100%;font-size:1.1rem;padding:.8em 1em;">
-            <div id="hqRes" style="margin-top:10px;display:flex;flex-direction:column;gap:8px;"></div>
+            <p class="text-muted" style="margin:4px 0 12px;">Tapez le nom, le matricule ou le numéro de ticket du séminariste, choisissez-le, puis touchez son niveau.</p>
+            <input type="search" id="hq" class="hq-input" placeholder="Nom, prénoms, matricule ou ticket…" autocomplete="off">
+            <div id="hqRes" style="margin-top:12px;display:flex;flex-direction:column;gap:10px;"></div>
             <div id="hqMsg" role="status" style="margin-top:10px;"></div>
         </div>
 
-        <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center;">
+        <div class="hq-filtres no-print">
             <a href="<?= $base ?>" class="btn btn-sm <?= !$filtre && ($_GET['niveau'] ?? '') !== 'aucun' ? 'btn-primaire' : 'btn-outline' ?>">Tous les affectés</a>
             <?php foreach (HALAQAT_NIVEAUX as $k => $nm): ?><a href="<?= $base ?>?niveau=<?= $k ?>" class="btn btn-sm <?= $filtre === $k ? 'btn-primaire' : 'btn-outline' ?>"><?= e($nm) ?> (<?= $cpt[$k] ?>)</a><?php endforeach; ?>
             <a href="<?= $base ?>?niveau=aucun" class="btn btn-sm <?= ($_GET['niveau'] ?? '') === 'aucun' ? 'btn-primaire' : 'btn-outline' ?>">Sans niveau (<?= $sans ?>)</a>
-            <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">Imprimer</button>
+            <button type="button" class="btn btn-outline btn-sm btn-imprimer" onclick="window.print()">Imprimer</button>
         </div>
-        <div class="table-wrap"><table>
+        <div class="table-wrap hq-tableau"><table>
             <thead><tr><th>N°</th><th>Matricule</th><th>Nom et prénom(s)</th><th>Note du test</th><th>Niveau de Coran</th><th>Affecté par</th></tr></thead>
             <tbody>
             <?php foreach ($liste as $i => $r): ?>
@@ -116,11 +147,11 @@ $base = $PARTAGE ? BASE_URL . '/l/' . $CODE_PARTAGE : BASE_URL . '/admin/halaqat
         var b = '';
         Object.keys(NIV).forEach(function (k) {
             var on = String(s.niveau_coran) === k;
-            b += '<button type="button" class="btn btn-sm ' + (on ? 'btn-primaire' : 'btn-outline') + '" data-id="' + s.id + '" data-n="' + k + '">' + esc(NIV[k]) + '</button> ';
+            b += '<button type="button" class="btn btn-sm hq-niv ' + (on ? 'btn-primaire' : 'btn-outline') + '" data-id="' + s.id + '" data-n="' + k + '">' + esc(NIV[k]) + '</button>';
         });
         var note = (s.note_test !== null && s.note_test !== '') ? ' · test : <strong>' + esc(s.note_test) + ' / 20</strong>' : ' · test non composé';
         var actuel = s.niveau_coran ? ' · niveau actuel : <strong>' + esc(NIV[s.niveau_coran]) + '</strong>' : '';
-        return '<div class="carte" style="padding:12px 14px;"><div style="margin-bottom:8px;"><strong>' + esc(s.nom_prenoms) + '</strong><br><small>' + esc(s.matricule) + (s.ticket_code ? ' · ticket : <strong>' + esc(s.ticket_code) + '</strong>' : '') + note + actuel + '</small></div><div style="display:flex;gap:6px;flex-wrap:wrap;">' + b + '</div></div>';
+        return '<div class="carte hq-resultat"><div><span class="nom"><strong>' + esc(s.nom_prenoms) + '</strong></span><br><small>' + esc(s.matricule) + (s.ticket_code ? ' · ticket : <strong>' + esc(s.ticket_code) + '</strong>' : '') + note + actuel + '</small></div><div class="hq-niveaux">' + b + '</div></div>';
     }
     function chercher() {
         var q = inp.value.trim(), n = ++seq;
