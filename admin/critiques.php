@@ -2,6 +2,12 @@
 require_once __DIR__ . '/../includes/init.php';
 exigerRole(['superadmin']);
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['supprimer_critique'])) {
+    $pdo->prepare("DELETE FROM critiques WHERE id = ?")->execute([(int)($_POST['id'] ?? 0)]);
+    $_SESSION['flash_succes'] = "Critique supprimée.";
+    redirect('/admin/critiques');
+}
+
 $filtreCommission = $_GET['commission'] ?? '';
 $sql = "SELECT c.* FROM critiques c WHERE 1=1";
 $params = [];
@@ -45,7 +51,13 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                     <tr>
                         <td style="white-space:nowrap;"><?= date('d/m/Y à H:i', strtotime($c['created_at'])) ?></td>
                         <td><span class="pill pill-vert"><?= e($c['commission']) ?></span></td>
-                        <td><?= nl2br(e($c['contenu'])) ?></td>
+                        <td><?= nl2br(e($c['contenu'])) ?>
+                            <form method="post" action="/admin/critiques" onsubmit="return confirm('Supprimer cette critique ?');" style="margin-top:8px;">
+                                <input type="hidden" name="supprimer_critique" value="1">
+                                <input type="hidden" name="id" value="<?= (int)$c['id'] ?>">
+                                <button class="btn btn-sm btn-outline" style="color:#a12a1f;border-color:#a12a1f;">Supprimer</button>
+                            </form>
+                        </td>
                     </tr>
                 <?php endforeach; ?>
                 <?php if (!$critiques): ?><tr><td colspan="3">Aucune critique pour le moment.</td></tr><?php endif; ?>
