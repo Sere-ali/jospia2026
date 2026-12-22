@@ -42,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['supprimer_id'])) {
 
     if ($nom === '' || $identifiant === '' || strlen($mdp) < 6) {
         $erreurs[] = "Nom, identifiant obligatoires. Le mot de passe doit contenir au moins 6 caractères.";
-    } elseif (!in_array($role, ['admin','superadmin','finance','scientifique','securite','protocole','mg','sante','communication','restauration'], true)) {
+    } elseif (!in_array($role, ['admin','superadmin','finance','scientifique','securite','protocole','logistique','mg','sante','communication','restauration'], true)) {
         $erreurs[] = "Rôle invalide.";
     } else {
         $chk = $pdo->prepare("SELECT COUNT(*) FROM comptes WHERE identifiant = ?");
