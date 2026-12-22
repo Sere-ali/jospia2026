@@ -19,11 +19,21 @@ if (($_GET['action'] ?? '') === 'search') {
     if (mb_strlen($q) < 2) halaqatJson([]);
     $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $q) . '%';
     // Recherche par matricule, nom et prénoms, ou numéro de ticket (NS71 ou NS071 trouvent la même personne)
+    // Chaque mot doit se trouver quelque part (« Fatou Bamba » ou « Bamba Fatou » donnent le même résultat)
     $ticket = ticketNormaliser($q);
-    $st = $pdo->prepare("SELECT id, matricule, ticket_code, nom_prenoms, note_test, test_complete, niveau_coran
-        FROM seminaristes WHERE matricule LIKE ? OR nom_prenoms LIKE ? OR ticket_code LIKE ? OR ticket_code = ?
-        ORDER BY nom_prenoms LIMIT 10");
-    $st->execute([$like, $like, $like, $ticket]);
+    $mots = preg_split('/\s+/u', $q, -1, PREG_SPLIT_NO_EMPTY);
+    $conditions = []; $params = [];
+    foreach ($mots as $mot) {
+        $m = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $mot) . '%';
+        $conditions[] = "(matricule LIKE ? OR nom_prenoms LIKE ? OR ticket_code LIKE ?)";
+        array_push($params, $m, $m, $m);
+    }
+    $sql = "SELECT id, matricule, ticket_code, nom_prenoms, note_test, test_complete, niveau_coran
+        FROM seminaristes WHERE (" . implode(' AND ', $conditions) . ") OR ticket_code = ?
+        ORDER BY nom_prenoms LIMIT 10";
+    $params[] = $ticket;
+    $st = $pdo->prepare($sql);
+    $st->execute($params);
     halaqatJson($st->fetchAll(PDO::FETCH_ASSOC));
 }
 
