@@ -8,7 +8,7 @@ arriveePreparer($pdo);
 visiteursPreparer($pdo);
 protocolePreparer($pdo);
 
-$vues = ['tableau' => 'Tableau de bord', 'commissions' => 'Commissions', 'seminaristes' => 'Séminaristes', 'visiteurs' => 'Visiteurs', 'officiels' => 'Officiels'];
+$vues = ['tableau' => 'Tableau de bord', 'commissions' => 'Commissions', 'seminaristes' => 'Séminaristes', 'visiteurs' => 'Visiteurs'];
 $vue = array_key_exists($_GET['vue'] ?? '', $vues) ? $_GET['vue'] : 'tableau';
 
 // ---------- Chiffres exacts ----------
@@ -37,8 +37,6 @@ if ($vue === 'commissions') {
     $listes = $pdo->query("SELECT nom_prenoms, genre, age, contact, matricule, arrivee_camp FROM seminaristes ORDER BY nom_prenoms")->fetchAll();
 } elseif ($vue === 'visiteurs') {
     $listes = $pdo->query("SELECT nom_prenoms, contact, motif, heure_arrivee, heure_sortie FROM visiteurs ORDER BY heure_arrivee DESC")->fetchAll();
-} elseif ($vue === 'officiels') {
-    $listes = $pdo->query("SELECT nom_prenoms, profession, genre, contact FROM officiels_protocole ORDER BY nom_prenoms")->fetchAll();
 }
 
 $titrePage = 'Restauration';
@@ -59,7 +57,7 @@ require_once __DIR__ . '/includes/header.php';
         <div class="rest-carte gros"><span>Total sur le camp</span><strong><?= $chiffres['total_camp'] ?></strong></div>
         <div class="rest-carte"><span>Séminaristes arrivés</span><strong><?= $chiffres['sem_arrives'] ?></strong><small><?= $chiffres['sem_arrives_h'] ?> hommes · <?= $chiffres['sem_arrives_f'] ?> femmes</small></div>
         <div class="rest-carte"><span>Membres de commission</span><strong><?= $chiffres['membres'] ?></strong></div>
-        <div class="rest-carte"><span>Officiels</span><strong><?= $chiffres['officiels'] ?></strong></div>
+        <div class="rest-carte"><span>Officiels</span><strong><?= $chiffres['officiels'] ?></strong><small>compté dans le total, sans liste</small></div>
         <div class="rest-carte"><span>Visiteurs présents</span><strong><?= $chiffres['vis_presents'] ?></strong><small><?= $chiffres['vis_total'] ?> visiteur(s) au total</small></div>
     </div>
     <p class="rest-note">Total = séminaristes arrivés + membres de commission + officiels + visiteurs actuellement présents (sans heure de sortie). Les séminaristes inscrits mais non encore arrivés ne sont pas comptés ; ils sont à <?= $chiffres['sem_total'] ?> au total.</p>
@@ -110,17 +108,6 @@ require_once __DIR__ . '/includes/header.php';
         </tbody>
     </table></div>
 
-<?php elseif ($vue === 'officiels'): ?>
-    <h3>Officiels (<?= count($listes) ?>)</h3>
-    <div class="table-wrap"><table>
-        <thead><tr><th>Nom et prénoms</th><th>Profession</th><th>Genre</th><th>Contact</th></tr></thead>
-        <tbody>
-        <?php foreach ($listes as $l): ?>
-            <tr><td><?= e($l['nom_prenoms']) ?></td><td><?= e($l['profession']) ?></td><td><?= e($l['genre']) ?></td><td><?= e($l['contact']) ?></td></tr>
-        <?php endforeach; ?>
-        <?php if (!$listes): ?><tr><td colspan="4">Aucun officiel.</td></tr><?php endif; ?>
-        </tbody>
-    </table></div>
 <?php endif; ?>
 </div>
 </section>
