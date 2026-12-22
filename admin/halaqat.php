@@ -18,9 +18,12 @@ if (($_GET['action'] ?? '') === 'search') {
     $q = trim($_GET['q'] ?? '');
     if (mb_strlen($q) < 2) halaqatJson([]);
     $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $q) . '%';
-    $st = $pdo->prepare("SELECT id, matricule, nom_prenoms, note_test, test_complete, niveau_coran
-        FROM seminaristes WHERE matricule LIKE ? OR nom_prenoms LIKE ? ORDER BY nom_prenoms LIMIT 10");
-    $st->execute([$like, $like]);
+    // Recherche par matricule, nom et prénoms, ou numéro de ticket (NS71 ou NS071 trouvent la même personne)
+    $ticket = ticketNormaliser($q);
+    $st = $pdo->prepare("SELECT id, matricule, ticket_code, nom_prenoms, note_test, test_complete, niveau_coran
+        FROM seminaristes WHERE matricule LIKE ? OR nom_prenoms LIKE ? OR ticket_code LIKE ? OR ticket_code = ?
+        ORDER BY nom_prenoms LIMIT 10");
+    $st->execute([$like, $like, $like, $ticket]);
     halaqatJson($st->fetchAll(PDO::FETCH_ASSOC));
 }
 
@@ -81,8 +84,8 @@ $base = $PARTAGE ? BASE_URL . '/l/' . $CODE_PARTAGE : BASE_URL . '/admin/halaqat
 
         <div class="carte no-print" style="margin-bottom:20px;">
             <h3>Affecter un niveau</h3>
-            <p class="text-muted" style="margin:4px 0 10px;">Tapez le nom ou le matricule du séminariste, choisissez-le, puis touchez son niveau.</p>
-            <input type="search" id="hq" placeholder="Nom, prénoms ou matricule…" autocomplete="off" style="width:100%;font-size:1.1rem;padding:.8em 1em;">
+            <p class="text-muted" style="margin:4px 0 10px;">Tapez le nom, le matricule ou le numéro de ticket du séminariste, choisissez-le, puis touchez son niveau.</p>
+            <input type="search" id="hq" placeholder="Nom, prénoms, matricule ou ticket…" autocomplete="off" style="width:100%;font-size:1.1rem;padding:.8em 1em;">
             <div id="hqRes" style="margin-top:10px;display:flex;flex-direction:column;gap:8px;"></div>
             <div id="hqMsg" role="status" style="margin-top:10px;"></div>
         </div>
@@ -117,7 +120,7 @@ $base = $PARTAGE ? BASE_URL . '/l/' . $CODE_PARTAGE : BASE_URL . '/admin/halaqat
         });
         var note = (s.note_test !== null && s.note_test !== '') ? ' · test : <strong>' + esc(s.note_test) + ' / 20</strong>' : ' · test non composé';
         var actuel = s.niveau_coran ? ' · niveau actuel : <strong>' + esc(NIV[s.niveau_coran]) + '</strong>' : '';
-        return '<div class="carte" style="padding:12px 14px;"><div style="margin-bottom:8px;"><strong>' + esc(s.nom_prenoms) + '</strong><br><small>' + esc(s.matricule) + note + actuel + '</small></div><div style="display:flex;gap:6px;flex-wrap:wrap;">' + b + '</div></div>';
+        return '<div class="carte" style="padding:12px 14px;"><div style="margin-bottom:8px;"><strong>' + esc(s.nom_prenoms) + '</strong><br><small>' + esc(s.matricule) + (s.ticket_code ? ' · ticket : <strong>' + esc(s.ticket_code) + '</strong>' : '') + note + actuel + '</small></div><div style="display:flex;gap:6px;flex-wrap:wrap;">' + b + '</div></div>';
     }
     function chercher() {
         var q = inp.value.trim(), n = ++seq;
