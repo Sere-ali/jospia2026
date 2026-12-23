@@ -964,7 +964,41 @@ function sortiesPreparer(PDO $pdo) {
     $pdo->exec("CREATE TABLE IF NOT EXISTS sorties_roles (compte_id INT NOT NULL, role VARCHAR(10) NOT NULL, PRIMARY KEY (compte_id, role)) ENGINE=InnoDB");
     try {
         if (!$pdo->query("SHOW COLUMNS FROM sorties LIKE 'refus_vu'")->fetch()) { $pdo->exec("ALTER TABLE sorties ADD COLUMN refus_vu TINYINT NOT NULL DEFAULT 0"); }
+        if (!$pdo->query("SHOW COLUMNS FROM sorties LIKE 'jeton'")->fetch()) { $pdo->exec("ALTER TABLE sorties ADD COLUMN jeton VARCHAR(32) NULL"); }
     } catch (Throwable $e) { error_log('Migration sorties : ' . $e->getMessage()); }
+}
+
+/** Jeton secret d'une autorisation de sortie (créé à la demande), utilisé dans le QR code. */
+function sortieJeton(PDO $pdo, $sortieId) {
+    sortiesPreparer($pdo);
+    $st = $pdo->prepare("SELECT jeton FROM sorties WHERE id = ?");
+    $st->execute([(int)$sortieId]);
+    $jeton = $st->fetchColumn();
+    if (!$jeton) {
+        $jeton = bin2hex(random_bytes(12));
+        $pdo->prepare("UPDATE sorties SET jeton = ? WHERE id = ?")->execute([$jeton, (int)$sortieId]);
+    }
+    return $jeton;
+}
+
+/** URL de vérification d'une autorisation de sortie (contenue dans le QR code). */
+function urlVerificationSortie(PDO $pdo, $sortieId) {
+    return urlSite() . '/securite/sortie_verifier?id=' . (int)$sortieId . '&k=' . sortieJeton($pdo, $sortieId);
+}
+
+/** Image PNG du QR code d'un texte, en data-URI (affichage direct dans une balise img). */
+function qrDataUri($texte, $cellule = 8) {
+    require_once __DIR__ . '/qrcode_php.php';
+    $qr = QRCode::getMinimumQRCode($texte, QR_ERROR_CORRECT_LEVEL_M);
+    $nb = $qr->getModuleCount(); $marge = 4; $taille = ($nb + 2 * $marge) * $cellule;
+    $im = imagecreatetruecolor($taille, $taille);
+    imagefill($im, 0, 0, imagecolorallocate($im, 255, 255, 255));
+    $noir = imagecolorallocate($im, 15, 77, 38);
+    for ($r = 0; $r < $nb; $r++) for ($c = 0; $c < $nb; $c++) {
+        if ($qr->isDark($r, $c)) imagefilledrectangle($im, ($c + $marge) * $cellule, ($r + $marge) * $cellule, ($c + $marge + 1) * $cellule - 1, ($r + $marge + 1) * $cellule - 1, $noir);
+    }
+    ob_start(); imagepng($im); $png = ob_get_clean(); imagedestroy($im);
+    return 'data:image/png;base64,' . base64_encode($png);
 }
 
 /** Le super administrateur attribue le rôle « mg » (validation) ou « securite » (confirmation) à des comptes. */
