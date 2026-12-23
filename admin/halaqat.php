@@ -78,7 +78,7 @@ $params = [];
 if ($aucun) { $where = 'niveau_coran IS NULL'; }
 elseif ($filtre >= 1 && $filtre <= 4) { $where = 'niveau_coran = ?'; $params[] = $filtre; }
 else { $where = 'niveau_coran IS NOT NULL'; }
-$st = $pdo->prepare("SELECT matricule, nom_prenoms, genre, note_test, niveau_coran, niveau_coran_date, niveau_coran_par FROM seminaristes WHERE $where ORDER BY niveau_coran, genre, nom_prenoms");
+$st = $pdo->prepare("SELECT id, matricule, nom_prenoms, genre, note_test, niveau_coran, niveau_coran_date, niveau_coran_par FROM seminaristes WHERE $where ORDER BY niveau_coran, genre, nom_prenoms");
 $st->execute($params);
 $liste = $st->fetchAll(PDO::FETCH_ASSOC);
 $cpt = array_fill(1, 4, 0);
@@ -163,7 +163,7 @@ $base = $PARTAGE ? BASE_URL . '/l/' . $CODE_PARTAGE : BASE_URL . '/admin/halaqat
             <button type="button" class="btn btn-outline btn-sm btn-imprimer" onclick="window.print()">Imprimer</button>
         </div>
         <div class="table-wrap hq-tableau"><table>
-            <thead><tr><th>N°</th><th>Matricule</th><th>Nom et prénom(s)</th><th>Note du test</th><th>Niveau de Coran</th><th>Affecté par</th></tr></thead>
+            <thead><tr><th>N°</th><th>Matricule</th><th>Nom et prénom(s)</th><th>Note du test</th><th>Niveau de Coran</th><th>Affecté par</th><?php if ($aucun): ?><th>Affecter un niveau</th><?php endif; ?></tr></thead>
             <tbody>
             <?php
             // Dans chaque niveau : les masculins d'abord, puis les féminins, chacun sous son en-tête
@@ -177,11 +177,11 @@ $base = $PARTAGE ? BASE_URL . '/l/' . $CODE_PARTAGE : BASE_URL . '/admin/halaqat
                     foreach ($liste as $x) { if ((($x['niveau_coran'] ?: 'sans') . '|' . $libelleGenre($x['genre'] ?? '')) === $cle) $nbGroupe++; }
                     $titreNiveau = $r['niveau_coran'] ? HALAQAT_NIVEAUX[(int)$r['niveau_coran']] : 'Sans niveau';
             ?>
-                <tr class="hq-groupe"><td colspan="6"><strong><?= e($titreNiveau) ?></strong> — <?= e($libelleGenre($r['genre'] ?? '')) ?> (<?= $nbGroupe ?>)</td></tr>
+                <tr class="hq-groupe"><td colspan="<?= $aucun ? 7 : 6 ?>"><strong><?= e($titreNiveau) ?></strong> — <?= e($libelleGenre($r['genre'] ?? '')) ?> (<?= $nbGroupe ?>)</td></tr>
             <?php endif; ?>
-                <tr><td><?= $i + 1 ?></td><td class="mono"><?= e($r['matricule']) ?></td><td><strong><?= e($r['nom_prenoms']) ?></strong></td><td><?= $r['note_test'] !== null ? e($r['note_test']) . ' / 20' : '—' ?></td><td><?= $r['niveau_coran'] ? e(HALAQAT_NIVEAUX[(int)$r['niveau_coran']]) : '—' ?></td><td><?= e($r['niveau_coran_par']) ?><?= $r['niveau_coran_date'] ? ' · ' . e(date('d/m H:i', strtotime($r['niveau_coran_date']))) : '' ?></td></tr>
+                <tr><td><?= $i + 1 ?></td><td class="mono"><?= e($r['matricule']) ?></td><td><strong><?= e($r['nom_prenoms']) ?></strong></td><td><?= $r['note_test'] !== null ? e($r['note_test']) . ' / 20' : '—' ?></td><td><?= $r['niveau_coran'] ? e(HALAQAT_NIVEAUX[(int)$r['niveau_coran']]) : '—' ?></td><td><?= e($r['niveau_coran_par']) ?><?= $r['niveau_coran_date'] ? ' · ' . e(date('d/m H:i', strtotime($r['niveau_coran_date']))) : '' ?></td><?php if ($aucun): ?><td><div class="hq-niveaux"><?php foreach (HALAQAT_NIVEAUX as $k => $nm): ?><button type="button" class="btn btn-sm btn-outline hq-niv" data-id="<?= (int)$r['id'] ?>" data-n="<?= $k ?>"><?= e($nm) ?></button><?php endforeach; ?></div></td><?php endif; ?></tr>
             <?php endforeach; ?>
-            <?php if (!$liste): ?><tr><td colspan="6" class="text-center">Aucun séminariste dans cette liste.</td></tr><?php endif; ?>
+            <?php if (!$liste): ?><tr><td colspan="<?= $aucun ? 7 : 6 ?>" class="text-center">Aucun séminariste dans cette liste.</td></tr><?php endif; ?>
             </tbody>
         </table></div>
     </div>
@@ -213,7 +213,7 @@ $base = $PARTAGE ? BASE_URL . '/l/' . $CODE_PARTAGE : BASE_URL . '/admin/halaqat
     inp.addEventListener('input', function () { clearTimeout(t); t = setTimeout(chercher, 250); });
     document.getElementById('hqForm').addEventListener('submit', function () { clearTimeout(t); chercher(); });
     document.getElementById('hqRecharger').addEventListener('click', function () { location.reload(); });
-    res.addEventListener('click', function (e) {
+    document.addEventListener('click', function (e) {
         var sup = e.target.closest('button[data-retirer]');
         if (sup) {
             if (!confirm('Supprimer le niveau de cette personne ? (la fiche reste dans la base)')) return;
