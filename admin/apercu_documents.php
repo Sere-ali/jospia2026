@@ -24,8 +24,8 @@ $total = count($lignes);
 
 $parPage = $estBadge ? 12 : 4;
 $nbPages = max(1, (int)ceil($total / $parPage));
-$page = min($nbPages, max(1, (int)($_GET['page'] ?? 1)));
-$affiche = array_slice($lignes, ($page - 1) * $parPage, $parPage);
+$numPage = min($nbPages, max(1, (int)($_GET['page'] ?? 1)));
+$affiche = array_slice($lignes, ($numPage - 1) * $parPage, $parPage);
 
 $qsPdf = http_build_query(array_filter([
     'type' => ($estBadge ? 'badge_' : 'diplome_') . $groupe, 'tous' => 1,
@@ -67,9 +67,9 @@ require_once __DIR__ . '/../includes/admin_nav.php';
 
         <?php if ($nbPages > 1): ?>
             <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:18px;">
-                <?php if ($page > 1): ?><a class="btn btn-outline btn-sm" href="<?= e($base . '&page=' . ($page - 1)) ?>">&larr; Précédent</a><?php endif; ?>
-                <span>Page <?= $page ?> / <?= $nbPages ?></span>
-                <?php if ($page < $nbPages): ?><a class="btn btn-outline btn-sm" href="<?= e($base . '&page=' . ($page + 1)) ?>">Suivant &rarr;</a><?php endif; ?>
+                <?php if ($numPage > 1): ?><a class="btn btn-outline btn-sm" href="<?= e($base . '&page=' . ($numPage - 1)) ?>">&larr; Précédent</a><?php endif; ?>
+                <span>Page <?= $numPage ?> / <?= $nbPages ?></span>
+                <?php if ($numPage < $nbPages): ?><a class="btn btn-outline btn-sm" href="<?= e($base . '&page=' . ($numPage + 1)) ?>">Suivant &rarr;</a><?php endif; ?>
             </div>
         <?php endif; ?>
     </div>
