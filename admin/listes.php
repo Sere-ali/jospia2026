@@ -2,6 +2,22 @@
 require_once __DIR__ . '/../includes/init.php';
 exigerRole(['scientifique', 'admin', 'superadmin']);
 
+// Affecter le niveau d'entrée à quelqu'un qui a composé le test mais n'a pas encore de niveau
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'attribuer') {
+    $idA = (int)($_POST['id'] ?? 0);
+    $niveauA = (string)($_POST['niveau'] ?? '');
+    if ($idA > 0 && in_array($niveauA, nomsNiveaux(), true)) {
+        $nomA = $pdo->prepare("SELECT nom_prenoms FROM seminaristes WHERE id = ? AND test_complete = 1");
+        $nomA->execute([$idA]);
+        if ($nom = $nomA->fetchColumn()) {
+            $pdo->prepare("UPDATE seminaristes SET niveau_affecte = ? WHERE id = ?")->execute([$niveauA, $idA]);
+            journaliser($pdo, 'Niveau d\'entrée attribué', $nom . ' : ' . $niveauA);
+            $_SESSION['flash_succes'] = "Niveau « $niveauA » attribué à $nom.";
+        }
+    }
+    redirect('/admin/listes#niveau');
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'supprimer') {
     if (estSuperAdmin()) {
         $idS = (int)($_POST['id'] ?? 0);
@@ -31,10 +47,11 @@ uksort($parDortoir, function($a, $b) use ($ordreDortoirs) {
 $parNiveau = [];
 $stmt2 = $pdo->query("SELECT * FROM seminaristes ORDER BY niveau_affecte, nom_prenoms");
 foreach ($stmt2->fetchAll() as $s) {
-    $cle = $s['niveau_affecte'] ?: 'Test non composé';
+    // Test composé mais niveau pas encore attribué : ce n'est pas un test non composé
+    $cle = $s['niveau_affecte'] ?: ($s['test_complete'] ? 'Niveau à attribuer' : 'Test non composé');
     $parNiveau[$cle][] = $s;
 }
-$ordreNiveaux = array_merge(listeNiveaux(), ['Test non composé']);
+$ordreNiveaux = array_merge(listeNiveaux(), ['Niveau à attribuer', 'Test non composé']);
 uksort($parNiveau, function($a, $b) use ($ordreNiveaux) {
     $ia = array_search($a, $ordreNiveaux); $ia = $ia === false ? 99 : $ia;
     $ib = array_search($b, $ordreNiveaux); $ib = $ib === false ? 99 : $ib;
@@ -58,6 +75,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
             <button type="button" onclick="window.print()" class="btn btn-outline btn-sm" style="margin-left:auto;">Imprimer cette liste</button>
         </div>
 
+        <script>if (location.hash === '#niveau') { var o = document.querySelector('[data-onglet="niveau"]'); if (o) o.click(); }</script>
         <div data-panneau="dortoir">
             <?php foreach ($parDortoir as $nomDortoir => $liste): ?>
                 <div class="carte" style="margin-bottom:18px;">
@@ -123,6 +141,17 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                                     <td><?= e($s['dortoir']) ?></td>
                                     <td><?= e($s['contact']) ?></td>
                                     <td class="no-print" style="white-space:nowrap;">
+                                        <?php if ($nomNiveau === 'Niveau à attribuer'): ?>
+                                        <form method="post" action="<?= BASE_URL ?>/admin/listes" style="display:inline-flex;gap:6px;align-items:center;">
+                                            <input type="hidden" name="action" value="attribuer">
+                                            <input type="hidden" name="id" value="<?= (int)$s['id'] ?>">
+                                            <select name="niveau" required style="min-width:120px;">
+                                                <option value="">Choisir…</option>
+                                                <?php foreach (nomsNiveaux() as $nn): ?><option value="<?= e($nn) ?>"><?= e($nn) ?></option><?php endforeach; ?>
+                                            </select>
+                                            <button type="submit" class="btn btn-sm btn-primaire">Attribuer</button>
+                                        </form>
+                                        <?php endif; ?>
                                         <?php if (estAdmin()): ?>
                                         <a href="<?= BASE_URL ?>/admin/edit_seminariste?id=<?= (int)$s['id'] ?>" class="btn btn-sm btn-outline">Modifier</a>
                                         <?php endif; ?>
