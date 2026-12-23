@@ -1,8 +1,10 @@
 <?php
 $titrePage = "Connexion";
 require_once __DIR__ . '/includes/header.php';
+$suite = cheminApresConnexion($_POST['suite'] ?? $_GET['suite'] ?? '');
 
 if (estConnecte()) {
+    if ($suite !== '') redirect($suite);
     redirect(estAdmin() ? '/admin/dashboard' : (($_SESSION['compte']['role'] ?? '') === 'mg' ? '/admin/comite_manageriale' : '/espace/fiche'));
 }
 
@@ -39,6 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['compte_id'] = $compte['id'];
         $_SESSION['compte'] = $compte;
         if (in_array($compte['role'], ['admin', 'superadmin', 'finance', 'scientifique', 'securite', 'protocole', 'logistique'], true)) { journaliser($pdo, 'Connexion', '', $compte); }
+        if ($suite !== '') redirect($suite);
         redirect(in_array($compte['role'], ['admin','superadmin'], true) ? '/admin/dashboard' : ($compte['role'] === 'finance' ? '/finance/paiements' : ($compte['role'] === 'scientifique' ? '/admin/commission_scientifique' : ($compte['role'] === 'mg' ? '/admin/comite_manageriale' : ($compte['role'] === 'securite' ? '/securite/visiteurs' : ($compte['role'] === 'protocole' ? '/protocole/officiels' : ($compte['role'] === 'logistique' ? '/logistique/index' : '/espace/fiche')))))));
     } else {
         tentativeEchec($pdo, $cleEssais);
@@ -51,7 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <img src="<?= BASE_URL ?>/assets/img/logo.jpg" class="logo-login" alt="Logo JOSPIA">
         <h2>Connexion</h2>
         <?php if ($erreur): ?><div class="alert alert-erreur"><?= e($erreur) ?></div><?php endif; ?>
-        <form method="post" class="form-pro">
+        <form method="post" class="form-pro"><?php if ($suite !== ''): ?><input type="hidden" name="suite" value="<?= e($suite) ?>"><?php endif; ?>
             <div class="form-group">
                 <label>Identifiant (votre numéro sans 225, ou nom d'utilisateur)</label>
                 <input type="text" name="identifiant" required autofocus>

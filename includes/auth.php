@@ -27,9 +27,19 @@ function utilisateurCourant() {
     return $_SESSION['compte'] ?? null;
 }
 
+/** Chemin interne sûr (ex. /espace/sortie) pour revenir là après connexion, ou '' sinon. */
+function cheminApresConnexion($chemin) {
+    $chemin = (string)$chemin;
+    if ($chemin === '' || $chemin[0] !== '/' || strpos($chemin, '//') === 0 || strpos($chemin, '\\') !== false || preg_match('/[\x00-\x1F]/', $chemin)) return '';
+    return $chemin;
+}
+
 function exigerConnexion() {
     if (!estConnecte()) {
-        redirect('/login');
+        $ou = (string)($_SERVER['REQUEST_URI'] ?? '');
+        if (BASE_URL !== '' && strpos($ou, BASE_URL . '/') === 0) $ou = substr($ou, strlen(BASE_URL)); // redirect() rajoute BASE_URL
+        $ou = cheminApresConnexion($ou);
+        redirect('/login' . ($ou !== '' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' ? '?suite=' . urlencode($ou) : ''));
     }
     
     // Si l'utilisateur est un séminariste, on bloque l'accès aux pages protégées tant que son paiement n'est pas validé
