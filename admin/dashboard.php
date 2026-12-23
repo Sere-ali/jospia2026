@@ -5,7 +5,9 @@ require_once __DIR__ . '/../includes/finance_compta.php';
 $voirMontants = peutVoirMontants($pdo);
 
 $nbMembres = $pdo->query("SELECT COUNT(*) FROM membres_commission")->fetchColumn();
-$nbSeminaristes = $pdo->query("SELECT COUNT(*) FROM seminaristes")->fetchColumn();
+// Les séminaristes du dortoir Pépinière sont comptés à part
+$nbPepiniere = (int)$pdo->query("SELECT COUNT(*) FROM seminaristes WHERE dortoir = 'Pépinière'")->fetchColumn();
+$nbSeminaristes = (int)$pdo->query("SELECT COUNT(*) FROM seminaristes WHERE dortoir IS NULL OR dortoir <> 'Pépinière'")->fetchColumn();
 $nbTestsFaits = $pdo->query("SELECT COUNT(*) FROM seminaristes WHERE test_complete = 1")->fetchColumn();
 $nbHommes = $pdo->query("SELECT COUNT(*) FROM seminaristes WHERE genre='Masculin'")->fetchColumn();
 $nbFemmes = $pdo->query("SELECT COUNT(*) FROM seminaristes WHERE genre='Féminin'")->fetchColumn();
@@ -50,7 +52,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
         <div class="grid grid-3" style="margin-bottom:30px;">
             <div class="carte stat-card"><div class="chiffre"><?= $nbHommes ?></div><div class="label">Séminaristes hommes</div></div>
             <div class="carte stat-card"><div class="chiffre"><?= $nbFemmes ?></div><div class="label">Séminaristes femmes</div></div>
-            <div class="carte stat-card"><div class="chiffre">≤ <?= AGE_PEPINIERE_SEUIL ?> ans</div><div class="label">Seuil dortoir Pépinière</div></div>
+            <div class="carte stat-card"><div class="chiffre"><?= $nbPepiniere ?></div><div class="label">Pépinière (≤ <?= AGE_PEPINIERE_SEUIL ?> ans)</div></div>
         </div>
 
         <div class="section-titre" style="margin-top: 40px;">
