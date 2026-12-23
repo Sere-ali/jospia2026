@@ -981,9 +981,9 @@ function sortieJeton(PDO $pdo, $sortieId) {
     return $jeton;
 }
 
-/** URL de vérification d'une autorisation de sortie (contenue dans le QR code). */
+/** URL de suivi d'une demande de sortie (contenue dans le QR code). */
 function urlVerificationSortie(PDO $pdo, $sortieId) {
-    return urlSite() . '/securite/sortie_verifier?id=' . (int)$sortieId . '&k=' . sortieJeton($pdo, $sortieId);
+    return urlSite() . '/sortie_statut?id=' . (int)$sortieId . '&k=' . sortieJeton($pdo, $sortieId);
 }
 
 /** Image PNG du QR code d'un texte, en data-URI (affichage direct dans une balise img). */
