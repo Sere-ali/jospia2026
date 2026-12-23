@@ -2,6 +2,7 @@
 require_once __DIR__ . '/includes/init.php';
 require_once __DIR__ . '/includes/questionnaires.php';
 exigerRole(['seminariste']);
+testRepriseAutoPreparer($pdo);
 $u = utilisateurCourant();
 
 $stmt = $pdo->prepare("SELECT * FROM seminaristes WHERE id = ?");
@@ -10,7 +11,7 @@ $seminariste = $stmt->fetch();
 
 if (!$seminariste) { die("Fiche introuvable."); }
 
-if ($seminariste['test_complete']) {
+if ($seminariste['test_complete'] && empty($seminariste['reprise_autorisee'])) {
     redirect('/espace/fiche');
 }
 
@@ -71,6 +72,10 @@ $tempsEcoule = $tempsRestant <= 0;
 if ($_SERVER['REQUEST_METHOD'] === 'POST' || $tempsEcoule) {
     $bonnesReponses = 0;
     $totalQuestionsTirees = count($questions);
+    // Reprise autorisée : les anciennes réponses sont remplacées par celles de la nouvelle composition
+    if (!empty($seminariste['reprise_autorisee'])) {
+        $pdo->prepare("DELETE FROM reponses_test WHERE seminariste_id = ?")->execute([$seminariste['id']]);
+    }
     $insertReponse = $pdo->prepare("INSERT INTO reponses_test (seminariste_id, question_id, reponse_donnee, correcte) VALUES (?,?,?,?)");
     
     foreach ($questions as $i => $q) {
@@ -86,8 +91,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' || $tempsEcoule) {
     $note = round(($bonnesReponses / $totalQuestionsTirees) * 20, 2);
     $niveau = determinerNiveauTest($note);
 
-    $pdo->prepare("UPDATE seminaristes SET test_complete = 1, note_test = ?, niveau_affecte = ? WHERE id = ?")
+    $pdo->prepare("UPDATE seminaristes SET test_complete = 1, note_test = ?, niveau_affecte = ?, reprise_autorisee = 0 WHERE id = ?")
         ->execute([$note, $niveau, $seminariste['id']]);
+    if (!empty($seminariste['reprise_autorisee'])) journaliser($pdo, 'Test d\'entrée refait (reprise autorisée)', $seminariste['nom_prenoms'] . ' - ' . $note . '/20');
 
     unset($_SESSION[$cleSession]);
     $pdo->prepare("DELETE FROM parametres WHERE cle = ?")->execute([$cleSession]);

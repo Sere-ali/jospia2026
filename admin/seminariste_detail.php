@@ -7,6 +7,17 @@ $stmt = $pdo->prepare("SELECT * FROM seminaristes WHERE id = ?");
 $stmt->execute([$id]);
 $s = $stmt->fetch();
 if (!$s) { die("Séminariste introuvable."); }
+testRepriseAutoPreparer($pdo);
+
+// Autoriser / retirer la nouvelle composition du test d'entrée : réservé au superadmin.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['autoriser_reprise', 'retirer_reprise'], true)) {
+    if (!estSuperAdmin()) { http_response_code(403); die("Seul le superadmin peut autoriser à refaire le test d'entrée."); }
+    $autoriser = ($_POST['action'] === 'autoriser_reprise') ? 1 : 0;
+    $pdo->prepare("UPDATE seminaristes SET reprise_autorisee = ? WHERE id = ?")->execute([$autoriser, $id]);
+    journaliser($pdo, $autoriser ? "Reprise du test d'entrée autorisée" : "Reprise du test d'entrée retirée", $s['nom_prenoms']);
+    $_SESSION['flash_succes'] = $autoriser ? "Le séminariste peut refaire son test d'entrée depuis son espace." : "Autorisation retirée.";
+    redirect('/admin/seminariste_detail?id=' . $id);
+}
 
 $titrePage = "Détail - " . $s['nom_prenoms'];
 require_once __DIR__ . '/../includes/header.php';
@@ -37,6 +48,20 @@ require_once __DIR__ . '/../includes/admin_nav.php';
 
             <h3>Contact d'urgence</h3>
             <p><?= e($s['parent_nom']) ?> (<?= e($s['parent_lien']) ?>) - <?= e($s['parent_contact']) ?></p>
+
+            <?php if (!empty($_SESSION['flash_succes'])): ?><div class="alert alert-succes" style="margin-top:14px;"><?= e($_SESSION['flash_succes']) ?></div><?php unset($_SESSION['flash_succes']); endif; ?>
+            <?php if (estSuperAdmin() && $s['test_complete'] && $s['dortoir'] !== 'Pépinière'): ?>
+                <div class="carte" style="margin-top:16px;border:2px dashed var(--orange,#F77F00);">
+                    <strong>Refaire le test d'entrée</strong>
+                    <p style="margin:6px 0 12px;color:var(--texte-doux);">Réservé au superadmin. Tant que la reprise n'est pas utilisée, l'ancienne note et le niveau restent en place.</p>
+                    <?php if (!empty($s['reprise_autorisee'])): ?>
+                        <span class="pill pill-or">Reprise autorisée</span>
+                        <form method="post" style="display:inline;margin-left:8px;"><input type="hidden" name="_csrf" value="<?= e(csrfJeton()) ?>"><input type="hidden" name="action" value="retirer_reprise"><button class="btn btn-sm btn-outline">Retirer l'autorisation</button></form>
+                    <?php else: ?>
+                        <form method="post" onsubmit="return confirm('Autoriser ce séminariste à refaire son test d\'entrée ?');"><input type="hidden" name="_csrf" value="<?= e(csrfJeton()) ?>"><input type="hidden" name="action" value="autoriser_reprise"><button class="btn btn-or">Autoriser à refaire le test</button></form>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
 
             <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;">
                 <a href="<?= BASE_URL ?>/admin/download_fiche?id=<?= $s['id'] ?>" class="btn btn-primaire">Fiche d'inscription</a>

@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includes/init.php';
 exigerConnexion();
 $u = utilisateurCourant();
+testRepriseAutoPreparer($pdo);
 
 if (in_array($u['role'], ['admin','superadmin'], true) && !$u['membre_id'] && !$u['seminariste_id']) {
     redirect('/admin/dashboard');
@@ -131,8 +132,8 @@ require_once __DIR__ . '/../includes/header.php';
             <h3 style="display:flex;align-items:center;gap:10px;margin-top:0;"><span style="background:var(--orange,#F77F00);color:#fff;border-radius:8px;padding:4px 10px;font-size:.85rem;letter-spacing:1px;">IMPORTANT</span> Test d'entrée</h3>
             <?php if ($seminariste['dortoir'] === 'Pépinière'): ?>
                 <p style="color:var(--texte-doux);">Les séminaristes du sous-comité <strong>Pépinière</strong> ne composent pas de test d'entrée. Niveau : <span class="pill pill-vert">Pépinière</span></p>
-            <?php elseif (!$seminariste['test_complete']): ?>
-                <p>Vous n'avez pas encore composé le test d'entrée : <strong>20 questions, <?= (int)DUREE_TEST_MINUTES ?> minutes</strong>. Il détermine automatiquement votre niveau (<?= e(implode(', ', nomsNiveaux())) ?>).</p>
+            <?php elseif (!$seminariste['test_complete'] || !empty($seminariste['reprise_autorisee'])): ?>
+                <?php if (!empty($seminariste['reprise_autorisee'])): ?><p>La commission a autorisé une <strong>nouvelle composition</strong> de votre test d'entrée.</p><?php else: ?><p>Vous n'avez pas encore composé le test d'entrée : <strong>20 questions, <?= (int)DUREE_TEST_MINUTES ?> minutes</strong>. Il détermine automatiquement votre niveau (<?= e(implode(', ', nomsNiveaux())) ?>).</p><?php endif; ?>
                 <?php if (testOuvert($pdo)): ?>
                     <a href="<?= BASE_URL ?>/quiz" class="btn btn-or btn-block" style="font-size:1.15rem;padding:16px 20px;font-weight:800;">Composer le test d'entrée maintenant →</a>
                     <p class="help-text" style="margin-top:8px;">Le chrono démarre dès l'ouverture. Prévoyez <?= (int)DUREE_TEST_MINUTES ?> minutes sans interruption.</p>

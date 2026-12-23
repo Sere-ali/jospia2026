@@ -969,6 +969,18 @@ function sortiesPreparer(PDO $pdo) {
 }
 
 /** Jeton secret d'une autorisation de sortie (créé à la demande), utilisé dans le QR code. */
+/** Autorisation (donnée par le superadmin uniquement) de refaire le test d'entrée. */
+function testRepriseAutoPreparer(PDO $pdo) {
+    static $ok = false;
+    if ($ok) return;
+    $ok = true;
+    try {
+        if (!$pdo->query("SHOW COLUMNS FROM seminaristes LIKE 'reprise_autorisee'")->fetch()) {
+            $pdo->exec("ALTER TABLE seminaristes ADD COLUMN reprise_autorisee TINYINT NOT NULL DEFAULT 0");
+        }
+    } catch (Throwable $e) { error_log('Migration reprise test : ' . $e->getMessage()); }
+}
+
 function sortieJeton(PDO $pdo, $sortieId) {
     sortiesPreparer($pdo);
     $st = $pdo->prepare("SELECT jeton FROM sorties WHERE id = ?");
