@@ -627,7 +627,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var chemin = location.pathname;
     if (!PAGES_LIVE.test(chemin)) return;
     var ACTIONS = ['supprimer', 'desactiver', 'publier', 'nouveau', 'activer', 'reinit'];
-    var enCours = false, delai = 2000, minuteur = null;
+    var enCours = false, delai = 2000, minuteur = null, inactif = 0;
 
     function zone() { return document.getElementById('contenu-page'); }
 
@@ -734,7 +734,7 @@ document.addEventListener('DOMContentLoaded', function () {
             })
             .then(function (h) {
                 if (!h) return;
-                delai = h.length > 400000 ? 5000 : 2000; // grandes listes : un peu moins souvent
+                var base = h.length > 400000 ? 5000 : 2000; // grandes listes : un peu moins souvent
                 var doc = new DOMParser().parseFromString(h, 'text/html');
                 // menu du haut : suit le rôle de la personne (changé par un administrateur)
                 var navA = document.getElementById('menu-principal'), navN = doc.getElementById('menu-principal');
@@ -742,7 +742,10 @@ document.addEventListener('DOMContentLoaded', function () {
                     var liens = function (n) { return [].map.call(n.querySelectorAll('a'), function (a) { return a.getAttribute('href') + '|' + a.textContent.trim(); }).join(';'); };
                     if (liens(navA) !== liens(navN)) navA.innerHTML = navN.innerHTML;
                 }
-                appliquer(doc);
+                // Rien n'a changé : on espace les vérifications (2 s, puis 4 s, puis 10 s), pour alléger le serveur
+                var change = appliquer(doc);
+                inactif = change ? 0 : inactif + 1;
+                delai = inactif < 3 ? base : (inactif < 10 ? base * 2 : 10000);
             })
             .catch(function () {})
             .then(function () { enCours = false; planifier(); });
