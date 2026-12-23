@@ -379,17 +379,21 @@ function pdfJpeg($im, $qualite = 88) {
 }
 
 /**
- * Badges : 4 par page A4 (2 x 2, cases A6 de 105 x 148,5 mm), repères de découpe en pointillés.
+ * Badges : 4 par page A4 (2 x 2, cases A6 de 105 x 148,5 mm), ou 6 par page (2 x 3) avec $parPage = 6 ; repères de découpe en pointillés.
  * $generateur : fonction(array $ligne) => ressource GD ; $lignes : liste de lignes SQL.
  */
-function pdfBadgesA4(array $lignes, callable $generateur, $nomFichier, $lr = 904, $hr = 1280) {
+function pdfBadgesA4(array $lignes, callable $generateur, $nomFichier, $lr = 904, $hr = 1280, $parPage = 4) {
     @set_time_limit(600);
     @ini_set('memory_limit', '512M');
     $pdf = new PdfFlux($nomFichier);
     $A4w = 595.28; $A4h = 841.89;
-    $cw = $A4w / 2; $ch = $A4h / 2;
+    // 2 colonnes ; 2 rangées (4 par page) ou 3 rangées (6 par page)
+    $rangees = intdiv($parPage, 2);
+    $cw = $A4w / 2; $ch = $A4h / $rangees;
     $marge = 12; // points
-    foreach (array_chunk($lignes, 4) as $groupe) {
+    $guides = [[$cw, 0, $cw, $A4h]];
+    for ($r = 1; $r < $rangees; $r++) { $guides[] = [0, $r * $ch, $A4w, $r * $ch]; }
+    foreach (array_chunk($lignes, $parPage) as $groupe) {
         $images = [];
         foreach ($groupe as $i => $ligne) {
             $im = $generateur($ligne);
@@ -404,7 +408,7 @@ function pdfBadgesA4(array $lignes, callable $generateur, $nomFichier, $lr = 904
             $y = $rang * $ch + ($ch - $h) / 2;
             $images[] = [$jpeg, $wpx, $hpx, $x, $y, $w, $h];
         }
-        $pdf->page($A4w, $A4h, $images, [[$cw, 0, $cw, $A4h], [0, $ch, $A4w, $ch]]);
+        $pdf->page($A4w, $A4h, $images, $guides);
     }
     if (!$lignes) { $pdf->page($A4w, $A4h, []); }
     $pdf->fin();
