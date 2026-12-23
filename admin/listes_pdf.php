@@ -19,12 +19,12 @@ $st->execute($params);
 $lignes = $st->fetchAll(PDO::FETCH_ASSOC);
 
 $titreNiveau = $niveau === 'none' ? 'Sans niveau' : ($niveau !== '' ? $niveau : 'Tous niveaux');
-$titreGenre = $genre === 'garcons' ? 'Garçons' : ($genre === 'filles' ? 'Filles' : 'Tous');
+$titreGenre = $genre === 'garcons' ? 'Frères' : ($genre === 'filles' ? 'Sœurs' : 'Tous');
 $titre = 'Niveau ' . $titreNiveau . ' — ' . $titreGenre;
 $nomFichier = 'Liste_' . preg_replace('/[^A-Za-z0-9]+/', '_', $titreNiveau . '_' . $titreGenre) . '.pdf';
 
 const LP_DPI = 150;
-$W = 1240; $H = 1754; // A4 à 150 dpi
+$W = 1754; $H = 1240; // A4 paysage à 150 dpi
 $police = 'tinos-latin-400-normal.ttf';
 $policeGras = 'tinos-latin-700-normal.ttf';
 $titrePolice = 'barlow-latin-800-normal.ttf';
@@ -32,13 +32,13 @@ $vert = [30, 122, 61]; $vertFonce = [15, 77, 38]; $teinte = [234, 245, 238]; $no
 
 // Colonnes (x de départ, largeur, titre, alignement)
 $colonnes = [
-    ['x' => 60, 'w' => 60, 'titre' => 'N°', 'align' => 'g'],
-    ['x' => 120, 'w' => 150, 'titre' => 'Matricule', 'align' => 'g'],
-    ['x' => 270, 'w' => 470, 'titre' => 'Nom et prénom(s)', 'align' => 'g'],
-    ['x' => 740, 'w' => 100, 'titre' => 'Note /20', 'align' => 'c'],
-    ['x' => 840, 'w' => 110, 'titre' => 'Section', 'align' => 'g'],
-    ['x' => 950, 'w' => 110, 'titre' => 'Dortoir', 'align' => 'g'],
-    ['x' => 1060, 'w' => 120, 'titre' => 'Contact', 'align' => 'g'],
+    ['x' => 60, 'w' => 80, 'titre' => 'N°', 'align' => 'g'],
+    ['x' => 140, 'w' => 220, 'titre' => 'Matricule', 'align' => 'g'],
+    ['x' => 360, 'w' => 640, 'titre' => 'Nom et prénom(s)', 'align' => 'g'],
+    ['x' => 1000, 'w' => 130, 'titre' => 'Note /20', 'align' => 'c'],
+    ['x' => 1130, 'w' => 150, 'titre' => 'Section', 'align' => 'g'],
+    ['x' => 1280, 'w' => 170, 'titre' => 'Dortoir', 'align' => 'g'],
+    ['x' => 1450, 'w' => 240, 'titre' => 'Contact', 'align' => 'g'],
 ];
 
 /** Texte réduit jusqu'à tenir dans la largeur donnée. */
@@ -66,7 +66,7 @@ $entete = function ($im, $page, $total) use ($titre, $lignes, $vert, $vertFonce,
 };
 
 // Mise en page : d'abord le nombre de pages, puis le dessin
-$parPage = 30; $hauteurLigne = 48; $yEntete = 280;
+$parPage = 17; $hauteurLigne = 48; $yEntete = 280;
 $morceaux = array_chunk($lignes ?: [null], $parPage);
 $total = count($morceaux);
 
@@ -106,9 +106,9 @@ foreach ($morceaux as $numPage => $groupe) {
         $y += $hauteurLigne;
     }
     // Pied de page
-    pdfEcrire($im, 18, 60, $H - 50, imagecolorallocate($im, 91, 107, 97), $police, 'JOSPIA 2026 — Journées Spirituelles Islamiques d\'Anyama — Document de la commission scientifique');
+    pdfEcrire($im, 18, 60, $H - 40, imagecolorallocate($im, 91, 107, 97), $police, 'JOSPIA 2026 — Journées Spirituelles Islamiques d\'Anyama — Document de la commission scientifique');
     $jpeg = pdfJpeg($im, 90);
-    $pdf->page(595.28, 841.89, [[$jpeg, $W, $H, 0, 0, 595.28, 841.89]]);
+    $pdf->page(841.89, 595.28, [[$jpeg, $W, $H, 0, 0, 841.89, 595.28]]);
     imagedestroy($im);
 }
 $pdf->fin();

@@ -103,13 +103,13 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                         <a href="<?= BASE_URL ?>/admin/listes_pdf?niveau=<?= urlencode($nomNiveau === 'Test non composé' ? 'none' : $nomNiveau) ?>&genre=tous" class="btn btn-sm btn-primaire no-print" style="margin-left:8px;">PDF tout le niveau</a></h3>
                     <?php
                     // Dans chaque niveau : les garçons d'abord, puis les filles, chacun dans son tableau
-                    $parGenre = ['Garçons' => [], 'Filles' => []];
-                    foreach ($liste as $s) { $parGenre[stripos((string)$s['genre'], 'f') === 0 ? 'Filles' : 'Garçons'][] = $s; }
+                    $parGenre = ['Frères' => [], 'Sœurs' => []];
+                    foreach ($liste as $s) { $parGenre[stripos((string)$s['genre'], 'f') === 0 ? 'Sœurs' : 'Frères'][] = $s; }
                     foreach ($parGenre as $libelleGenre => $listeGenre):
                         if (!$listeGenre) continue;
                     ?>
                     <h4 style="margin:14px 0 6px;"><?= e($libelleGenre) ?> <span class="pill pill-vert"><?= count($listeGenre) ?></span>
-                        <a href="<?= BASE_URL ?>/admin/listes_pdf?niveau=<?= urlencode($nomNiveau === 'Test non composé' ? 'none' : $nomNiveau) ?>&genre=<?= $libelleGenre === 'Garçons' ? 'garcons' : 'filles' ?>" class="btn btn-sm btn-outline no-print" style="margin-left:8px;">Télécharger en PDF</a></h4>
+                        <a href="<?= BASE_URL ?>/admin/listes_pdf?niveau=<?= urlencode($nomNiveau === 'Test non composé' ? 'none' : $nomNiveau) ?>&genre=<?= $libelleGenre === 'Frères' ? 'garcons' : 'filles' ?>" class="btn btn-sm btn-outline no-print" style="margin-left:8px;">Télécharger en PDF</a></h4>
                     <div class="table-wrap" style="box-shadow:none;">
                         <table data-titre="<?= e($nomNiveau . ' - ' . $libelleGenre) ?>">
                             <thead><tr><th>Matricule</th><th>Nom et prénoms</th><th>Note /20</th><th>Section</th><th>Dortoir</th><th>Contact</th><th></th></tr></thead>
