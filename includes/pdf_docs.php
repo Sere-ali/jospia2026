@@ -487,49 +487,70 @@ function pdfBulletin(PDO $pdo, array $s) {
     }
     $y += $ph + 22;
 
-    // notes
-    $st = $pdo->prepare("SELECT m.nom, m.note_max, n.note FROM matieres m LEFT JOIN notes n ON n.matiere_id = m.id AND n.seminariste_id = ? ORDER BY m.ordre, m.nom");
-    $st->execute([$s['id']]);
-    $lignes = $st->fetchAll();
-    $somme = 0; $nb = 0;
-    foreach ($lignes as $l) { if ($l['note'] !== null) { $somme += ((float)$l['note'] / (float)$l['note_max']) * 20; $nb++; } }
-    $moy = $nb ? round($somme / $nb, 2) : null;
+    // notes (même calcul que l'affichage web : bulletin_calcul.php)
+    require_once __DIR__ . '/bulletin_calcul.php';
+    $lignes = bulletinLignes($pdo, $s);
+    $moy = bulletinMoyenne($lignes);
+    [$rang, $nbClasses] = bulletinRang($pdo, $s['id'], $moy);
+    $totalCoef = array_sum(array_column($lignes, 'coef'));
+    $totalProduit = 0.0; foreach ($lignes as $l) { if ($l['produit'] !== null) $totalProduit += $l['produit']; }
+    $fmtN = function ($v) { return rtrim(rtrim(number_format((float)$v, 2, ',', ''), '0'), ','); };
 
     $bas = $H - 225; // zone moyenne
     $dispo = $bas - $y - 8;
-    $n = max(1, count($lignes)) + 1;
+    $n = max(1, count($lignes)) + 2; // + en-tête + total
     $rh = (int)max(22, min(50, floor($dispo / $n)));
     $fs = $rh >= 44 ? 24 : ($rh >= 34 ? 21 : ($rh >= 28 ? 18 : 15));
-    $x0 = 46; $x1 = $W - 46; $cols = [$x0, $x0 + 300, $x0 + 405, $x0 + 530, $x1];
+    $x0 = 46; $x1 = $W - 46;
+    // Colonnes en proportion de la largeur : Matière | Note/20 | Coef. | Note×Coef | Appréciation
+    $larg = $x1 - $x0;
+    $cols = [$x0, $x0 + (int)($larg * 0.40), $x0 + (int)($larg * 0.55), $x0 + (int)($larg * 0.67), $x0 + (int)($larg * 0.82)];
+    $fsEnt = min($fs, 17);
     imagefilledrectangle($im, $x0, $y, $x1, $y + $rh, $vert);
-    foreach (['Matière', 'Note', 'Barème', 'Appréciation'] as $i => $t) {
-        pdfEcrire($im, $fs, $cols[$i] + 14, pdfBaseline('barlow-latin-700-normal.ttf', $fs, $y + $rh / 2), $blanc, 'barlow-latin-700-normal.ttf', $t);
+    foreach (['Matière', 'Note /20', 'Coef.', 'Note×Coef', 'Appréciation'] as $i => $t) {
+        pdfEcrire($im, $fsEnt, $cols[$i] + 10, pdfBaseline('barlow-latin-700-normal.ttf', $fsEnt, $y + $rh / 2), $blanc, 'barlow-latin-700-normal.ttf', $t);
     }
+    // taille commune des noms de matières : la plus grande qui tient dans la colonne
+    $tnNom = $fs;
+    foreach ($lignes as $l) { while ($tnNom > 12 && pdfLargeurTexte($tnNom, 'tinos-latin-700-normal.ttf', (string)$l['nom']) > $cols[1] - $cols[0] - 22) $tnNom--; }
     $yy = $y + $rh;
     foreach ($lignes as $k => $l) {
         if ($k % 2 === 0) imagefilledrectangle($im, $x0, $yy, $x1, $yy + $rh, $teinte);
         imageline($im, $x0, $yy + $rh, $x1, $yy + $rh, $ligne);
         $cy = $yy + $rh / 2; $base = pdfBaseline('tinos-latin-700-normal.ttf', $fs, $cy);
-        pdfEcrire($im, $fs, $cols[0] + 14, $base, $noir, 'tinos-latin-700-normal.ttf', $l['nom']);
-        if ($l['note'] !== null) {
-            [$app, $coul] = appreciationNote(((float)$l['note'] / (float)$l['note_max']) * 20);
+        $tn = $tnNom;
+        $base = pdfBaseline('tinos-latin-700-normal.ttf', $tn, $cy);
+        pdfEcrire($im, $tn, $cols[0] + 12, $base, $noir, 'tinos-latin-700-normal.ttf', $l['nom']);
+        pdfEcrire($im, $fs, $cols[2] + 12, $base, $gris, 'tinos-latin-400-normal.ttf', $fmtN($l['coef']));
+        if ($l['sur20'] !== null) {
+            [$app, $coul] = appreciationNote($l['sur20']);
             $c = $coul === 'vert' ? $vert : ($coul === 'or' ? $or : $rouge);
-            pdfEcrire($im, $fs, $cols[1] + 14, $base, $noir, 'tinos-latin-700-normal.ttf', rtrim(rtrim(number_format((float)$l['note'], 2, ',', ''), '0'), ','));
-            pdfEcrire($im, $fs, $cols[3] + 14, $base, $c, 'tinos-latin-700-normal.ttf', $app);
+            pdfEcrire($im, $fs, $cols[1] + 12, $base, $noir, 'tinos-latin-700-normal.ttf', $fmtN($l['sur20']));
+            pdfEcrire($im, $fs, $cols[3] + 12, $base, $noir, 'tinos-latin-700-normal.ttf', $fmtN($l['produit']));
+            pdfEcrire($im, $fs, $cols[4] + 12, $base, $c, 'tinos-latin-700-normal.ttf', $app);
         } else {
-            pdfEcrire($im, $fs, $cols[1] + 14, $base, $gris, 'tinos-latin-400-normal.ttf', '-');
-            pdfEcrire($im, $fs, $cols[3] + 14, $base, $gris, 'tinos-latin-400-normal.ttf', 'Non noté');
+            pdfEcrire($im, $fs, $cols[1] + 12, $base, $gris, 'tinos-latin-400-normal.ttf', '-');
+            pdfEcrire($im, $fs, $cols[3] + 12, $base, $gris, 'tinos-latin-400-normal.ttf', '-');
+            pdfEcrire($im, $fs, $cols[4] + 12, $base, $gris, 'tinos-latin-400-normal.ttf', 'Non noté');
         }
-        pdfEcrire($im, $fs, $cols[2] + 14, $base, $gris, 'tinos-latin-400-normal.ttf', '/ ' . rtrim(rtrim(number_format((float)$l['note_max'], 2, ',', ''), '0'), ','));
         $yy += $rh;
     }
+    // ligne TOTAL
+    imagefilledrectangle($im, $x0, $yy, $x1, $yy + $rh, $teinte);
+    imageline($im, $x0, $yy + $rh, $x1, $yy + $rh, $ligne);
+    $baseT = pdfBaseline('barlow-latin-800-normal.ttf', $fs, $yy + $rh / 2);
+    pdfEcrire($im, $fs, $cols[0] + 12, $baseT, $noir, 'barlow-latin-800-normal.ttf', 'TOTAL');
+    pdfEcrire($im, $fs, $cols[2] + 12, $baseT, $noir, 'barlow-latin-800-normal.ttf', $fmtN($totalCoef));
+    if ($moy !== null) pdfEcrire($im, $fs, $cols[3] + 12, $baseT, $noir, 'barlow-latin-800-normal.ttf', $fmtN($totalProduit));
+    $yy += $rh;
     if (!$lignes) { pdfEcrire($im, $fs, $x0 + 14, pdfBaseline('tinos-latin-400-normal.ttf', $fs, $yy + $rh / 2), $gris, 'tinos-latin-400-normal.ttf', 'Aucune matière définie.'); }
 
-    // moyenne générale
+    // moyenne générale et rang
     $by = $H - 200; $bh = 128;
     imagefilledrectangle($im, $x0, $by, $x1, $by + $bh, $orange);
     imagefilledrectangle($im, $x0, $by, $x0 + 8, $by + $bh, $vertF);
-    $txt = $moy !== null ? 'Moyenne générale : ' . number_format($moy, 2, ',', ' ') . ' / 20' : 'Moyenne : en attente de notes';
+    $txt = $moy !== null ? 'Moyenne générale : ' . $fmtN($moy) . ' / 20' : 'Moyenne : en attente de notes';
+    if ($rang !== null) $txt .= '    Rang : ' . $rang . ' / ' . $nbClasses;
     pdfTexteBoite($im, 1, 'barlow-latin-800-normal.ttf', 36, 0.9, $txt, $x0 + 10, $by + 14, $x1 - $x0 - 20, 56, $blanc, true);
     if ($moy !== null) {
         pdfTexteBoite($im, 1, 'barlow-latin-800-normal.ttf', 30, 0.9, 'Mention : ' . appreciationNote($moy)[0], $x0 + 10, $by + 70, $x1 - $x0 - 20, 48, $blanc, true);

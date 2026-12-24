@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__ . '/../includes/init.php';
+require_once __DIR__ . '/../includes/bulletin_calcul.php';
+bulletinPreparer($pdo);
 exigerRole(['scientifique', 'superadmin']);
 
 $erreurs = [];
@@ -21,16 +23,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id = (int)($_POST['id'] ?? 0);
     $nom = trim($_POST['nom'] ?? '');
     $noteMax = (float)($_POST['note_max'] ?? 20);
+    $coef = bulletinCoef($_POST['coef'] ?? 1);
     $ordre = (int)($_POST['ordre'] ?? 0);
 
     if ($nom === '' || $noteMax <= 0) {
         $erreurs[] = "Le nom et le barème (note maximale) sont obligatoires.";
     } else {
         if ($id > 0) {
-            $pdo->prepare("UPDATE matieres SET nom=?, note_max=?, ordre=? WHERE id=?")->execute([$nom, $noteMax, $ordre, $id]);
+            $pdo->prepare("UPDATE matieres SET nom=?, note_max=?, coef=?, ordre=? WHERE id=?")->execute([$nom, $noteMax, $coef, $ordre, $id]);
             $succes = "Matière modifiée.";
         } else {
-            $pdo->prepare("INSERT INTO matieres (nom, note_max, ordre) VALUES (?,?,?)")->execute([$nom, $noteMax, $ordre]);
+            $pdo->prepare("INSERT INTO matieres (nom, note_max, coef, ordre) VALUES (?,?,?,?)")->execute([$nom, $noteMax, $coef, $ordre]);
             $succes = "Matière ajoutée."; $_POST = [];
         }
     }
@@ -91,6 +94,10 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                         <label>Note maximale (barème)</label>
                         <input type="number" step="0.5" name="note_max" required value="<?= e($matiereEnEdition['note_max'] ?? '20') ?>">
                     </div>
+                    <div class="form-group">
+                        <label>Coefficient</label>
+                        <input type="number" step="0.5" min="0.5" name="coef" required value="<?= e($matiereEnEdition['coef'] ?? '1') ?>">
+                    </div>
                 </div>
                 <div class="form-group" style="max-width:200px;">
                     <label>Ordre d'affichage</label>
@@ -109,7 +116,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                     <tr>
                         <td><?= e($m['ordre']) ?></td>
                         <td><?= e($m['nom']) ?></td>
-                        <td>/ <?= e($m['note_max']) ?></td>
+                        <td>/ <?= e($m['note_max']) ?> · coef <?= e(rtrim(rtrim(number_format((float)$m['coef'], 2, ',', ''), '0'), ',')) ?></td>
                         <td style="white-space:nowrap;">
                             <a href="<?= BASE_URL ?>/admin/matieres?modifier=<?= $m['id'] ?>" class="btn btn-sm btn-outline">Modifier</a>
                             <?php if (estSuperAdmin()): ?><a href="<?= BASE_URL ?>/admin/matieres?supprimer=<?= $m['id'] ?>&amp;_csrf=<?= e(csrfJeton()) ?>" class="btn btn-sm btn-danger" onclick="return confirm('Supprimer cette matière ? Les notes associées seront aussi supprimées.')">Supprimer</a><?php endif; ?>
