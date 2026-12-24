@@ -20,10 +20,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     elseif (strlen($contenu) > 3000) $erreurs[] = "Votre message est trop long.";
 
     if (empty($erreurs)) {
-        // Anonymat : aucun lien vers le séminariste n'est conservé.
-        $pdo->exec("ALTER TABLE critiques MODIFY seminariste_id INT NULL");
-        $pdo->prepare("INSERT INTO critiques (seminariste_id, commission, contenu) VALUES (NULL,?,?)")
-            ->execute([$commission, $contenu]);
+        // L'auteur est enregistré, mais seul le super administrateur principal peut le voir.
+        $pdo->prepare("INSERT INTO critiques (seminariste_id, commission, contenu) VALUES (?,?,?)")
+            ->execute([(int)$seminariste['id'], $commission, $contenu]);
         $succes = "Votre critique a été envoyée à la commission $commission. Merci pour votre retour !"; $_POST = [];
     }
 }
