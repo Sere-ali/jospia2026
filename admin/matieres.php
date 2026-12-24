@@ -24,16 +24,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $nom = trim($_POST['nom'] ?? '');
     $noteMax = (float)($_POST['note_max'] ?? 20);
     $coef = bulletinCoef($_POST['coef'] ?? 1);
+    $auBulletin = isset($_POST['au_bulletin']) ? 1 : 0;
     $ordre = (int)($_POST['ordre'] ?? 0);
 
     if ($nom === '' || $noteMax <= 0) {
         $erreurs[] = "Le nom et le barème (note maximale) sont obligatoires.";
     } else {
         if ($id > 0) {
-            $pdo->prepare("UPDATE matieres SET nom=?, note_max=?, coef=?, ordre=? WHERE id=?")->execute([$nom, $noteMax, $coef, $ordre, $id]);
+            $pdo->prepare("UPDATE matieres SET nom=?, note_max=?, coef=?, ordre=?, au_bulletin=? WHERE id=?")->execute([$nom, $noteMax, $coef, $ordre, $auBulletin, $id]);
             $succes = "Matière modifiée.";
         } else {
-            $pdo->prepare("INSERT INTO matieres (nom, note_max, coef, ordre) VALUES (?,?,?,?)")->execute([$nom, $noteMax, $coef, $ordre]);
+            $pdo->prepare("INSERT INTO matieres (nom, note_max, coef, ordre, au_bulletin) VALUES (?,?,?,?,?)")->execute([$nom, $noteMax, $coef, $ordre, $auBulletin]);
             $succes = "Matière ajoutée."; $_POST = [];
         }
     }
@@ -98,6 +99,9 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                         <label>Coefficient</label>
                         <input type="number" step="0.5" min="0.5" name="coef" required value="<?= e($matiereEnEdition['coef'] ?? '1') ?>">
                     </div>
+                    <div class="form-group">
+                        <label style="display:flex;gap:8px;align-items:center;"><input type="checkbox" name="au_bulletin" value="1" <?= (!isset($matiereEnEdition) || !empty($matiereEnEdition['au_bulletin'])) ? 'checked' : '' ?>> Afficher sur le bulletin</label>
+                    </div>
                 </div>
                 <div class="form-group" style="max-width:200px;">
                     <label>Ordre d'affichage</label>
@@ -116,7 +120,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                     <tr>
                         <td><?= e($m['ordre']) ?></td>
                         <td><?= e($m['nom']) ?></td>
-                        <td>/ <?= e($m['note_max']) ?> · coef <?= e(rtrim(rtrim(number_format((float)$m['coef'], 2, ',', ''), '0'), ',')) ?></td>
+                        <td>/ <?= e($m['note_max']) ?> · <?= empty($m['au_bulletin']) ? '<em>hors bulletin</em> · ' : '' ?>coef <?= e(rtrim(rtrim(number_format((float)$m['coef'], 2, ',', ''), '0'), ',')) ?></td>
                         <td style="white-space:nowrap;">
                             <a href="<?= BASE_URL ?>/admin/matieres?modifier=<?= $m['id'] ?>" class="btn btn-sm btn-outline">Modifier</a>
                             <?php if (estSuperAdmin()): ?><a href="<?= BASE_URL ?>/admin/matieres?supprimer=<?= $m['id'] ?>&amp;_csrf=<?= e(csrfJeton()) ?>" class="btn btn-sm btn-danger" onclick="return confirm('Supprimer cette matière ? Les notes associées seront aussi supprimées.')">Supprimer</a><?php endif; ?>

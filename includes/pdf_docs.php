@@ -496,7 +496,7 @@ function pdfBulletin(PDO $pdo, array $s) {
     $totalProduit = 0.0; foreach ($lignes as $l) { if ($l['produit'] !== null) $totalProduit += $l['produit']; }
     $fmtN = function ($v) { return rtrim(rtrim(number_format((float)$v, 2, ',', ''), '0'), ','); };
 
-    $bas = $H - 225; // zone moyenne
+    $bas = $H - 300; // zone du tableau (laisse la place aux observations)
     $dispo = $bas - $y - 8;
     $n = max(1, count($lignes)) + 2; // + en-tête + total
     $rh = (int)max(22, min(50, floor($dispo / $n)));
@@ -545,8 +545,13 @@ function pdfBulletin(PDO $pdo, array $s) {
     $yy += $rh;
     if (!$lignes) { pdfEcrire($im, $fs, $x0 + 14, pdfBaseline('tinos-latin-400-normal.ttf', $fs, $yy + $rh / 2), $gris, 'tinos-latin-400-normal.ttf', 'Aucune matière définie.'); }
 
+    // observations de la commission (zone vide à remplir à la main)
+    $oy = $H - 290; $oh = 70;
+    imagerectangle($im, $x0, $oy, $x1, $oy + $oh, $ligne);
+    pdfEcrire($im, 15, $x0 + 10, $oy + 8, $gris, 'tinos-latin-400-normal.ttf', 'Observations de la commission :');
+
     // moyenne générale et rang
-    $by = $H - 200; $bh = 128;
+    $by = $H - 200; $bh = 112;
     imagefilledrectangle($im, $x0, $by, $x1, $by + $bh, $orange);
     imagefilledrectangle($im, $x0, $by, $x0 + 8, $by + $bh, $vertF);
     $txt = $moy !== null ? 'Moyenne générale : ' . $fmtN($moy) . ' / 20' : 'Moyenne : en attente de notes';
@@ -555,6 +560,10 @@ function pdfBulletin(PDO $pdo, array $s) {
     if ($moy !== null) {
         pdfTexteBoite($im, 1, 'barlow-latin-800-normal.ttf', 30, 0.9, 'Mention : ' . appreciationNote($moy)[0], $x0 + 10, $by + 70, $x1 - $x0 - 20, 48, $blanc, true);
     }
+    // signature de la commission, sous le bloc de moyenne
+    $sig = 'La Commission Scientifique';
+    $sw = pdfLargeurTexte(16, 'tinos-latin-700-normal.ttf', $sig);
+    pdfEcrire($im, 16, $x1 - $sw, $H - 72, $noir, 'tinos-latin-700-normal.ttf', $sig);
     $pied = EVENT_FULL . ' - bulletin généré automatiquement';
     $fw = pdfLargeurTexte(15, 'tinos-latin-400-normal.ttf', $pied);
     pdfEcrire($im, 15, ($W - $fw) / 2, $H - 32, $gris, 'tinos-latin-400-normal.ttf', $pied);

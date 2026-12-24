@@ -15,6 +15,17 @@ function bulletinPreparer(PDO $pdo) {
         if (!$pdo->query("SHOW COLUMNS FROM matieres LIKE 'coef'")->fetch()) {
             $pdo->exec("ALTER TABLE matieres ADD COLUMN coef DECIMAL(5,2) NOT NULL DEFAULT 1");
         }
+        if (!$pdo->query("SHOW COLUMNS FROM matieres LIKE 'au_bulletin'")->fetch()) {
+            $pdo->exec("ALTER TABLE matieres ADD COLUMN au_bulletin TINYINT NOT NULL DEFAULT 1");
+            // Matières de la maquette : ajoutées une seule fois, si elles n'existent pas encore
+            foreach ([['Test de sortie', 2, 1], ['Conduite', 1, 2]] as [$nom, $coef, $ordre]) {
+                $existe = $pdo->prepare("SELECT COUNT(*) FROM matieres WHERE nom = ?");
+                $existe->execute([$nom]);
+                if (!$existe->fetchColumn()) {
+                    $pdo->prepare("INSERT INTO matieres (nom, note_max, coef, ordre, au_bulletin) VALUES (?, 20, ?, ?, 1)")->execute([$nom, $coef, $ordre]);
+                }
+            }
+        }
     } catch (Throwable $e) { error_log('Migration bulletin : ' . $e->getMessage()); }
 }
 
@@ -32,7 +43,7 @@ function bulletinLignes(PDO $pdo, array $s) {
         'max' => 20.0,
         'coef' => bulletinCoef(parametre('coef_test_entree', '1')),
     ]];
-    $st = $pdo->prepare("SELECT m.nom, m.note_max, m.coef, n.note FROM matieres m LEFT JOIN notes n ON n.matiere_id = m.id AND n.seminariste_id = ? ORDER BY m.ordre, m.nom");
+    $st = $pdo->prepare("SELECT m.nom, m.note_max, m.coef, n.note FROM matieres m LEFT JOIN notes n ON n.matiere_id = m.id AND n.seminariste_id = ? WHERE m.au_bulletin = 1 ORDER BY m.ordre, m.nom");
     $st->execute([(int)$s['id']]);
     foreach ($st->fetchAll() as $l) {
         $lignes[] = [
@@ -65,7 +76,7 @@ function bulletinMoyennesTous(PDO $pdo) {
     if ($cache !== null) return $cache;
     bulletinPreparer($pdo);
     $cache = [];
-    $matieres = $pdo->query("SELECT id, note_max, coef FROM matieres")->fetchAll();
+    $matieres = $pdo->query("SELECT id, note_max, coef FROM matieres WHERE au_bulletin = 1")->fetchAll();
     $notes = [];
     foreach ($pdo->query("SELECT seminariste_id, matiere_id, note FROM notes WHERE note IS NOT NULL")->fetchAll() as $n) {
         $notes[$n['seminariste_id']][$n['matiere_id']] = (float)$n['note'];
