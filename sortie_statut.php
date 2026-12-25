@@ -4,6 +4,7 @@
  * Accès par jeton secret (pas de mot de passe) : la personne et la Sécurité voient le même état.
  */
 require_once __DIR__ . '/includes/init.php';
+sortiesAutoRetour($pdo);
 date_default_timezone_set('Africa/Abidjan');
 sortiesPreparer($pdo);
 $titrePage = "Statut de la sortie";

@@ -1019,6 +1019,11 @@ function sortiePersonneParId(PDO $pdo, string $type, int $id): ?array {
     return null;
 }
 
+// Retour automatique : à l'heure de retour prévue, la présence est validée d'office.
+function sortiesAutoRetour(PDO $pdo) {
+    $pdo->exec("UPDATE sorties SET statut = 'rentre', rentre_at = heure_retour WHERE statut = 'autorisee' AND heure_retour <= NOW()");
+}
+
 function critiquesPreparer(PDO $pdo) {
     // L'auteur peut être un séminariste OU un membre de commission ; aucun des deux n'est visible hors du super administrateur principal.
     $col = $pdo->query("SHOW COLUMNS FROM critiques LIKE 'membre_id'")->fetch();

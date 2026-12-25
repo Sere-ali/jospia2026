@@ -5,6 +5,7 @@
  * La demande suit le circuit habituel : MG / MGA, puis commission Sécurité.
  */
 require_once __DIR__ . '/includes/init.php';
+sortiesAutoRetour($pdo);
 date_default_timezone_set('Africa/Abidjan');
 sortiesPreparer($pdo);
 $titrePage = "Demande de sortie";
@@ -47,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!$erreurs && $choisi) {
             $verrou = (bool)$pdo->query("SELECT GET_LOCK('jospia_sorties', 10)")->fetchColumn();
             $max = max(1, (int)parametre('sorties_max_dehors', 50));
-            $dehors = (int)$pdo->query("SELECT COUNT(*) FROM sorties WHERE statut = 'autorisee'")->fetchColumn();
+            $dehors = (int)$pdo->query("SELECT COUNT(*) FROM sorties WHERE statut IN ('autorisee','attente_securite')")->fetchColumn();
             if (!$verrou || $dehors >= $max) {
                 $erreurs[] = $verrou
                     ? "Le nombre maximum de personnes dehors ($max) est atteint pour le moment. Réessayez après le retour d'une personne."
@@ -58,10 +59,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $cpt = $pdo->prepare($type === 'seminariste' ? "SELECT id FROM comptes WHERE seminariste_id = ? LIMIT 1" : "SELECT id FROM comptes WHERE membre_id = ? LIMIT 1");
             $cpt->execute([$id]);
             $compteId = (int)($cpt->fetchColumn() ?: 0);
-            // Validation automatique : plus besoin d'accord du MG ni de la Sécurité.
+            // Le MG valide automatiquement ; la Sécurité confirme ensuite au poste (bouton OK).
             $maintenant = date('Y-m-d H:i:s');
-            $pdo->prepare("INSERT INTO sorties (compte_id, type, personne_id, nom, groupe, motif, heure_sortie, heure_retour, statut, mg_nom, mg_at, secu_nom, secu_at) VALUES (?,?,?,?,?,?,?,?,'autorisee','Validation automatique',?,'Validation automatique',?)")
-                ->execute([$compteId, $type, $id, $choisi['nom'], $choisi['groupe'], $motif, $hs, $hr, $maintenant, $maintenant]);
+            $pdo->prepare("INSERT INTO sorties (compte_id, type, personne_id, nom, groupe, motif, heure_sortie, heure_retour, statut, mg_nom, mg_at) VALUES (?,?,?,?,?,?,?,?,'attente_securite','Validation automatique',?)")
+                ->execute([$compteId, $type, $id, $choisi['nom'], $choisi['groupe'], $motif, $hs, $hr, $maintenant]);
             $sid = (int)$pdo->lastInsertId();
             if ($verrou) $pdo->query("SELECT RELEASE_LOCK('jospia_sorties')");
             journaliser($pdo, 'Demande de sortie du camp (sans mot de passe)', $choisi['nom'] . ' - ' . $motif);
@@ -76,7 +77,7 @@ require_once __DIR__ . '/includes/header.php';
 <section class="section">
     <div class="container" style="max-width:640px;">
         <div class="section-titre"><span class="eyebrow">Camp</span><h2>Demande de sortie</h2>
-            <p>Pas de mot de passe : indiquez simplement votre nom. Votre demande est <strong>validée automatiquement</strong>. Présentez votre QR code à la Sécurité à la sortie et au retour.</p></div>
+            <p>Pas de mot de passe : indiquez simplement votre nom. Votre demande est <strong>validée automatiquement par le MG</strong>, puis confirmée par la <strong>Sécurité</strong> au poste. Présentez votre QR code à la sortie et au retour.</p></div>
 
         <?php foreach ($erreurs as $err): ?><div class="alert alert-erreur"><?= e($err) ?></div><?php endforeach; ?>
 
