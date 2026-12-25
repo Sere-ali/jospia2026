@@ -83,8 +83,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $cpt = $pdo->prepare($type === 'seminariste' ? "SELECT id FROM comptes WHERE seminariste_id = ? LIMIT 1" : "SELECT id FROM comptes WHERE membre_id = ? LIMIT 1");
             $cpt->execute([$id]);
             $compteId = (int)($cpt->fetchColumn() ?: 0);
-            $pdo->prepare("INSERT INTO sorties (compte_id, type, personne_id, nom, groupe, motif, heure_sortie, heure_retour) VALUES (?,?,?,?,?,?,?,?)")
-                ->execute([$compteId, $type, $id, $choisi['nom'], $choisi['groupe'], $motif, $hs, $hr]);
+            // Validation automatique : plus besoin d'accord du MG ni de la Sécurité.
+            $maintenant = date('Y-m-d H:i:s');
+            $pdo->prepare("INSERT INTO sorties (compte_id, type, personne_id, nom, groupe, motif, heure_sortie, heure_retour, statut, mg_nom, mg_at, secu_nom, secu_at) VALUES (?,?,?,?,?,?,?,?,'autorisee','Validation automatique',?,'Validation automatique',?)")
+                ->execute([$compteId, $type, $id, $choisi['nom'], $choisi['groupe'], $motif, $hs, $hr, $maintenant, $maintenant]);
             $sid = (int)$pdo->lastInsertId();
             journaliser($pdo, 'Demande de sortie du camp (sans mot de passe)', $choisi['nom'] . ' - ' . $motif);
             redirect('/sortie_statut?id=' . $sid . '&k=' . urlencode(sortieJeton($pdo, $sid)));
@@ -97,7 +99,7 @@ require_once __DIR__ . '/includes/header.php';
 <section class="section">
     <div class="container" style="max-width:640px;">
         <div class="section-titre"><span class="eyebrow">Camp</span><h2>Demande de sortie</h2>
-            <p>Pas de mot de passe : indiquez simplement votre nom. La demande est acceptée par le <strong>MG ou le MGA</strong>, puis confirmée par la <strong>commission Sécurité</strong>.</p></div>
+            <p>Pas de mot de passe : indiquez simplement votre nom. Votre demande est <strong>validée automatiquement</strong>. Présentez votre QR code à la Sécurité à la sortie et au retour.</p></div>
 
         <?php foreach ($erreurs as $err): ?><div class="alert alert-erreur"><?= e($err) ?></div><?php endforeach; ?>
 

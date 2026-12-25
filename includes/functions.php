@@ -965,6 +965,7 @@ function sortiesPreparer(PDO $pdo) {
     try {
         if (!$pdo->query("SHOW COLUMNS FROM sorties LIKE 'refus_vu'")->fetch()) { $pdo->exec("ALTER TABLE sorties ADD COLUMN refus_vu TINYINT NOT NULL DEFAULT 0"); }
         if (!$pdo->query("SHOW COLUMNS FROM sorties LIKE 'jeton'")->fetch()) { $pdo->exec("ALTER TABLE sorties ADD COLUMN jeton VARCHAR(32) NULL"); }
+        if (!$pdo->query("SHOW COLUMNS FROM sorties LIKE 'sorti_at'")->fetch()) { $pdo->exec("ALTER TABLE sorties ADD COLUMN sorti_at DATETIME NULL"); }
     } catch (Throwable $e) { error_log('Migration sorties : ' . $e->getMessage()); }
 }
 

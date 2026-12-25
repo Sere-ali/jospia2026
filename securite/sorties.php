@@ -21,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'vider
     redirect('/securite/sorties');
 }
 $aFaire = $pdo->query("SELECT * FROM sorties WHERE statut = 'attente_securite' ORDER BY heure_sortie")->fetchAll();
-$dehors = $pdo->query("SELECT * FROM sorties WHERE statut = 'autorisee' ORDER BY heure_retour")->fetchAll();
+$dehors = $pdo->query("SELECT * FROM sorties WHERE statut = 'autorisee' AND sorti_at IS NOT NULL ORDER BY heure_retour")->fetchAll();
 $rentres = $pdo->query("SELECT * FROM sorties WHERE statut = 'rentre' ORDER BY rentre_at DESC LIMIT 15")->fetchAll();
 $maintenant = time();
 
@@ -52,13 +52,13 @@ if (estAdmin()) require_once __DIR__ . '/../includes/admin_nav.php';
 
             <h3 style="margin-top:28px;">Hors du camp en ce moment (<?= count($dehors) ?>)</h3>
             <div class="table-wrap"><table>
-                <thead><tr><th>Nom</th><th>Groupe</th><th>Motif</th><th>Sortie</th><th>Retour prévu</th><th>État</th></tr></thead>
+                <thead><tr><th>Nom</th><th>Groupe</th><th>Motif</th><th>Sortie prévue</th><th>Sorti du camp</th><th>Retour prévu</th><th>État</th></tr></thead>
                 <tbody>
                 <?php foreach ($dehors as $r): $retard = strtotime($r['heure_retour']) < $maintenant; ?>
-                    <tr style="<?= $retard ? 'background:#fde8e8;' : '' ?>"><td><strong><?= e($r['nom']) ?></strong></td><td><?= e($r['groupe']) ?></td><td><?= e($r['motif']) ?></td><td><?= e(dateHeureAffiche($r['heure_sortie'])) ?></td><td><?= e(dateHeureAffiche($r['heure_retour'])) ?></td>
+                    <tr style="<?= $retard ? 'background:#fde8e8;' : '' ?>"><td><strong><?= e($r['nom']) ?></strong></td><td><?= e($r['groupe']) ?></td><td><?= e($r['motif']) ?></td><td><?= e(dateHeureAffiche($r['heure_sortie'])) ?></td><td><?= e(dateHeureAffiche($r['sorti_at'])) ?></td><td><?= e(dateHeureAffiche($r['heure_retour'])) ?></td>
                         <td><?= $retard ? '<span class="pill" style="background:#c81e1e;color:#fff;">En retard</span>' : '<span class="pill pill-vert">Dans les temps</span>' ?></td></tr>
                 <?php endforeach; ?>
-                <?php if (!$dehors): ?><tr><td colspan="6" class="text-center">Personne n'est dehors.</td></tr><?php endif; ?>
+                <?php if (!$dehors): ?><tr><td colspan="7" class="text-center">Personne n'est dehors.</td></tr><?php endif; ?>
                 </tbody></table></div>
 
             <h3 style="margin-top:28px;">Derniers retours</h3>

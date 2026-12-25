@@ -15,6 +15,27 @@ $st->execute([$id]);
 $sortie = $st->fetch(PDO::FETCH_ASSOC);
 $valide = $sortie && $k !== '' && !empty($sortie['jeton']) && hash_equals($sortie['jeton'], $k);
 
+// Pointage automatique au scan par la Sécurité connectée : 1er scan = sortie du camp, 2e scan = retour sur le camp.
+$pointage = null;
+if ($valide && $sortie['statut'] === 'autorisee' && estSortieSecurite()) {
+    $dernierScan = !empty($sortie['sorti_at']) ? strtotime($sortie['sorti_at']) : 0;
+    if (empty($sortie['sorti_at'])) {
+        $maintenant = date('Y-m-d H:i:s');
+        $pdo->prepare("UPDATE sorties SET sorti_at = ? WHERE id = ? AND statut = 'autorisee' AND sorti_at IS NULL")->execute([$maintenant, $sortie['id']]);
+        $pointage = 'sortie';
+        journaliser($pdo, 'Sortie du camp pointée (QR)', $sortie['nom']);
+    } elseif (time() - $dernierScan > 120) {
+        $maintenant = date('Y-m-d H:i:s');
+        $pdo->prepare("UPDATE sorties SET statut = 'rentre', rentre_at = ? WHERE id = ? AND statut = 'autorisee'")->execute([$maintenant, $sortie['id']]);
+        $pointage = 'retour';
+        journaliser($pdo, 'Retour sur le camp pointé (QR)', $sortie['nom']);
+    } else {
+        $pointage = 'deja';
+    }
+    $st->execute([$id]);
+    $sortie = $st->fetch(PDO::FETCH_ASSOC);
+}
+
 require_once __DIR__ . '/includes/header.php';
 ?>
 <section class="section">
@@ -34,6 +55,10 @@ require_once __DIR__ . '/includes/header.php';
                 <p style="margin:10px 0;"><?= e($sortie['groupe']) ?></p>
                 <p style="margin:6px 0;">Motif : <strong><?= e($sortie['motif']) ?></strong></p>
                 <p style="margin:6px 0;">Sortie : <strong><?= e(dateHeureAffiche($sortie['heure_sortie'])) ?></strong> · Retour prévu : <strong><?= e(dateHeureAffiche($sortie['heure_retour'])) ?></strong></p>
+                <?php if ($pointage === 'sortie'): ?><div class="alert alert-succes">Sortie du camp pointée à <?= date('H:i') ?>.</div>
+                <?php elseif ($pointage === 'retour'): ?><div class="alert alert-succes">Retour sur le camp pointé à <?= date('H:i') ?>.</div>
+                <?php elseif ($pointage === 'deja'): ?><div class="alert alert-info">Ce QR code vient d'être pointé. Rescannez dans 2 minutes pour enregistrer le retour.</div><?php endif; ?>
+                <?php if (!empty($sortie['sorti_at']) && $sortie['statut'] === 'autorisee'): ?><p style="margin:6px 0;">Sorti du camp le <strong><?= e(dateHeureAffiche($sortie['sorti_at'])) ?></strong></p><?php endif; ?>
                 <?php if ($dansLeDelai): ?>
                     <div style="text-align:center;margin:14px 0;"><img src="<?= qrDataUri(urlSite() . '/sortie_statut?id=' . (int)$sortie['id'] . '&k=' . urlencode($sortie['jeton'])) ?>" alt="QR code de sortie" width="240" height="240" style="border:1px solid #e5e5e5;border-radius:10px;background:#fff;padding:6px;"><p class="text-muted" style="margin:8px 0 0;">Présentez ce QR code au poste de Sécurité à la sortie.</p></div>
                     <div class="alert alert-succes"><strong>Sortie autorisée</strong> : vous pouvez quitter le camp, et devez rentrer avant l'heure de retour.</div>
