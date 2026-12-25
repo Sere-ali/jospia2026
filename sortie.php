@@ -79,6 +79,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $actif->execute([$type, $id]);
             if ($actif->fetchColumn() > 0) $erreurs[] = "Une demande est déjà en cours pour vous. Attendez sa réponse.";
         }
+        // Plafond : tant que les personnes autorisées ne sont pas rentrées, on refuse les nouvelles sorties.
+        $verrou = false;
+        if (!$erreurs && $choisi) {
+            $verrou = (bool)$pdo->query("SELECT GET_LOCK('jospia_sorties', 10)")->fetchColumn();
+            $max = max(1, (int)parametre('sorties_max_dehors', 15));
+            $dehors = (int)$pdo->query("SELECT COUNT(*) FROM sorties WHERE statut = 'autorisee'")->fetchColumn();
+            if (!$verrou || $dehors >= $max) {
+                $erreurs[] = $verrou
+                    ? "Le nombre maximum de personnes dehors ($max) est atteint pour le moment. Réessayez après le retour d'une personne."
+                    : "Le système est occupé. Réessayez dans un instant.";
+            }
+        }
         if (!$erreurs && $choisi) {
             $cpt = $pdo->prepare($type === 'seminariste' ? "SELECT id FROM comptes WHERE seminariste_id = ? LIMIT 1" : "SELECT id FROM comptes WHERE membre_id = ? LIMIT 1");
             $cpt->execute([$id]);
@@ -88,9 +100,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->prepare("INSERT INTO sorties (compte_id, type, personne_id, nom, groupe, motif, heure_sortie, heure_retour, statut, mg_nom, mg_at, secu_nom, secu_at) VALUES (?,?,?,?,?,?,?,?,'autorisee','Validation automatique',?,'Validation automatique',?)")
                 ->execute([$compteId, $type, $id, $choisi['nom'], $choisi['groupe'], $motif, $hs, $hr, $maintenant, $maintenant]);
             $sid = (int)$pdo->lastInsertId();
+            if ($verrou) $pdo->query("SELECT RELEASE_LOCK('jospia_sorties')");
             journaliser($pdo, 'Demande de sortie du camp (sans mot de passe)', $choisi['nom'] . ' - ' . $motif);
             redirect('/sortie_statut?id=' . $sid . '&k=' . urlencode(sortieJeton($pdo, $sid)));
         }
+        if ($verrou) $pdo->query("SELECT RELEASE_LOCK('jospia_sorties')");
     }
 }
 

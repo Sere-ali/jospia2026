@@ -8,6 +8,7 @@ $defs = [
     'age_pepiniere'       => ['Âge maximum du dortoir Pépinière (ans)', 'number', (string)AGE_PEPINIERE_SEUIL],
     'duree_test_minutes'  => ["Durée du test d'entrée (minutes)", 'number', (string)DUREE_TEST_MINUTES],
     'coef_test_entree'    => ["Coefficient du test d'entrée (bulletin)", 'number', '1'],
+    'sorties_max_dehors'  => ["Nombre maximum de personnes dehors (sorties)", 'number', '15'],
 ];
 $bascules = [
     'inscriptions_seminaristes' => ['Inscriptions des séminaristes ouvertes', '1'],
