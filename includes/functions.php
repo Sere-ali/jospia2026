@@ -981,6 +981,13 @@ function testRepriseAutoPreparer(PDO $pdo) {
     } catch (Throwable $e) { error_log('Migration reprise test : ' . $e->getMessage()); }
 }
 
+function critiquesPreparer(PDO $pdo) {
+    // L'auteur peut être un séminariste OU un membre de commission ; aucun des deux n'est visible hors du super administrateur principal.
+    $col = $pdo->query("SHOW COLUMNS FROM critiques LIKE 'membre_id'")->fetch();
+    if (!$col) $pdo->exec("ALTER TABLE critiques ADD COLUMN membre_id INT NULL AFTER seminariste_id");
+    $pdo->exec("ALTER TABLE critiques MODIFY seminariste_id INT NULL");
+}
+
 function sortieJeton(PDO $pdo, $sortieId) {
     sortiesPreparer($pdo);
     $st = $pdo->prepare("SELECT jeton FROM sorties WHERE id = ?");

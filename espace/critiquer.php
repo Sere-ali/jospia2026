@@ -1,12 +1,20 @@
 <?php
 require_once __DIR__ . '/../includes/init.php';
-exigerRole(['seminariste']);
+exigerRole(['seminariste', 'membre']);
 $u = utilisateurCourant();
+critiquesPreparer($pdo);
 
-$stmt = $pdo->prepare("SELECT * FROM seminaristes WHERE id = ?");
-$stmt->execute([$u['seminariste_id']]);
-$seminariste = $stmt->fetch();
-if (!$seminariste) { die("Fiche introuvable."); }
+// Auteur enregistré : le séminariste, ou le membre de commission connecté.
+$seminaristeId = null; $membreId = null;
+if ($u['role'] === 'membre') {
+    $membreId = (int)($u['membre_id'] ?? 0);
+    if (!$membreId) { die("Fiche introuvable."); }
+} else {
+    $stmt = $pdo->prepare("SELECT id FROM seminaristes WHERE id = ?");
+    $stmt->execute([$u['seminariste_id']]);
+    $seminaristeId = (int)($stmt->fetchColumn() ?: 0);
+    if (!$seminaristeId) { die("Fiche introuvable."); }
+}
 
 $erreurs = [];
 $succes = null;
@@ -21,8 +29,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (empty($erreurs)) {
         // L'auteur est enregistré, mais seul le super administrateur principal peut le voir.
-        $pdo->prepare("INSERT INTO critiques (seminariste_id, commission, contenu) VALUES (?,?,?)")
-            ->execute([(int)$seminariste['id'], $commission, $contenu]);
+        $pdo->prepare("INSERT INTO critiques (seminariste_id, membre_id, commission, contenu) VALUES (?,?,?,?)")
+            ->execute([$seminaristeId ?: null, $membreId ?: null, $commission, $contenu]);
         $succes = "Votre critique a été envoyée à la commission $commission. Merci pour votre retour !"; $_POST = [];
     }
 }

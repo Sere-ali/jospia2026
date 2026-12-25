@@ -101,6 +101,7 @@ require_once __DIR__ . '/../includes/header.php';
 
         <div class="carte" style="margin-top:24px;">
             <h3>Critiques reçues pour la commission <?= e($membre['commission']) ?> (<?= count($critiquesRecues) ?>)</h3>
+            <p><a href="<?= BASE_URL ?>/espace/critiquer" class="btn btn-outline btn-sm">Envoyer une critique</a></p>
             <?php if (!$critiquesRecues): ?>
                 <p style="color:var(--texte-doux);">Aucune critique reçue pour le moment.</p>
             <?php else: ?>

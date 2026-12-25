@@ -10,9 +10,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['supprimer_critique'])
 
 $filtreCommission = $_GET['commission'] ?? '';
 $principal = estSuperAdminPrincipal();
+critiquesPreparer($pdo);
 // Seul le super administrateur principal reçoit le nom de l'auteur ; les autres ne le reçoivent jamais.
 $sql = $principal
-    ? "SELECT c.*, s.nom_prenoms AS auteur FROM critiques c LEFT JOIN seminaristes s ON s.id = c.seminariste_id WHERE 1=1"
+    ? "SELECT c.*, COALESCE(s.nom_prenoms, m.nom_prenoms) AS auteur, IF(c.membre_id IS NULL, 'Séminariste', 'Membre de commission') AS statut_auteur FROM critiques c LEFT JOIN seminaristes s ON s.id = c.seminariste_id LEFT JOIN membres_commission m ON m.id = c.membre_id WHERE 1=1"
     : "SELECT c.id, c.commission, c.contenu, c.created_at FROM critiques c WHERE 1=1";
 $params = [];
 if ($filtreCommission !== '') {
@@ -55,7 +56,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                     <tr>
                         <td style="white-space:nowrap;"><?= date('d/m/Y à H:i', strtotime($c['created_at'])) ?></td>
                         <td><span class="pill pill-vert"><?= e($c['commission']) ?></span></td>
-                        <?php if ($principal): ?><td><?= !empty($c['auteur']) ? e($c['auteur']) : '<em style="color:var(--texte-doux);" title="Envoyée sans connexion ou avant l\'enregistrement de l\'auteur">Non enregistré</em>' ?></td><?php endif; ?>
+                        <?php if ($principal): ?><td><?= !empty($c['auteur']) ? e($c['auteur']) . '<br><small style="color:var(--texte-doux);">' . e($c['statut_auteur'] ?? '') . '</small>' : '<em style="color:var(--texte-doux);" title="Envoyée sans connexion ou avant l\'enregistrement de l\'auteur">Non enregistré</em>' ?></td><?php endif; ?>
                         <td><?= nl2br(e($c['contenu'])) ?>
                             <form method="post" action="/admin/critiques" onsubmit="return confirm('Supprimer cette critique ?');" style="margin-top:8px;">
                                 <input type="hidden" name="supprimer_critique" value="1">
