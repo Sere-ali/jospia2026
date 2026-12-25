@@ -32,7 +32,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
     <div class="container">
         <div class="section-titre" style="text-align:left;">
             <h2>Critiques envoyées par les séminaristes (<?= count($critiques) ?>)</h2>
-            <p style="color:var(--texte-doux);">Vue d'ensemble pour le comité d'organisation. Les auteurs sont anonymes pour tous, sauf pour le super administrateur principal.</p>
+            <p style="color:var(--texte-doux);">Vue d'ensemble pour le comité d'organisation. Le nom de l'auteur n'est visible que par le super administrateur principal. « Non enregistré » signifie que la critique n'a pas gardé de lien vers un séminariste.</p>
         </div>
 
         <form method="get" class="carte" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:20px;">
@@ -55,7 +55,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                     <tr>
                         <td style="white-space:nowrap;"><?= date('d/m/Y à H:i', strtotime($c['created_at'])) ?></td>
                         <td><span class="pill pill-vert"><?= e($c['commission']) ?></span></td>
-                        <?php if ($principal): ?><td><?= !empty($c['auteur']) ? e($c['auteur']) : '<em style="color:var(--texte-doux);">Anonyme</em>' ?></td><?php endif; ?>
+                        <?php if ($principal): ?><td><?= !empty($c['auteur']) ? e($c['auteur']) : '<em style="color:var(--texte-doux);" title="Envoyée sans connexion ou avant l\'enregistrement de l\'auteur">Non enregistré</em>' ?></td><?php endif; ?>
                         <td><?= nl2br(e($c['contenu'])) ?>
                             <form method="post" action="/admin/critiques" onsubmit="return confirm('Supprimer cette critique ?');" style="margin-top:8px;">
                                 <input type="hidden" name="supprimer_critique" value="1">
