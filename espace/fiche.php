@@ -31,12 +31,6 @@ if ($u['role'] === 'membre' && $u['membre_id']) {
 $stI0 = $pdo->prepare("SELECT identifiant, mdp_initial FROM comptes WHERE id = ? AND mdp_initial IS NOT NULL");
 $stI0->execute([$u['id']]);
 $idsInitiaux = $stI0->fetch() ?: null;
-$critiquesRecues = [];
-if ($membre) {
-    $stmt = $pdo->prepare("SELECT * FROM critiques WHERE commission = ? ORDER BY created_at DESC");
-    $stmt->execute([$membre['commission']]);
-    $critiquesRecues = $stmt->fetchAll();
-}
 if ($u['role'] === 'seminariste' && $u['seminariste_id']) {
     $stmt = $pdo->prepare("SELECT * FROM seminaristes WHERE id = ?");
     $stmt->execute([$u['seminariste_id']]);
@@ -100,25 +94,9 @@ require_once __DIR__ . '/../includes/header.php';
         </div>
 
         <div class="carte" style="margin-top:24px;">
-            <h3>Critiques reçues pour la commission <?= e($membre['commission']) ?> (<?= count($critiquesRecues) ?>)</h3>
+            <h3>Critiques</h3>
+            <p style="color:var(--texte-doux);">Vous pouvez envoyer une critique sur le travail d'une commission. Votre nom reste connu du comité d'organisation.</p>
             <p><a href="<?= BASE_URL ?>/espace/critiquer" class="btn btn-outline btn-sm">Envoyer une critique</a></p>
-            <?php if (!$critiquesRecues): ?>
-                <p style="color:var(--texte-doux);">Aucune critique reçue pour le moment.</p>
-            <?php else: ?>
-                <div class="table-wrap" style="box-shadow:none;">
-                    <table>
-                        <thead><tr><th>Date</th><th>Message</th></tr></thead>
-                        <tbody>
-                        <?php foreach ($critiquesRecues as $c): ?>
-                            <tr>
-                                <td style="white-space:nowrap;"><?= date('d/m/Y à H:i', strtotime($c['created_at'])) ?></td>
-                                <td><?= nl2br(e($c['contenu'])) ?></td>
-                            </tr>
-                        <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-            <?php endif; ?>
         </div>
 
     <?php elseif ($seminariste): ?>
