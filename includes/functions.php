@@ -982,6 +982,43 @@ function testRepriseAutoPreparer(PDO $pdo) {
     } catch (Throwable $e) { error_log('Migration reprise test : ' . $e->getMessage()); }
 }
 
+/** Personnes (séminaristes ou membres) dont le nom contient tous les mots saisis. */
+function sortiePersonnesTrouvees(PDO $pdo, string $saisie): array {
+    $mots = array_values(array_filter(preg_split('/\s+/u', trim($saisie)), fn($m) => $m !== ''));
+    if (!$mots) return [];
+    $cond = implode(' AND ', array_fill(0, count($mots), 'nom_prenoms LIKE ?'));
+    $params = array_map(fn($m) => '%' . $m . '%', $mots);
+    $res = [];
+    $st = $pdo->prepare("SELECT id, nom_prenoms, dortoir, niveau_affecte FROM seminaristes WHERE $cond ORDER BY nom_prenoms LIMIT 10");
+    $st->execute($params);
+    foreach ($st->fetchAll() as $r) {
+        $res[] = ['type' => 'seminariste', 'id' => (int)$r['id'], 'nom' => $r['nom_prenoms'], 'groupe' => 'Séminariste - ' . ($r['niveau_affecte'] ?: ($r['dortoir'] ?? ''))];
+    }
+    $st = $pdo->prepare("SELECT id, nom_prenoms, commission FROM membres_commission WHERE $cond ORDER BY nom_prenoms LIMIT 10");
+    $st->execute($params);
+    foreach ($st->fetchAll() as $r) {
+        $res[] = ['type' => 'membre', 'id' => (int)$r['id'], 'nom' => $r['nom_prenoms'], 'groupe' => 'Commission ' . ($r['commission'] ?? '')];
+    }
+    return $res;
+}
+
+/** Une personne précise, relue en base (le nom n'est jamais pris dans le formulaire). */
+function sortiePersonneParId(PDO $pdo, string $type, int $id): ?array {
+    if ($type === 'seminariste') {
+        $st = $pdo->prepare("SELECT id, nom_prenoms, dortoir, niveau_affecte FROM seminaristes WHERE id = ?");
+        $st->execute([$id]);
+        $r = $st->fetch();
+        return $r ? ['type' => 'seminariste', 'id' => $id, 'nom' => $r['nom_prenoms'], 'groupe' => 'Séminariste - ' . ($r['niveau_affecte'] ?: ($r['dortoir'] ?? '')), 'compte' => null] : null;
+    }
+    if ($type === 'membre') {
+        $st = $pdo->prepare("SELECT id, nom_prenoms, commission FROM membres_commission WHERE id = ?");
+        $st->execute([$id]);
+        $r = $st->fetch();
+        return $r ? ['type' => 'membre', 'id' => $id, 'nom' => $r['nom_prenoms'], 'groupe' => 'Commission ' . ($r['commission'] ?? ''), 'compte' => null] : null;
+    }
+    return null;
+}
+
 function critiquesPreparer(PDO $pdo) {
     // L'auteur peut être un séminariste OU un membre de commission ; aucun des deux n'est visible hors du super administrateur principal.
     $col = $pdo->query("SHOW COLUMNS FROM critiques LIKE 'membre_id'")->fetch();
