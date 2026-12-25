@@ -96,7 +96,7 @@ require_once __DIR__ . '/../includes/header.php';
         <div class="carte" style="margin-top:24px;">
             <h3>Critiques</h3>
             <p style="color:var(--texte-doux);">Vous pouvez envoyer une critique sur le travail d'une commission. Votre nom reste connu du comité d'organisation.</p>
-            <p><a href="<?= BASE_URL ?>/espace/critiquer" class="btn btn-outline btn-sm">Envoyer une critique</a></p>
+            <p><a href="<?= BASE_URL ?>/critiques" class="btn btn-outline btn-sm">Envoyer une critique</a></p>
         </div>
 
     <?php elseif ($seminariste): ?>
