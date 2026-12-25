@@ -46,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $verrou = false;
         if (!$erreurs && $choisi) {
             $verrou = (bool)$pdo->query("SELECT GET_LOCK('jospia_sorties', 10)")->fetchColumn();
-            $max = max(1, (int)parametre('sorties_max_dehors', 15));
+            $max = max(1, (int)parametre('sorties_max_dehors', 50));
             $dehors = (int)$pdo->query("SELECT COUNT(*) FROM sorties WHERE statut = 'autorisee'")->fetchColumn();
             if (!$verrou || $dehors >= $max) {
                 $erreurs[] = $verrou
