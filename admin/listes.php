@@ -67,6 +67,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
         <div class="section-tete" style="text-align:left;">
             <h2>Listes des séminaristes</h2>
             <a href="<?= BASE_URL ?>/admin/listes_niveaux_pdf" class="btn btn-sm btn-primaire no-print" target="_blank">PDF par niveau (noms, prénoms, niveau)</a>
+                <a href="<?= BASE_URL ?>/admin/listes_niveaux_csv" class="btn btn-sm btn-or no-print">Excel par niveau (CSV)</a>
         </div>
         <?php if (!empty($_SESSION['flash_succes'])): ?><div class="alert alert-succes"><?= e($_SESSION['flash_succes']) ?></div><?php unset($_SESSION['flash_succes']); endif; ?>
 
