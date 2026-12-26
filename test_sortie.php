@@ -1,12 +1,19 @@
 <?php
 require_once __DIR__ . '/includes/init.php';
 require_once __DIR__ . '/includes/test_sortie.php';
-exigerRole(['seminariste']);
 testSortiePreparer($pdo);
+// Accès : compte séminariste connecté, ou accès par QR code validé (matricule + nom)
 $u = utilisateurCourant();
+$semId = null;
+if (!empty($u) && ($u['role'] ?? '') === 'seminariste' && !empty($u['seminariste_id'])) {
+    $semId = (int)$u['seminariste_id'];
+} elseif (!empty($_SESSION['sortie_sem'])) {
+    $semId = (int)$_SESSION['sortie_sem'];
+}
+if (!$semId) { redirect('/test_sortie_acces'); }
 
 $st = $pdo->prepare("SELECT id, nom_prenoms, niveau_affecte, dortoir FROM seminaristes WHERE id = ?");
-$st->execute([$u['seminariste_id']]);
+$st->execute([$semId]);
 $sem = $st->fetch();
 if (!$sem) { die("Fiche introuvable."); }
 
