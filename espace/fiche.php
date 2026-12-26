@@ -58,7 +58,16 @@ require_once __DIR__ . '/../includes/header.php';
             <?php if (estSortieSecurite()): ?> <a href="<?= BASE_URL ?>/securite/sorties" class="btn btn-primaire btn-sm">Sorties sécurité</a><?php endif; ?>
             <?php if (estSecurite()): ?> <a href="<?= BASE_URL ?>/securite/visiteurs" class="btn btn-primaire btn-sm">Gestion des visiteurs</a><?php endif; ?></p>
         </div>
-        <?php if (isset($_GET['inscrit'])): ?><div class="alert alert-succes" style="max-width:720px;margin:0 auto 16px;">Inscription enregistrée. Voici vos identifiants de connexion : notez-les.</div><?php endif; ?>
+        <?php
+require_once __DIR__ . '/../includes/test_sortie.php';
+if (!empty($seminariste) && testSortieOuvert($pdo) && testSortieNiveauDuSeminariste($seminariste['niveau_affecte'] ?? '') && ($seminariste['dortoir'] ?? '') !== 'Pépinière'): ?>
+        <div class="carte" style="max-width:720px;margin:0 auto 26px;border:3px solid var(--vert,#1E7A3D);">
+            <h3 style="margin-top:0;">Test de sortie · <?= e($seminariste['niveau_affecte']) ?></h3>
+            <p>Le test de sortie est ouvert : <strong>30 questions, 15 minutes, une seule tentative</strong>. Votre note est transmise à l'administration.</p>
+            <a href="<?= BASE_URL ?>/test_sortie" class="btn btn-or btn-block">Accéder au test de sortie →</a>
+        </div>
+<?php endif; ?>
+<?php if (isset($_GET['inscrit'])): ?><div class="alert alert-succes" style="max-width:720px;margin:0 auto 16px;">Inscription enregistrée. Voici vos identifiants de connexion : notez-les.</div><?php endif; ?>
         <?php if ($idsInitiaux): ?>
         <div class="carte" style="max-width:720px;margin:0 auto 20px;border:2px solid var(--primaire,#1b7a3d);">
             <h3>Vos identifiants de connexion</h3>
