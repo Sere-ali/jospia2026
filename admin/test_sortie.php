@@ -105,11 +105,14 @@ require_once __DIR__ . '/../includes/admin_nav.php';
             </div>
             <p style="margin-top:14px;"><button type="button" class="btn btn-outline" onclick="window.print()">Imprimer</button></p>
         </div>
-        <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+        <script defer src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
         <script>
-        document.querySelectorAll('[data-niveau]').forEach(function (el) {
-            var url = location.origin + '<?= BASE_URL ?>/test_sortie_acces?niveau=' + encodeURIComponent(el.dataset.niveau);
-            new QRCode(el, { text: url, width: 180, height: 180, colorDark: '#0F4D26', colorLight: '#ffffff' });
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof QRCode === 'undefined') { return; }
+            document.querySelectorAll('[data-niveau]').forEach(function (el) {
+                var url = location.origin + '<?= BASE_URL ?>/test_sortie_acces?niveau=' + encodeURIComponent(el.dataset.niveau);
+                new QRCode(el, { text: url, width: 180, height: 180, colorDark: '#0F4D26', colorLight: '#ffffff' });
+            });
         });
         </script>
 
