@@ -5,6 +5,21 @@ exigerRole(['scientifique', 'admin', 'superadmin']);
 testSortiePreparer($pdo);
 
 $succes = null;
+// Réinitialisation d'une tentative : réservée au super admin principal (supprime la tentative et ses réponses)
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'reinitialiser') {
+    if (!estSuperAdminPrincipal()) { http_response_code(403); exit('Action réservée au super administrateur principal.'); }
+    $tid = (int)($_POST['tentative_id'] ?? 0);
+    if ($tid > 0) {
+        $info = $pdo->prepare("SELECT s.nom_prenoms, t.niveau FROM tentatives_sortie t JOIN seminaristes s ON s.id = t.seminariste_id WHERE t.id = ?");
+        $info->execute([$tid]);
+        if ($row = $info->fetch()) {
+            $pdo->prepare("DELETE FROM reponses_sortie WHERE tentative_id = ?")->execute([$tid]);
+            $pdo->prepare("DELETE FROM tentatives_sortie WHERE id = ?")->execute([$tid]);
+            journaliser($pdo, 'Test de sortie réinitialisé', $row['nom_prenoms'] . ' - ' . $row['niveau']);
+        }
+    }
+    redirect('/admin/test_sortie?reinitialise=1');
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'basculer') {
     $ouvrir = ($_POST['ouvert'] ?? '0') === '1';
     testSortieDefinirOuvert($pdo, $ouvrir);
@@ -13,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'bascu
 }
 
 // Liste : une ligne par séminariste classé dans un niveau
-$lignes = $pdo->query("SELECT s.id, s.nom_prenoms, s.niveau_affecte, t.debut, t.soumis_at, t.note
+$lignes = $pdo->query("SELECT s.id, s.nom_prenoms, s.niveau_affecte, t.id AS tentative_id, t.debut, t.soumis_at, t.note
     FROM seminaristes s
     LEFT JOIN tentatives_sortie t ON t.seminariste_id = s.id
     WHERE s.niveau_affecte IS NOT NULL AND s.niveau_affecte <> '' AND s.niveau_affecte <> 'Pépinière'
@@ -51,6 +66,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
         </div>
 
         <?php if (isset($_GET['ouvert'])): ?><div class="alert alert-succes">Le test de sortie est <strong>ouvert</strong> aux séminaristes.</div><?php endif; ?>
+        <?php if (isset($_GET['reinitialise'])): ?><div class="alert alert-succes">La tentative a été réinitialisée : le séminariste peut refaire son test.</div><?php endif; ?>
         <?php if (isset($_GET['ferme'])): ?><div class="alert alert-succes">Le test de sortie est <strong>fermé</strong>.</div><?php endif; ?>
 
         <div class="carte" style="margin-bottom:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;">
@@ -92,7 +108,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
 
         <div class="carte" style="overflow-x:auto;">
             <table class="table">
-                <thead><tr><th>Niveau</th><th>Nom et prénom(s)</th><th>Statut</th><th>Remis le</th><th>Note /20</th></tr></thead>
+                <thead><tr><th>Niveau</th><th>Nom et prénom(s)</th><th>Statut</th><th>Remis le</th><th>Note /20</th><?php if (estSuperAdminPrincipal()): ?><th></th><?php endif; ?></tr></thead>
                 <tbody>
                 <?php foreach ($lignes as $l): ?>
                     <tr>
@@ -101,9 +117,21 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                         <td><?= e(statutTestSortie($l)) ?></td>
                         <td><?= $l['soumis_at'] ? e(dateHeureAffiche($l['soumis_at'])) : '—' ?></td>
                         <td><?= $l['note'] !== null ? e(number_format((float)$l['note'], 2, ',', ' ')) : '—' ?></td>
+                        <?php if (estSuperAdminPrincipal()): ?>
+                        <td>
+                            <?php if (!empty($l['tentative_id'])): ?>
+                            <form method="post" style="display:inline;" onsubmit="return confirm('Réinitialiser le test de <?= e(addslashes($l['nom_prenoms'])) ?> ? Ses réponses seront supprimées.');">
+                                <input type="hidden" name="_csrf" value="<?= e(csrfJeton()) ?>">
+                                <input type="hidden" name="action" value="reinitialiser">
+                                <input type="hidden" name="tentative_id" value="<?= (int)$l['tentative_id'] ?>">
+                                <button type="submit" class="btn btn-outline btn-sm">Refaire le test</button>
+                            </form>
+                            <?php endif; ?>
+                        </td>
+                        <?php endif; ?>
                     </tr>
                 <?php endforeach; ?>
-                <?php if (!$lignes): ?><tr><td colspan="5">Aucun séminariste classé par niveau pour le moment.</td></tr><?php endif; ?>
+                <?php if (!$lignes): ?><tr><td colspan="6">Aucun séminariste classé par niveau pour le moment.</td></tr><?php endif; ?>
                 </tbody>
             </table>
         </div>
