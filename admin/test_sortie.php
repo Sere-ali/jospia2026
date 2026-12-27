@@ -92,29 +92,6 @@ require_once __DIR__ . '/../includes/admin_nav.php';
             </div>
         </div>
 
-        <div class="carte" style="margin-bottom:20px;">
-            <h3 style="margin-top:0;">QR codes d'accès par niveau</h3>
-            <p>À imprimer et afficher dans la salle : chaque séminariste scanne le QR de son niveau, saisit son matricule et ses nom et prénom(s), puis compose.</p>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;">
-                <?php foreach (['IQRA', 'ILM', 'BASĪRA', 'HIKMA'] as $n): ?>
-                    <div style="text-align:center;border:2px solid #0F4D26;border-radius:10px;padding:14px;">
-                        <strong style="display:block;margin-bottom:8px;color:#0F4D26;">Niveau <?= e($n) ?></strong>
-                        <div id="qr-<?= e(strtolower(strtr($n, ['Ī' => 'i']))) ?>" data-niveau="<?= e($n) ?>" style="display:inline-block;"></div>
-                    </div>
-                <?php endforeach; ?>
-            </div>
-            <p style="margin-top:14px;"><button type="button" class="btn btn-outline" onclick="window.print()">Imprimer</button></p>
-        </div>
-        <script defer src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-        <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            if (typeof QRCode === 'undefined') { return; }
-            document.querySelectorAll('[data-niveau]').forEach(function (el) {
-                var url = location.origin + '<?= BASE_URL ?>/test_sortie_acces?niveau=' + encodeURIComponent(el.dataset.niveau);
-                new QRCode(el, { text: url, width: 180, height: 180, colorDark: '#0F4D26', colorLight: '#ffffff' });
-            });
-        });
-        </script>
 
         <div class="carte" style="overflow-x:auto;">
             <table class="table">
@@ -145,6 +122,31 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                 </tbody>
             </table>
         </div>
+
+        <div class="carte" style="margin-bottom:20px;">
+            <h3 style="margin-top:0;">QR codes d'accès par niveau</h3>
+            <p>À imprimer et afficher dans la salle : chaque séminariste scanne le QR de son niveau, saisit son matricule et ses nom et prénom(s), puis compose.</p>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px;">
+                <?php foreach (['IQRA', 'ILM', 'BASĪRA', 'HIKMA'] as $n): ?>
+                    <div style="text-align:center;border:2px solid #0F4D26;border-radius:10px;padding:14px;">
+                        <strong style="display:block;margin-bottom:8px;color:#0F4D26;">Niveau <?= e($n) ?></strong>
+                        <div id="qr-<?= e(strtolower(strtr($n, ['Ī' => 'i']))) ?>" data-niveau="<?= e($n) ?>" style="display:inline-block;"></div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+            <p style="margin-top:14px;"><button type="button" class="btn btn-outline" onclick="window.print()">Imprimer</button></p>
+        </div>
+        <script defer src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+        <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof QRCode === 'undefined') { return; }
+            document.querySelectorAll('[data-niveau]').forEach(function (el) {
+                var url = location.origin + '<?= BASE_URL ?>/test_sortie_acces?niveau=' + encodeURIComponent(el.dataset.niveau);
+                new QRCode(el, { text: url, width: 180, height: 180, colorDark: '#0F4D26', colorLight: '#ffffff' });
+            });
+        });
+        </script>
+
     </div>
 </section>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
