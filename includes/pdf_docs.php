@@ -462,26 +462,15 @@ function pdfBulletin(PDO $pdo, array $s) {
     // Bande verte à gauche
     imagefilledrectangle($im, 0, 0, $mm(8), $H, $vert);
 
-    // En-tête : logo AEEMCI, texte centré, logo JOSPIA sur fond vert foncé
-    $ae = imagecreatefrompng($dossier . 'aeemci.png');
-    $aw = $mm(33); $ah = (int)round($aw * imagesy($ae) / imagesx($ae));
-    imagecopyresampled($im, $ae, $mm(22), $mm(12), 0, 0, $aw, $ah, imagesx($ae), imagesy($ae));
-    imagedestroy($ae);
-    $bx = $mm(156); $by = $mm(12); $bw = $mm(40); $bh = $mm(26);
-    imagefilledrectangle($im, $bx, $by, $bx + $bw, $by + $bh, $vertF);
-    $jo = imagecreatefrompng($dossier . 'jospia.png');
-    $jh = $bh - $mm(4); $jw = (int)round($jh * imagesx($jo) / imagesy($jo));
-    if ($jw > $bw - $mm(4)) { $jw = $bw - $mm(4); $jh = (int)round($jw * imagesy($jo) / imagesx($jo)); }
-    imagecopyresampled($im, $jo, $bx + ($bw - $jw) / 2, $by + ($bh - $jh) / 2, 0, 0, $jw, $jh, imagesx($jo), imagesy($jo));
-    imagedestroy($jo);
+    // En-tête : bandeau des diplômes (AEEMCI, texte, JOSPIA, Sous-Comités Anyama)
     $cx = $mm(106.5);
-    $ecrire('AEEMCI', 'tinos-latin-700-normal.ttf', 30, $cx, $mm(18), $vert, $mm(94));
-    $ecrire('Association des Élèves et Étudiants Musulmans de Côte d\'Ivoire', 'tinos-latin-400-normal.ttf', 22, $cx, $mm(23), $noir, $mm(94));
-    $ecrire('Secrétariat Régional Abidjan Nord', 'tinos-latin-400-normal.ttf', 22, $cx, $mm(28), $noir, $mm(94));
-    $ecrire('Sous-Comités Anyama 1&2', 'tinos-latin-400-normal.ttf', 22, $cx, $mm(33), $noir, $mm(94));
+    $bn = imagecreatefrompng($dossier . 'entete_diplome.png');
+    $bnw = $mm(174); $bnh = (int)round($bnw * imagesy($bn) / imagesx($bn));
+    imagecopyresampled($im, $bn, $mm(22), $mm(10), 0, 0, $bnw, $bnh, imagesx($bn), imagesy($bn));
+    imagedestroy($bn);
     $or = imagecreatefrompng($dossier . 'ornement.png');
     $ow = $mm(62); $oh = (int)round($ow * imagesy($or) / imagesx($or));
-    imagecopyresampled($im, $or, $cx - $ow / 2, $mm(39), 0, 0, $ow, $oh, imagesx($or), imagesy($or));
+    imagecopyresampled($im, $or, $cx - $ow / 2, $mm(36), 0, 0, $ow, $oh, imagesx($or), imagesy($or));
     imagedestroy($or);
 
     // Titre et sous-titre
@@ -494,7 +483,8 @@ function pdfBulletin(PDO $pdo, array $s) {
     $yId = $mm(72); $hRow = $mm(13); $hId = $hRow * 3;
     $photo = pdfPhoto($pdo, $s['photo'] ?? '');
     if ($photo) {
-        pdfCouvrir($im, $photo, $x0, $yId, $xPhoto1 - $x0, $hId, 0.5, 0.25);
+        $pw = $mm(32); $ph = $mm(37); $px = $x0 + ($xPhoto1 - $x0 - $pw) / 2; $py = $yId + ($hId - $ph) / 2;
+        pdfCouvrir($im, $photo, $px, $py, $pw, $ph, 0.5, 0.25);
         imagedestroy($photo);
     } else {
         $ecrire('PHOTO', 'tinos-latin-700-normal.ttf', 22, ($x0 + $xPhoto1) / 2, $yId + $hId / 2 - $mm(3), $gris, $xPhoto1 - $x0 - 10);

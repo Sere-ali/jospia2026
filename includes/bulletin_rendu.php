@@ -16,12 +16,7 @@ $base = BASE_URL . '/assets/img/bulletin';
 <style>
 .bull-page { position: relative; width: 190mm; min-height: 277mm; margin: 0 auto 10mm; background: #fff; padding: 12mm 14mm 10mm 22mm; color: #111; font-family: 'Tinos', 'Times New Roman', serif; box-sizing: border-box; page-break-after: always; }
 .bull-page .bull-band { position: absolute; left: 0; top: 0; bottom: 0; width: 8mm; background: #1E6B3A; }
-.bull-page .bull-entete { display: flex; align-items: center; justify-content: space-between; gap: 6mm; }
-.bull-page .bull-entete .aeemci { height: 24mm; }
-.bull-page .bull-entete .texte { text-align: center; color: #1E6B3A; font-size: 8.5pt; line-height: 1.35; flex: 1; }
-.bull-page .bull-entete .texte strong { font-size: 9.5pt; }
-.bull-page .bull-entete .jospia-box { background: #0F4D26; padding: 3mm 4mm; }
-.bull-page .bull-entete .jospia { height: 20mm; display: block; }
+.bull-page .bull-banniere { display: block; width: 100%; height: auto; }
 .bull-page .bull-ornement { display: block; margin: 2mm auto 0; width: 62mm; }
 .bull-page h1 { text-align: center; color: #1E6B3A; font-size: 15pt; margin: 6mm 0 0; font-weight: 700; letter-spacing: .3px; }
 .bull-page .bull-sous { text-align: center; font-style: italic; font-size: 9pt; margin: 1mm 0 5mm; }
@@ -43,16 +38,7 @@ $base = BASE_URL . '/assets/img/bulletin';
 </style>
 <div class="bull-page">
     <div class="bull-band"></div>
-    <div class="bull-entete">
-        <img class="aeemci" src="<?= $base ?>/aeemci.png" alt="AEEMCI">
-        <div class="texte">
-            <strong>AEEMCI</strong><br>
-            Association des Élèves et Étudiants Musulmans de Côte d'Ivoire<br>
-            Secrétariat Régional Abidjan Nord<br>
-            Sous-Comités Anyama 1&amp;2
-        </div>
-        <div class="jospia-box"><img class="jospia" src="<?= $base ?>/jospia.png" alt="JOSPIA"></div>
-    </div>
+    <img class="bull-banniere" src="<?= $base ?>/entete_diplome.png" alt="AEEMCI - JOSPIA - Sous-Comités Anyama 1 &amp; 2">
     <img class="bull-ornement" src="<?= $base ?>/ornement.png" alt="">
 
     <h1>BULLETIN DE NOTES – JOSPIA 2026</h1>
@@ -62,7 +48,7 @@ $base = BASE_URL . '/assets/img/bulletin';
         <tr>
             <td class="photo" rowspan="3">
                 <?php if (!empty($seminariste['photo'])): ?>
-                    <img src="<?= BASE_URL ?>/uploads/photos/<?= e($seminariste['photo']) ?>" alt="Photo" style="width:42mm;height:52mm;object-fit:cover;">
+                    <img src="<?= BASE_URL ?>/uploads/photos/<?= e($seminariste['photo']) ?>" alt="Photo" style="width:32mm;height:38mm;object-fit:cover;">
                 <?php else: ?>
                     PHOTO<br>du séminariste<br>(3,5 × 4,5 cm)
                 <?php endif; ?>
