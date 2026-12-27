@@ -66,6 +66,15 @@ try {
     $testsListe = $pdo->query("SELECT t.id AS tentative_id, t.niveau, t.debut, t.soumis_at, t.note, s.nom_prenoms, s.matricule
         FROM tentatives_sortie t JOIN seminaristes s ON s.id = t.seminariste_id ORDER BY t.debut DESC")->fetchAll();
 } catch (Throwable $ex) { $testsErreur = $ex->getMessage(); }
+$stock = [];
+try {
+    $stock = $pdo->query("SELECT s.niveau_affecte, s.genre, COUNT(*) AS total,
+            SUM(CASE WHEN t.soumis_at IS NOT NULL THEN 1 ELSE 0 END) AS remis,
+            SUM(CASE WHEN t.id IS NOT NULL AND t.soumis_at IS NULL THEN 1 ELSE 0 END) AS en_cours
+        FROM seminaristes s LEFT JOIN tentatives_sortie t ON t.seminariste_id = s.id
+        WHERE s.niveau_affecte IS NOT NULL AND s.niveau_affecte <> '' AND s.niveau_affecte <> 'Pépinière'
+        GROUP BY s.niveau_affecte, s.genre ORDER BY s.niveau_affecte, s.genre")->fetchAll();
+} catch (Throwable $ex) { $stock = []; }
 $titrePage = "Test de sortie";
 require_once __DIR__ . '/../includes/header.php';
 require_once __DIR__ . '/../includes/admin_nav.php';
@@ -81,6 +90,26 @@ require_once __DIR__ . '/../includes/admin_nav.php';
         <?php if (isset($_GET['reinitialise'])): ?><div class="alert alert-succes">La tentative a été réinitialisée : le séminariste peut refaire son test.</div><?php endif; ?>
         <?php if (isset($_GET['ferme'])): ?><div class="alert alert-succes">Le test de sortie est <strong>fermé</strong>.</div><?php endif; ?>
 
+        <div class="carte" style="margin-bottom:20px;overflow-x:auto;">
+            <h3 style="margin-top:0;">Effectifs par niveau et par genre</h3>
+            <table class="table">
+                <thead><tr><th>Niveau</th><th>Genre</th><th>Séminaristes</th><th>Tests remis</th><th>En cours</th><th>Non commencés</th></tr></thead>
+                <tbody>
+                <?php foreach ($stock as $r): ?>
+                    <tr>
+                        <td><?= e($r['niveau_affecte']) ?></td>
+                        <td><?= e($r['genre'] !== '' ? $r['genre'] : 'Non précisé') ?></td>
+                        <td><?= (int)$r['total'] ?></td>
+                        <td><?= (int)$r['remis'] ?></td>
+                        <td><?= (int)$r['en_cours'] ?></td>
+                        <td><?= (int)$r['total'] - (int)$r['remis'] - (int)$r['en_cours'] ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                <?php if (!$stock): ?><tr><td colspan="6">Aucun séminariste classé par niveau.</td></tr><?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+
         <?php
         $tests = $testsListe;
         $principal = estSuperAdminPrincipal();
@@ -94,8 +123,9 @@ require_once __DIR__ . '/../includes/admin_nav.php';
             <?php elseif (!$tests): ?>
                 <p>Aucun test n'a encore été commencé.</p>
             <?php else: ?>
+            <input type="search" id="filtre-tests" placeholder="Rechercher un séminariste (nom ou matricule)" style="width:100%;max-width:420px;margin-bottom:10px;">
             <div style="overflow-x:auto;">
-            <table class="table">
+            <table class="table" id="table-tests">
                 <thead><tr><th>Nom et prénom(s)</th><th>Matricule</th><th>Niveau</th><th>Commencé le</th><th>Statut</th><th>Note /20</th><?php if ($principal): ?><th></th><?php endif; ?></tr></thead>
                 <tbody>
                 <?php foreach ($tests as $t): ?>
@@ -122,6 +152,14 @@ require_once __DIR__ . '/../includes/admin_nav.php';
             </table>
             </div>
             <?php endif; ?>
+            <script>
+            document.getElementById('filtre-tests') && document.getElementById('filtre-tests').addEventListener('input', function () {
+                var q = this.value.trim().toLowerCase();
+                document.querySelectorAll('#table-tests tbody tr').forEach(function (tr) {
+                    tr.style.display = tr.textContent.toLowerCase().indexOf(q) !== -1 ? '' : 'none';
+                });
+            });
+            </script>
         </div>
 
         <div class="carte" style="margin-bottom:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;">
