@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/test_sortie.php';
 /**
  * Calcul du bulletin, partagé par l'affichage web, l'impression et le PDF. Conforme à la maquette officielle :
  * trois lignes seulement, avec leur coefficient :
@@ -56,7 +57,7 @@ function bulletinNoteSortie(PDO $pdo, $seminaristeId) {
     $st = $pdo->prepare("SELECT note FROM tentatives_sortie WHERE seminariste_id = ? AND soumis_at IS NOT NULL");
     $st->execute([(int)$seminaristeId]);
     $n = $st->fetchColumn();
-    return ($n === false || $n === null) ? null : (float)$n;
+    return ($n === false || $n === null) ? null : testSortieNoteAjustee((float)$n);
 }
 
 /** Lignes du bulletin d'un séminariste (trois lignes de la maquette). $s = ligne de la table seminaristes. */
@@ -102,7 +103,7 @@ function bulletinMoyennesTous(PDO $pdo) {
     $coefC = bulletinCoefLigne($pdo, 'Conduite', 1);
     $sorties = [];
     foreach ($pdo->query("SELECT seminariste_id, note FROM tentatives_sortie WHERE soumis_at IS NOT NULL AND note IS NOT NULL")->fetchAll() as $t) {
-        $sorties[(int)$t['seminariste_id']] = (float)$t['note'];
+        $sorties[(int)$t['seminariste_id']] = testSortieNoteAjustee((float)$t['note']);
     }
     foreach ($pdo->query("SELECT id, note_test, conduite FROM seminaristes")->fetchAll() as $s) {
         $id = (int)$s['id'];

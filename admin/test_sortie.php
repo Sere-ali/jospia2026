@@ -54,7 +54,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
     fwrite($o, "\xEF\xBB\xBF");
     fputcsv($o, ['Niveau', 'Nom et prénom(s)', 'Statut', 'Début', 'Remis le', 'Note /20'], ';');
     foreach ($lignes as $l) {
-        fputcsv($o, [$l['niveau_affecte'], $l['nom_prenoms'], statutTestSortie($l), $l['debut'] ?? '', $l['soumis_at'] ?? '', $l['note'] !== null ? number_format((float)$l['note'], 2, ',', '') : ''], ';');
+        fputcsv($o, [$l['niveau_affecte'], $l['nom_prenoms'], statutTestSortie($l), $l['debut'] ?? '', $l['soumis_at'] ?? '', $l['note'] !== null ? number_format((float)testSortieNoteAjustee($l['note']), 2, ',', '') : ''], ';');
     }
     fclose($o);
     exit;
@@ -74,7 +74,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
     <div class="container">
         <div class="section-titre">
             <h2>Test de sortie</h2>
-            <p>30 questions par niveau, 12 minutes, une seule tentative. La note est visible ici seulement (administration et commission scientifique).</p>
+            <p>30 questions par niveau, 8 minutes, une seule tentative. La note est visible ici seulement (administration et commission scientifique).</p>
         </div>
 
         <?php if (isset($_GET['ouvert'])): ?><div class="alert alert-succes">Le test de sortie est <strong>ouvert</strong> aux séminaristes.</div><?php endif; ?>
@@ -105,7 +105,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                         <td><?= e($t['niveau']) ?></td>
                         <td><?= $t['debut'] ? e(dateHeureAffiche($t['debut'])) : '—' ?></td>
                         <td><?= $t['soumis_at'] ? 'Remis' : 'En cours' ?></td>
-                        <td><?= $t['note'] !== null ? e(number_format((float)$t['note'], 2, ',', ' ')) : '—' ?></td>
+                        <td><?= $t['note'] !== null ? e(number_format((float)testSortieNoteAjustee($t['note']), 2, ',', ' ')) : '—' ?></td>
                         <?php if ($principal): ?>
                         <td>
                             <form method="post" style="display:inline;" onsubmit="return confirm('Supprimer le test de <?= e(addslashes($t['nom_prenoms'])) ?> ? Il pourra le refaire.');">
@@ -151,7 +151,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
                         <td><?= e($l['nom_prenoms']) ?></td>
                         <td><?= e(statutTestSortie($l)) ?></td>
                         <td><?= $l['soumis_at'] ? e(dateHeureAffiche($l['soumis_at'])) : '—' ?></td>
-                        <td><?= $l['note'] !== null ? e(number_format((float)$l['note'], 2, ',', ' ')) : '—' ?></td>
+                        <td><?= $l['note'] !== null ? e(number_format((float)testSortieNoteAjustee($l['note']), 2, ',', ' ')) : '—' ?></td>
                         <?php if (estSuperAdminPrincipal()): ?>
                         <td>
                             <?php if (!empty($l['tentative_id'])): ?>
