@@ -61,6 +61,11 @@ if (isset($_GET['export']) && $_GET['export'] === 'csv') {
 }
 
 $ouvert = testSortieOuvert($pdo);
+$testsListe = []; $testsErreur = null;
+try {
+    $testsListe = $pdo->query("SELECT t.id AS tentative_id, t.niveau, t.debut, t.soumis_at, t.note, s.nom_prenoms, s.matricule
+        FROM tentatives_sortie t JOIN seminaristes s ON s.id = t.seminariste_id ORDER BY t.debut DESC")->fetchAll();
+} catch (Throwable $ex) { $testsErreur = $ex->getMessage(); }
 $titrePage = "Test de sortie";
 require_once __DIR__ . '/../includes/header.php';
 require_once __DIR__ . '/../includes/admin_nav.php';
@@ -77,15 +82,16 @@ require_once __DIR__ . '/../includes/admin_nav.php';
         <?php if (isset($_GET['ferme'])): ?><div class="alert alert-succes">Le test de sortie est <strong>fermé</strong>.</div><?php endif; ?>
 
         <?php
-        $tests = $pdo->query("SELECT t.id AS tentative_id, t.niveau, t.debut, t.soumis_at, t.note, s.nom_prenoms, s.matricule
-            FROM tentatives_sortie t JOIN seminaristes s ON s.id = t.seminariste_id ORDER BY t.debut DESC")->fetchAll();
+        $tests = $testsListe;
         $principal = estSuperAdminPrincipal();
         $u_role = (utilisateurCourant()['role'] ?? '');
         ?>
         <div class="carte" style="margin-bottom:20px;">
             <h3 style="margin-top:0;">Tests commencés ou remis (<?= count($tests) ?>)</h3>
             <p style="font-size:0.9em;color:#555;">Connecté : <?= e($u_role ?? '') ?><?= $principal ? ' · super administrateur principal' : '' ?></p>
-            <?php if (!$tests): ?>
+            <?php if ($testsErreur !== null): ?>
+                <div class="alert alert-erreur">Erreur de lecture des tests : <?= e($testsErreur) ?></div>
+            <?php elseif (!$tests): ?>
                 <p>Aucun test n'a encore été commencé.</p>
             <?php else: ?>
             <div style="overflow-x:auto;">
