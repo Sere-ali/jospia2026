@@ -9,7 +9,16 @@ if (!empty($_GET['tous'])) {
     $sql = "SELECT * FROM seminaristes" . ($niveau !== '' ? " WHERE niveau_affecte = ?" : "") . " ORDER BY niveau_affecte, nom_prenoms";
     $st = $pdo->prepare($sql); $st->execute($niveau !== '' ? [$niveau] : []);
     $l = $st->fetchAll();
-    $nom = 'bulletins' . ($niveau !== '' ? '_' . preg_replace('/[^A-Za-z0-9]+/', '_', $niveau) : '') . '.pdf';
+    // Filtre par genre : masculin (Masculin) ou feminin (Féminin)
+    $genreFiltre = $_GET['genre'] ?? '';
+    if ($genreFiltre === 'masculin' || $genreFiltre === 'feminin') {
+        $l = array_values(array_filter($l, function ($s) use ($genreFiltre) {
+            $estF = stripos((string)$s['genre'], 'f') === 0;
+            return $genreFiltre === 'feminin' ? $estF : !$estF;
+        }));
+    }
+    $nom = 'bulletins' . ($niveau !== '' ? '_' . preg_replace('/[^A-Za-z0-9]+/', '_', $niveau) : '') . (($genreFiltre === 'masculin' || $genreFiltre === 'feminin') ? '_' . $genreFiltre : '') . '.pdf';
+    if (!$l) die('Aucun bulletin pour ce niveau et ce genre.');
 } else {
     if (!$ids) die('Séminariste introuvable.');
     $in = implode(',', array_fill(0, count($ids), '?'));

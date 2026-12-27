@@ -16,6 +16,14 @@ $seminaristesListe = $stmt->fetchAll();
 $pages = array_chunk($seminaristesListe, 1); // un bulletin par feuille A4
 $niveauxListe = listeNiveaux();
 
+// Nombre de bulletins par niveau et par genre (pour les boutons de téléchargement)
+$compte = [];
+foreach ($pdo->query("SELECT niveau_affecte, genre, COUNT(*) AS n FROM seminaristes GROUP BY niveau_affecte, genre")->fetchAll() as $c) {
+    $cle = (string)$c['niveau_affecte'];
+    $g = stripos((string)$c['genre'], 'f') === 0 ? 'feminin' : 'masculin';
+    $compte[$cle][$g] = ($compte[$cle][$g] ?? 0) + (int)$c['n'];
+}
+
 $titrePage = "Impression des bulletins";
 require_once __DIR__ . '/../includes/header.php';
 ?>
@@ -32,6 +40,18 @@ require_once __DIR__ . '/../includes/header.php';
                 </select>
             </form>
             <a href="<?= BASE_URL ?>/admin/bulletin_pdf?tous=1&niveau=<?= urlencode($filtreNiveau) ?>" class="btn btn-primaire">Télécharger en PDF - <?= count($seminaristesListe) ?> bulletin(s), 1 par feuille A4</a>
+        </div>
+
+        <div class="no-print" style="margin-bottom:24px;">
+            <h3 style="text-align:center;">Télécharger par niveau et par genre</h3>
+            <?php foreach ($niveauxListe as $n):
+                $nM = $compte[$n]['masculin'] ?? 0; $nF = $compte[$n]['feminin'] ?? 0; ?>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-bottom:8px;">
+                    <strong style="min-width:140px;text-align:right;"><?= e($n) ?></strong>
+                    <a href="<?= BASE_URL ?>/admin/bulletin_pdf?tous=1&niveau=<?= urlencode($n) ?>&genre=masculin" class="btn btn-sm btn-primaire<?= $nM ? '' : ' disabled' ?>" <?= $nM ? '' : 'aria-disabled="true" onclick="return false;"' ?>>Frères (<?= $nM ?>)</a>
+                    <a href="<?= BASE_URL ?>/admin/bulletin_pdf?tous=1&niveau=<?= urlencode($n) ?>&genre=feminin" class="btn btn-sm btn-primaire<?= $nF ? '' : ' disabled' ?>" <?= $nF ? '' : 'aria-disabled="true" onclick="return false;"' ?>>Sœurs (<?= $nF ?>)</a>
+                </div>
+            <?php endforeach; ?>
         </div>
 
         <?php if (!$seminaristesListe): ?>
