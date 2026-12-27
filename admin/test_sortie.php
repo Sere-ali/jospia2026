@@ -69,7 +69,7 @@ require_once __DIR__ . '/../includes/admin_nav.php';
     <div class="container">
         <div class="section-titre">
             <h2>Test de sortie</h2>
-            <p>30 questions par niveau, 15 minutes, une seule tentative. La note est visible ici seulement (administration et commission scientifique).</p>
+            <p>30 questions par niveau, 8 minutes, une seule tentative. La note est visible ici seulement (administration et commission scientifique).</p>
         </div>
 
         <?php if (isset($_GET['ouvert'])): ?><div class="alert alert-succes">Le test de sortie est <strong>ouvert</strong> aux séminaristes.</div><?php endif; ?>
