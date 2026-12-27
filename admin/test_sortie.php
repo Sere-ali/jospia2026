@@ -70,7 +70,7 @@ $titrePage = "Test de sortie";
 require_once __DIR__ . '/../includes/header.php';
 require_once __DIR__ . '/../includes/admin_nav.php';
 ?>
-<section class="section">
+<div class="jos-doc"><section class="section">
     <div class="container">
         <div class="section-titre">
             <h2>Test de sortie</h2>
@@ -196,5 +196,5 @@ require_once __DIR__ . '/../includes/admin_nav.php';
         </script>
 
     </div>
-</section>
+</section></div>
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
