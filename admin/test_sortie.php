@@ -76,6 +76,48 @@ require_once __DIR__ . '/../includes/admin_nav.php';
         <?php if (isset($_GET['reinitialise'])): ?><div class="alert alert-succes">La tentative a été réinitialisée : le séminariste peut refaire son test.</div><?php endif; ?>
         <?php if (isset($_GET['ferme'])): ?><div class="alert alert-succes">Le test de sortie est <strong>fermé</strong>.</div><?php endif; ?>
 
+        <?php
+        $tests = $pdo->query("SELECT t.id AS tentative_id, t.niveau, t.debut, t.soumis_at, t.note, s.nom_prenoms, s.matricule
+            FROM tentatives_sortie t JOIN seminaristes s ON s.id = t.seminariste_id ORDER BY t.debut DESC")->fetchAll();
+        $principal = estSuperAdminPrincipal();
+        $u_role = (utilisateurCourant()['role'] ?? '');
+        ?>
+        <div class="carte" style="margin-bottom:20px;">
+            <h3 style="margin-top:0;">Tests commencés ou remis (<?= count($tests) ?>)</h3>
+            <p style="font-size:0.9em;color:#555;">Connecté : <?= e($u_role ?? '') ?><?= $principal ? ' · super administrateur principal' : '' ?></p>
+            <?php if (!$tests): ?>
+                <p>Aucun test n'a encore été commencé.</p>
+            <?php else: ?>
+            <div style="overflow-x:auto;">
+            <table class="table">
+                <thead><tr><th>Nom et prénom(s)</th><th>Matricule</th><th>Niveau</th><th>Commencé le</th><th>Statut</th><th>Note /20</th><?php if ($principal): ?><th></th><?php endif; ?></tr></thead>
+                <tbody>
+                <?php foreach ($tests as $t): ?>
+                    <tr>
+                        <td><?= e($t['nom_prenoms']) ?></td>
+                        <td><?= e($t['matricule'] ?? '') ?></td>
+                        <td><?= e($t['niveau']) ?></td>
+                        <td><?= $t['debut'] ? e(dateHeureAffiche($t['debut'])) : '—' ?></td>
+                        <td><?= $t['soumis_at'] ? 'Remis' : 'En cours' ?></td>
+                        <td><?= $t['note'] !== null ? e(number_format((float)$t['note'], 2, ',', ' ')) : '—' ?></td>
+                        <?php if ($principal): ?>
+                        <td>
+                            <form method="post" style="display:inline;" onsubmit="return confirm('Supprimer le test de <?= e(addslashes($t['nom_prenoms'])) ?> ? Il pourra le refaire.');">
+                                <input type="hidden" name="_csrf" value="<?= e(csrfJeton()) ?>">
+                                <input type="hidden" name="action" value="reinitialiser">
+                                <input type="hidden" name="tentative_id" value="<?= (int)$t['tentative_id'] ?>">
+                                <button type="submit" class="btn btn-outline btn-sm">Supprimer</button>
+                            </form>
+                        </td>
+                        <?php endif; ?>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+            </div>
+            <?php endif; ?>
+        </div>
+
         <div class="carte" style="margin-bottom:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;">
             <div>
                 <strong>État :</strong>
