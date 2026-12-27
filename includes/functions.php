@@ -306,6 +306,9 @@ function niveauxMigrerGrille(PDO $pdo) {
 }
 
 /** Liste ordonnée des niveaux pour les filtres : Pépinière + les niveaux définis. */
+/** Nom de niveau tel qu'affiché sur les bulletins et les listes : sans macron (BASĪRA -> BASIRA). */
+function nomNiveauAffiche($nom) { return str_replace(['Ī', 'ī'], ['I', 'i'], (string)$nom); }
+
 function listeNiveaux() { return array_merge(['Pépinière'], nomsNiveaux()); }
 
 /** Niveau correspondant à une note /20 selon des noms et seuils donnés */

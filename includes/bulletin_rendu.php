@@ -58,7 +58,7 @@ $base = BASE_URL . '/assets/img/bulletin';
         </tr>
         <tr>
             <td class="etiq">Classe</td>
-            <td><?= $seminariste['niveau_affecte'] ? e($seminariste['niveau_affecte']) : '<span class="vide">—</span>' ?></td>
+            <td><?= $seminariste['niveau_affecte'] ? e(nomNiveauAffiche($seminariste['niveau_affecte'])) : '<span class="vide">—</span>' ?></td>
         </tr>
         <tr>
             <td class="etiq">Matricule</td>

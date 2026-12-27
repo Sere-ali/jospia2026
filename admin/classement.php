@@ -37,7 +37,7 @@ require_once __DIR__ . '/../includes/header.php';
         <?php endif; ?>
 
         <?php foreach ($niveauxAffiches as $niveau): ?>
-            <h3 style="margin-top:28px;"><?= e($niveau) ?></h3>
+            <h3 style="margin-top:28px;"><?= e(nomNiveauAffiche($niveau)) ?></h3>
             <?php foreach (['masculin' => 'Frères', 'feminin' => 'Sœurs'] as $cle => $libelle):
                 $rows = $groupes[$niveau][$cle] ?? [];
                 if (!$rows) continue; ?>

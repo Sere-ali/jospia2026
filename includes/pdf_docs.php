@@ -494,7 +494,7 @@ function pdfBulletin(PDO $pdo, array $s) {
     imagerectangle($im, $x0, $yId, $xPhoto1, $yId + $hId, $vert);
     $ident = [
         ['Nom et prénoms', (string)$s['nom_prenoms']],
-        ['Classe', $s['niveau_affecte'] ? (string)$s['niveau_affecte'] : '—'],
+        ['Classe', $s['niveau_affecte'] ? nomNiveauAffiche($s['niveau_affecte']) : '—'],
         ['Matricule', (string)($s['matricule'] ?? '')],
     ];
     foreach ($ident as $i => [$lib, $val]) {
