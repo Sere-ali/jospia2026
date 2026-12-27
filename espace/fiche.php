@@ -63,7 +63,7 @@ require_once __DIR__ . '/../includes/test_sortie.php';
 if (!empty($seminariste) && testSortieOuvert($pdo) && testSortieNiveauDuSeminariste($seminariste['niveau_affecte'] ?? '') && ($seminariste['dortoir'] ?? '') !== 'Pépinière'): ?>
         <div class="carte" style="max-width:720px;margin:0 auto 26px;border:3px solid var(--vert,#1E7A3D);">
             <h3 style="margin-top:0;">Test de sortie · <?= e($seminariste['niveau_affecte']) ?></h3>
-            <p>Le test de sortie est ouvert : <strong>30 questions, 8 minutes, une seule tentative</strong>. Votre note est transmise à l'administration.</p>
+            <p>Le test de sortie est ouvert : <strong>30 questions, 12 minutes, une seule tentative</strong>. Votre note est transmise à l'administration.</p>
             <a href="<?= BASE_URL ?>/test_sortie" class="btn btn-or btn-block">Accéder au test de sortie →</a>
         </div>
 <?php endif; ?>

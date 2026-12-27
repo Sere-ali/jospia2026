@@ -1,11 +1,11 @@
 <?php
 /**
  * Test de sortie en ligne : 30 questions par niveau (Iqra, Ilm, Basira, Hikma), noté sur 20.
- * Une seule tentative par séminariste, 8 minutes, réponses enregistrées au fil de l'eau.
+ * Une seule tentative par séminariste, 12 minutes, réponses enregistrées au fil de l'eau.
  * Les séminaristes ne voient pas leur note : seuls l'administration et la commission scientifique la consultent.
  */
 
-const DUREE_TEST_SORTIE_MINUTES = 8;
+const DUREE_TEST_SORTIE_MINUTES = 12;
 const TOLERANCE_TEST_SORTIE_SECONDES = 30;
 
 /** Ramène le niveau d'un séminariste (IQRA, ILM, BASĪRA, HIKMA, avec ou sans accents) à l'un des quatre niveaux du test de sortie. */
