@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../includes/init.php';
+require_once __DIR__ . '/../includes/bulletin_calcul.php';
 exigerRole(['scientifique', 'admin', 'superadmin']);
 
 $filtreNiveau = $_GET['niveau'] ?? '';
@@ -13,6 +14,7 @@ $sql .= " ORDER BY niveau_affecte, nom_prenoms";
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $seminaristesListe = $stmt->fetchAll();
+$seminaristesListe = bulletinTrierMerite($pdo, $seminaristesListe); // ordre de mérite
 $pages = array_chunk($seminaristesListe, 1); // un bulletin par feuille A4
 $niveauxListe = listeNiveaux();
 

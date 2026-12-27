@@ -132,3 +132,27 @@ function bulletinRang(PDO $pdo, $seminaristeId, $moyenne) {
     $rang = 1 + count(array_filter($groupe, fn($m) => $m > $moyenne));
     return [$rang, count($groupe)];
 }
+
+/**
+ * Ordre de mérite des bulletins : niveau (ordre des niveaux), puis genre (frères, puis sœurs),
+ * puis moyenne générale décroissante (sans moyenne à la fin), puis nom.
+ */
+function bulletinTrierMerite(PDO $pdo, array $lignes) {
+    $moyennes = bulletinMoyennesTous($pdo);
+    $ordreNiveaux = array_flip(listeNiveaux());
+    usort($lignes, function ($a, $b) use ($moyennes, $ordreNiveaux) {
+        $na = $ordreNiveaux[$a['niveau_affecte'] ?? ''] ?? 99;
+        $nb = $ordreNiveaux[$b['niveau_affecte'] ?? ''] ?? 99;
+        if ($na !== $nb) return $na <=> $nb;
+        $ga = stripos((string)$a['genre'], 'f') === 0 ? 1 : 0;
+        $gb = stripos((string)$b['genre'], 'f') === 0 ? 1 : 0;
+        if ($ga !== $gb) return $ga <=> $gb;
+        $ma = $moyennes[(int)$a['id']] ?? null;
+        $mb = $moyennes[(int)$b['id']] ?? null;
+        if ($ma === null && $mb !== null) return 1;
+        if ($mb === null && $ma !== null) return -1;
+        if ($ma !== null && $ma !== $mb) return $mb <=> $ma;
+        return strcmp((string)$a['nom_prenoms'], (string)$b['nom_prenoms']);
+    });
+    return $lignes;
+}

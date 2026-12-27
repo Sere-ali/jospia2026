@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includes/init.php';
 exigerRole(['scientifique', 'admin', 'superadmin']);
 require_once __DIR__ . '/../includes/pdf_docs.php';
+require_once __DIR__ . '/../includes/bulletin_calcul.php';
 
 $ids = array_values(array_filter(array_map('intval', explode(',', (string)($_GET['ids'] ?? ($_GET['id'] ?? ''))))));
 if (!empty($_GET['tous'])) {
@@ -27,4 +28,5 @@ if (!empty($_GET['tous'])) {
     if (!$l) die('Séminariste introuvable.');
     $nom = 'bulletin_' . preg_replace('/[^A-Za-z0-9]+/', '_', $l[0]['nom_prenoms']) . '.pdf';
 }
+$l = bulletinTrierMerite($pdo, $l); // ordre de mérite
 pdfBulletinsA4($pdo, $l, $nom);
