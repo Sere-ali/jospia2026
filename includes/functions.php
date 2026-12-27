@@ -402,6 +402,20 @@ function appreciationNote($ratio) {
 }
 
 /**
+ * Observation automatique du bulletin, d'après la moyenne générale (/20).
+ * Retourne une phrase, ou une chaîne vide si la moyenne n'est pas encore calculée.
+ */
+function bulletinObservation($moyenne) {
+    if ($moyenne === null) return '';
+    $m = (float)$moyenne;
+    if ($m >= 16) return 'Excellent travail. Félicitations pour ce résultat remarquable.';
+    if ($m >= 14) return 'Très bien. Continuez sur cette lancée.';
+    if ($m >= 12) return 'Bien. Des efforts soutenus permettront de progresser encore.';
+    if ($m >= 10) return 'Passable. Des efforts supplémentaires sont attendus.';
+    return 'Insuffisant. Un effort important est attendu, avec un suivi renforcé.';
+}
+
+/**
  * Recalcule le dortoir (et le niveau si Pépinière) d'un séminariste existant
  * après modification de son âge/genre, en ajustant proprement les compteurs
  * d'occupation des dortoirs (pas de double comptage).

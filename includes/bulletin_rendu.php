@@ -101,6 +101,7 @@ $base = BASE_URL . '/assets/img/bulletin';
     </table>
 
     <div class="bull-obs">Observations de la commission :</div>
+    <div class="bull-obs-texte" style="padding:6px 10px;font-size:14px;"><?= e(bulletinObservation($moyenneGenerale)) ?></div>
     <div class="bull-signature">La Commission Scientifique</div>
 
     <div class="bull-pied">COMMISSION SCIENTIFIQUE JOSPIA : Concevoir pour former, innover pour transformer !</div>

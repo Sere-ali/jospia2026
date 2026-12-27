@@ -568,6 +568,8 @@ function pdfBulletin(PDO $pdo, array $s) {
     $yO = $yM + $hM + $mm(7); $hO = $mm(36);
     imagerectangle($im, $x0, $yO, $x1, $yO + $hO, $vert);
     $ecrire('Observations de la commission :', 'tinos-latin-700-normal.ttf', 22, $x0 + $mm(3), $yO + $mm(7), $noir, $mm(150), 'gauche');
+    $obsTexte = bulletinObservation($moy);
+    if ($obsTexte !== '') { $ecrire($obsTexte, 'tinos-latin-400-normal.ttf', 24, $x0 + $mm(3), $yO + $mm(20), $noir, $x1 - $x0 - $mm(6), 'gauche'); }
 
     // Signature
     $sig = 'La Commission Scientifique';
