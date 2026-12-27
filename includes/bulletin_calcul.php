@@ -115,10 +115,19 @@ function bulletinMoyennesTous(PDO $pdo) {
     return $cache;
 }
 
-/** Rang (1 = meilleur) et nombre de séminaristes classés. */
+/** Rang (1 = meilleur) et nombre de séminaristes classés, parmi ceux du même niveau et du même genre. */
 function bulletinRang(PDO $pdo, $seminaristeId, $moyenne) {
     if ($moyenne === null) return [null, null];
-    $toutes = array_filter(bulletinMoyennesTous($pdo), fn($m) => $m !== null);
-    $rang = 1 + count(array_filter($toutes, fn($m) => $m > $moyenne));
-    return [$rang, count($toutes)];
+    $st = $pdo->prepare("SELECT niveau_affecte, genre FROM seminaristes WHERE id = ?");
+    $st->execute([(int)$seminaristeId]);
+    $moi = $st->fetch();
+    if (!$moi || empty($moi['niveau_affecte'])) return [null, null];
+    $moyennes = bulletinMoyennesTous($pdo);
+    $groupe = [];
+    foreach ($pdo->query("SELECT id, niveau_affecte, genre FROM seminaristes")->fetchAll() as $p) {
+        if ($p['niveau_affecte'] !== $moi['niveau_affecte'] || (string)$p['genre'] !== (string)$moi['genre']) continue;
+        if (isset($moyennes[(int)$p['id']]) && $moyennes[(int)$p['id']] !== null) $groupe[] = $moyennes[(int)$p['id']];
+    }
+    $rang = 1 + count(array_filter($groupe, fn($m) => $m > $moyenne));
+    return [$rang, count($groupe)];
 }
