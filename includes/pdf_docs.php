@@ -437,136 +437,157 @@ function pdfDiplomesA4(array $lignes, callable $generateur, $nomFichier) {
 /*  Bulletin de notes : 2 par page A4 (cases A5 paysage, 1240 x 877 px)  */
 /* ------------------------------------------------------------------ */
 function pdfBulletin(PDO $pdo, array $s) {
-    $W = 877; $H = 1240;
+    require_once __DIR__ . '/bulletin_calcul.php';
+    // Feuille A4 portrait à 150 dpi, reprise de la maquette officielle du bulletin
+    $W = 1240; $H = 1754; $k = $W / 210;
+    $mm = function ($v) use ($k) { return (int)round($v * $k); };
     $im = pdfToile($W, $H);
     imageantialias($im, true);
-    $orange = imagecolorallocate($im, 247, 127, 0); $vert = imagecolorallocate($im, 11, 138, 78);
-    $vertF = imagecolorallocate($im, 6, 83, 47); $noir = imagecolorallocate($im, 30, 38, 33);
-    $gris = imagecolorallocate($im, 100, 112, 105); $blanc = imagecolorallocate($im, 255, 255, 255);
-    $teinte = imagecolorallocate($im, 235, 247, 240); $ligne = imagecolorallocate($im, 214, 226, 219);
-    $rouge = imagecolorallocate($im, 192, 57, 43); $or = imagecolorallocate($im, 214, 140, 20);
+    $vert = imagecolorallocate($im, 30, 107, 58); $vertF = imagecolorallocate($im, 15, 77, 38);
+    $claire = imagecolorallocate($im, 232, 243, 236); $noir = imagecolorallocate($im, 17, 17, 17);
+    $gris = imagecolorallocate($im, 120, 120, 120); $blanc = imagecolorallocate($im, 255, 255, 255);
+    $orange = imagecolorallocate($im, 247, 127, 0); $rouge = imagecolorallocate($im, 192, 57, 43);
+    $dossier = __DIR__ . '/../assets/img/bulletin/';
 
-    // cadre + bandes tricolores
-    imagesetthickness($im, 3); imagerectangle($im, 14, 14, $W - 15, $H - 15, $vert); imagesetthickness($im, 1);
-    imagefilledrectangle($im, 14, 14, 14 + 3, 14 + 3, $vert);
-    imagefilledrectangle($im, 17, 17, (int)($W / 3), 23, $orange);
-    imagefilledrectangle($im, (int)($W * 2 / 3), 17, $W - 18, 23, $vert);
+    // Texte centré (ou aligné) dans une zone, réduit si trop large
+    $ecrire = function ($texte, $police, $taille, $x, $yBase, $couleur, $zone, $align = 'centre') use ($im) {
+        $t = $taille;
+        while ($t > 12 && pdfLargeurTexte($t, $police, $texte) > $zone) $t--;
+        $l = pdfLargeurTexte($t, $police, $texte);
+        $xx = $align === 'centre' ? $x - $l / 2 : ($align === 'droite' ? $x - $l : $x);
+        pdfEcrire($im, $t, $xx, $yBase, $couleur, $police, $texte);
+        return $l;
+    };
 
-    // en-tête du badge (logos AEEMCI + JOSPIA)
-    $ent = imagecreatefrompng(__DIR__ . '/../assets/img/bulletin_entete.png');
-    $ew = 640; $eh = (int)round($ew * imagesy($ent) / imagesx($ent));
-    imagecopyresampled($im, $ent, (int)(($W - $ew) / 2), 34, 0, 0, $ew, $eh, imagesx($ent), imagesy($ent));
-    imagedestroy($ent);
+    // Bande verte à gauche
+    imagefilledrectangle($im, 0, 0, $mm(8), $H, $vert);
 
-    $y = 34 + $eh + 12;
-    pdfTexteBoite($im, 1, 'barlow-latin-800-normal.ttf', 42, 0.9, 'BULLETIN DE NOTES', 0, $y, $W, 52, $vertF, true, 3);
-    $y += 54;
-    imagefilledrectangle($im, (int)($W / 2 - 150), $y, (int)($W / 2 - 1), $y + 4, $orange);
-    imagefilledrectangle($im, (int)($W / 2), $y, (int)($W / 2 + 150), $y + 4, $vert);
-    $y += 20;
+    // En-tête : logo AEEMCI, texte centré, logo JOSPIA sur fond vert foncé
+    $ae = imagecreatefrompng($dossier . 'aeemci.png');
+    $aw = $mm(33); $ah = (int)round($aw * imagesy($ae) / imagesx($ae));
+    imagecopyresampled($im, $ae, $mm(22), $mm(12), 0, 0, $aw, $ah, imagesx($ae), imagesy($ae));
+    imagedestroy($ae);
+    $bx = $mm(156); $by = $mm(12); $bw = $mm(40); $bh = $mm(26);
+    imagefilledrectangle($im, $bx, $by, $bx + $bw, $by + $bh, $vertF);
+    $jo = imagecreatefrompng($dossier . 'jospia.png');
+    $jh = $bh - $mm(4); $jw = (int)round($jh * imagesx($jo) / imagesy($jo));
+    if ($jw > $bw - $mm(4)) { $jw = $bw - $mm(4); $jh = (int)round($jw * imagesy($jo) / imagesx($jo)); }
+    imagecopyresampled($im, $jo, $bx + ($bw - $jw) / 2, $by + ($bh - $jh) / 2, 0, 0, $jw, $jh, imagesx($jo), imagesy($jo));
+    imagedestroy($jo);
+    $cx = $mm(106.5);
+    $ecrire('AEEMCI', 'tinos-latin-700-normal.ttf', 30, $cx, $mm(18), $vert, $mm(94));
+    $ecrire('Association des Élèves et Étudiants Musulmans de Côte d\'Ivoire', 'tinos-latin-400-normal.ttf', 22, $cx, $mm(23), $noir, $mm(94));
+    $ecrire('Secrétariat Régional Abidjan Nord', 'tinos-latin-400-normal.ttf', 22, $cx, $mm(28), $noir, $mm(94));
+    $ecrire('Sous-Comités Anyama 1&2', 'tinos-latin-400-normal.ttf', 22, $cx, $mm(33), $noir, $mm(94));
+    $or = imagecreatefrompng($dossier . 'ornement.png');
+    $ow = $mm(62); $oh = (int)round($ow * imagesy($or) / imagesx($or));
+    imagecopyresampled($im, $or, $cx - $ow / 2, $mm(39), 0, 0, $ow, $oh, imagesx($or), imagesy($or));
+    imagedestroy($or);
 
-    // identité
-    $px = 46; $ph = 190; $pw = 150;
+    // Titre et sous-titre
+    $ecrire('BULLETIN DE NOTES – JOSPIA 2026', 'tinos-latin-700-normal.ttf', 52, $cx, $mm(56), $vert, $mm(176));
+    $ecrire('15e édition des Journées Spirituelles Islamiques d\'Anyama', 'tinos-latin-400-normal.ttf', 27, $cx, $mm(66), $noir, $mm(176));
+
+    // Identité : photo à gauche, puis Nom et prénoms / Classe / Matricule
+    $x0 = $mm(22); $x1 = $mm(196);
+    $xPhoto1 = $mm(68); $xLab1 = $mm(102);
+    $yId = $mm(72); $hRow = $mm(13); $hId = $hRow * 3;
     $photo = pdfPhoto($pdo, $s['photo'] ?? '');
-    if ($photo) { pdfCouvrir($im, $photo, $px, $y, $pw, $ph, 0.5, 0.25); imagedestroy($photo); } else { pdfPlaceholderPhoto($im, $px, $y, $pw, $ph); }
-    imagesetthickness($im, 3); imagerectangle($im, $px, $y, $px + $pw, $y + $ph, $orange); imagesetthickness($im, 1);
-
-    $test = ($s['dortoir'] ?? '') === 'Pépinière' ? 'Non applicable (Pépinière)'
-        : (!empty($s['test_complete']) ? (str_replace('.', ',', (string)$s['note_test']) . ' / 20 - Niveau ' . $s['niveau_affecte']) : 'Non composé');
-    $champs = [
-        ['Nom et prénoms', $s['nom_prenoms']], ['Matricule', $s['matricule']],
-        ['Sous-comité', $s['anyama'] . ' - ' . $s['section']], ['Dortoir', $s['dortoir']], ['Test d\'entrée', $test],
-    ];
-    $tx = $px + $pw + 30; $ty = $y + 34;
-    foreach ($champs as [$lib, $val]) {
-        pdfEcrire($im, 17, $tx, $ty, $gris, 'tinos-latin-400-normal.ttf', $lib . ' :');
-        $taille = 21; $maxw = $W - 46 - ($tx + 182);
-        while ($taille > 14 && pdfLargeurTexte($taille, 'tinos-latin-700-normal.ttf', (string)$val) > $maxw) $taille -= 1;
-        pdfEcrire($im, $taille, $tx + 182, $ty, $noir, 'tinos-latin-700-normal.ttf', (string)$val);
-        $ty += 38;
+    if ($photo) {
+        pdfCouvrir($im, $photo, $x0, $yId, $xPhoto1 - $x0, $hId, 0.5, 0.25);
+        imagedestroy($photo);
+    } else {
+        $ecrire('PHOTO', 'tinos-latin-700-normal.ttf', 22, ($x0 + $xPhoto1) / 2, $yId + $hId / 2 - $mm(3), $gris, $xPhoto1 - $x0 - 10);
+        $ecrire('du séminariste', 'tinos-latin-400-normal.ttf', 19, ($x0 + $xPhoto1) / 2, $yId + $hId / 2 + $mm(3), $gris, $xPhoto1 - $x0 - 10);
+        $ecrire('(3,5 × 4,5 cm)', 'tinos-latin-400-normal.ttf', 17, ($x0 + $xPhoto1) / 2, $yId + $hId / 2 + $mm(7), $gris, $xPhoto1 - $x0 - 10);
     }
-    $y += $ph + 22;
+    imagerectangle($im, $x0, $yId, $xPhoto1, $yId + $hId, $vert);
+    $ident = [
+        ['Nom et prénoms', (string)$s['nom_prenoms']],
+        ['Classe', $s['niveau_affecte'] ? (string)$s['niveau_affecte'] : '—'],
+        ['Matricule', (string)($s['matricule'] ?? '')],
+    ];
+    foreach ($ident as $i => [$lib, $val]) {
+        $yr = $yId + $i * $hRow;
+        imagefilledrectangle($im, $xPhoto1, $yr, $xLab1, $yr + $hRow, $claire);
+        imagerectangle($im, $xPhoto1, $yr, $x1, $yr + $hRow, $vert);
+        $cy = $yr + $hRow / 2;
+        $ecrire($lib, 'tinos-latin-700-normal.ttf', 23, $xPhoto1 + $mm(3), pdfBaseline('tinos-latin-700-normal.ttf', 23, $cy), $noir, $xLab1 - $xPhoto1 - $mm(5), 'gauche');
+        $ecrire($val, 'tinos-latin-700-normal.ttf', 25, $xLab1 + $mm(3), pdfBaseline('tinos-latin-700-normal.ttf', 25, $cy), $noir, $x1 - $xLab1 - $mm(6), 'gauche');
+    }
+    imagerectangle($im, $x0, $yId, $x1, $yId + $hId, $vert);
 
-    // notes (même calcul que l'affichage web : bulletin_calcul.php)
-    require_once __DIR__ . '/bulletin_calcul.php';
+    // Tableau des notes : Matière | Note/20 | Coef. | Note×Coef. | Appréciation
     $lignes = bulletinLignes($pdo, $s);
     $moy = bulletinMoyenne($lignes);
     [$rang, $nbClasses] = bulletinRang($pdo, $s['id'], $moy);
     $totalCoef = array_sum(array_column($lignes, 'coef'));
     $totalProduit = 0.0; foreach ($lignes as $l) { if ($l['produit'] !== null) $totalProduit += $l['produit']; }
     $fmtN = function ($v) { return rtrim(rtrim(number_format((float)$v, 2, ',', ''), '0'), ','); };
-
-    $bas = $H - 300; // zone du tableau (laisse la place aux observations)
-    $dispo = $bas - $y - 8;
-    $n = max(1, count($lignes)) + 2; // + en-tête + total
-    $rh = (int)max(22, min(50, floor($dispo / $n)));
-    $fs = $rh >= 44 ? 24 : ($rh >= 34 ? 21 : ($rh >= 28 ? 18 : 15));
-    $x0 = 46; $x1 = $W - 46;
-    // Colonnes en proportion de la largeur : Matière | Note/20 | Coef. | Note×Coef | Appréciation
-    $larg = $x1 - $x0;
-    $cols = [$x0, $x0 + (int)($larg * 0.40), $x0 + (int)($larg * 0.55), $x0 + (int)($larg * 0.67), $x0 + (int)($larg * 0.82)];
-    $fsEnt = min($fs, 17);
-    imagefilledrectangle($im, $x0, $y, $x1, $y + $rh, $vert);
-    foreach (['Matière', 'Note /20', 'Coef.', 'Note×Coef', 'Appréciation'] as $i => $t) {
-        pdfEcrire($im, $fsEnt, $cols[$i] + 10, pdfBaseline('barlow-latin-700-normal.ttf', $fsEnt, $y + $rh / 2), $blanc, 'barlow-latin-700-normal.ttf', $t);
+    $largeurs = [62, 24, 20, 30, 38];
+    $colX = [$x0];
+    foreach ($largeurs as $lg) { $colX[] = $colX[count($colX) - 1] + $mm($lg); }
+    $yT = $mm(127); $hEnt = $mm(10); $hRow2 = $mm(13); $hTot = $mm(11);
+    imagefilledrectangle($im, $x0, $yT, $x1, $yT + $hEnt, $vert);
+    $entetes = ['Matière', 'Note / 20', 'Coef.', 'Note × Coef.', 'Appréciation'];
+    foreach ($entetes as $i => $t) {
+        $cx2 = $i === 0 ? $colX[0] + $mm(3) : ($colX[$i] + $colX[$i + 1]) / 2;
+        $ecrire($t, 'tinos-latin-700-normal.ttf', 22, $cx2, pdfBaseline('tinos-latin-700-normal.ttf', 22, $yT + $hEnt / 2), $blanc, $largeurs[$i] * $k - $mm(4), $i === 0 ? 'gauche' : 'centre');
     }
-    // taille commune des noms de matières : la plus grande qui tient dans la colonne
-    $tnNom = $fs;
-    foreach ($lignes as $l) { while ($tnNom > 12 && pdfLargeurTexte($tnNom, 'tinos-latin-700-normal.ttf', (string)$l['nom']) > $cols[1] - $cols[0] - 22) $tnNom--; }
-    $yy = $y + $rh;
-    foreach ($lignes as $k => $l) {
-        if ($k % 2 === 0) imagefilledrectangle($im, $x0, $yy, $x1, $yy + $rh, $teinte);
-        imageline($im, $x0, $yy + $rh, $x1, $yy + $rh, $ligne);
-        $cy = $yy + $rh / 2; $base = pdfBaseline('tinos-latin-700-normal.ttf', $fs, $cy);
-        $tn = $tnNom;
-        $base = pdfBaseline('tinos-latin-700-normal.ttf', $tn, $cy);
-        pdfEcrire($im, $tn, $cols[0] + 12, $base, $noir, 'tinos-latin-700-normal.ttf', $l['nom']);
-        pdfEcrire($im, $fs, $cols[2] + 12, $base, $gris, 'tinos-latin-400-normal.ttf', $fmtN($l['coef']));
+    $yR = $yT + $hEnt;
+    foreach ($lignes as $l) {
+        imagerectangle($im, $x0, $yR, $x1, $yR + $hRow2, $vert);
+        $cy = $yR + $hRow2 / 2;
+        $base = pdfBaseline('tinos-latin-700-normal.ttf', 23, $cy);
+        $ecrire($l['nom'], 'tinos-latin-700-normal.ttf', 23, $colX[0] + $mm(3), $base, $noir, $mm(58), 'gauche');
         if ($l['sur20'] !== null) {
             [$app, $coul] = appreciationNote($l['sur20']);
-            $c = $coul === 'vert' ? $vert : ($coul === 'or' ? $or : $rouge);
-            pdfEcrire($im, $fs, $cols[1] + 12, $base, $noir, 'tinos-latin-700-normal.ttf', $fmtN($l['sur20']));
-            pdfEcrire($im, $fs, $cols[3] + 12, $base, $noir, 'tinos-latin-700-normal.ttf', $fmtN($l['produit']));
-            pdfEcrire($im, $fs, $cols[4] + 12, $base, $c, 'tinos-latin-700-normal.ttf', $app);
+            $c = $coul === 'vert' ? $vert : ($coul === 'or' ? $orange : $rouge);
+            $ecrire($fmtN($l['sur20']), 'tinos-latin-400-normal.ttf', 24, ($colX[1] + $colX[2]) / 2, $base, $noir, $mm(22));
+            $ecrire($fmtN($l['coef']), 'tinos-latin-400-normal.ttf', 24, ($colX[2] + $colX[3]) / 2, $base, $noir, $mm(18));
+            $ecrire($fmtN($l['produit']), 'tinos-latin-400-normal.ttf', 24, ($colX[3] + $colX[4]) / 2, $base, $noir, $mm(28));
+            $ecrire($app, 'tinos-latin-700-normal.ttf', 21, ($colX[4] + $colX[5]) / 2, $base, $c, $mm(36));
         } else {
-            pdfEcrire($im, $fs, $cols[1] + 12, $base, $gris, 'tinos-latin-400-normal.ttf', '-');
-            pdfEcrire($im, $fs, $cols[3] + 12, $base, $gris, 'tinos-latin-400-normal.ttf', '-');
-            pdfEcrire($im, $fs, $cols[4] + 12, $base, $gris, 'tinos-latin-400-normal.ttf', 'Non noté');
+            $ecrire('—', 'tinos-latin-400-normal.ttf', 24, ($colX[1] + $colX[2]) / 2, $base, $gris, $mm(22));
+            $ecrire('—', 'tinos-latin-400-normal.ttf', 24, ($colX[2] + $colX[3]) / 2, $base, $gris, $mm(18));
+            $ecrire('—', 'tinos-latin-400-normal.ttf', 24, ($colX[3] + $colX[4]) / 2, $base, $gris, $mm(28));
         }
-        $yy += $rh;
+        for ($i = 1; $i < 5; $i++) { imageline($im, $colX[$i], $yR, $colX[$i], $yR + $hRow2, $vert); }
+        $yR += $hRow2;
     }
     // ligne TOTAL
-    imagefilledrectangle($im, $x0, $yy, $x1, $yy + $rh, $teinte);
-    imageline($im, $x0, $yy + $rh, $x1, $yy + $rh, $ligne);
-    $baseT = pdfBaseline('barlow-latin-800-normal.ttf', $fs, $yy + $rh / 2);
-    pdfEcrire($im, $fs, $cols[0] + 12, $baseT, $noir, 'barlow-latin-800-normal.ttf', 'TOTAL');
-    pdfEcrire($im, $fs, $cols[2] + 12, $baseT, $noir, 'barlow-latin-800-normal.ttf', $fmtN($totalCoef));
-    if ($moy !== null) pdfEcrire($im, $fs, $cols[3] + 12, $baseT, $noir, 'barlow-latin-800-normal.ttf', $fmtN($totalProduit));
-    $yy += $rh;
-    if (!$lignes) { pdfEcrire($im, $fs, $x0 + 14, pdfBaseline('tinos-latin-400-normal.ttf', $fs, $yy + $rh / 2), $gris, 'tinos-latin-400-normal.ttf', 'Aucune matière définie.'); }
+    imagefilledrectangle($im, $x0, $yR, $x1, $yR + $hTot, $claire);
+    imagerectangle($im, $x0, $yR, $x1, $yR + $hTot, $vert);
+    $baseT = pdfBaseline('tinos-latin-700-normal.ttf', 23, $yR + $hTot / 2);
+    $ecrire('TOTAL', 'tinos-latin-700-normal.ttf', 23, $colX[0] + $mm(3), $baseT, $noir, $mm(58), 'gauche');
+    $ecrire($fmtN($totalCoef), 'tinos-latin-700-normal.ttf', 24, ($colX[2] + $colX[3]) / 2, $baseT, $noir, $mm(18));
+    if ($moy !== null) { $ecrire($fmtN($totalProduit), 'tinos-latin-700-normal.ttf', 24, ($colX[3] + $colX[4]) / 2, $baseT, $noir, $mm(28)); }
+    for ($i = 1; $i < 5; $i++) { imageline($im, $colX[$i], $yT + $hEnt, $colX[$i], $yR + $hTot, $vert); }
+    $yR += $hTot;
 
-    // observations de la commission (zone vide à remplir à la main)
-    $oy = $H - 290; $oh = 70;
-    imagerectangle($im, $x0, $oy, $x1, $oy + $oh, $ligne);
-    pdfEcrire($im, 15, $x0 + 10, $oy + 8, $gris, 'tinos-latin-400-normal.ttf', 'Observations de la commission :');
+    // Moyenne générale et rang
+    $yM = $yR + $mm(7); $hM = $mm(14); $xMil = $mm(127);
+    imagefilledrectangle($im, $x0, $yM, $x1, $yM + $hM, $claire);
+    imagerectangle($im, $x0, $yM, $x1, $yM + $hM, $vert);
+    imageline($im, $xMil, $yM, $xMil, $yM + $hM, $vert);
+    $baseM = pdfBaseline('tinos-latin-700-normal.ttf', 25, $yM + $hM / 2);
+    $ecrire('MOYENNE GÉNÉRALE :   ' . ($moy !== null ? $fmtN($moy) : '………') . ' / 20', 'tinos-latin-700-normal.ttf', 25, $x0 + $mm(4), $baseM, $noir, $xMil - $x0 - $mm(6), 'gauche');
+    $ecrire('RANG :   ' . ($rang !== null ? $rang . ' / ' . $nbClasses : '……… / ………'), 'tinos-latin-700-normal.ttf', 25, $xMil + $mm(4), $baseM, $noir, $x1 - $xMil - $mm(6), 'gauche');
 
-    // moyenne générale et rang
-    $by = $H - 200; $bh = 112;
-    imagefilledrectangle($im, $x0, $by, $x1, $by + $bh, $orange);
-    imagefilledrectangle($im, $x0, $by, $x0 + 8, $by + $bh, $vertF);
-    $txt = $moy !== null ? 'Moyenne générale : ' . $fmtN($moy) . ' / 20' : 'Moyenne : en attente de notes';
-    if ($rang !== null) $txt .= '    Rang : ' . $rang . ' / ' . $nbClasses;
-    pdfTexteBoite($im, 1, 'barlow-latin-800-normal.ttf', 36, 0.9, $txt, $x0 + 10, $by + 14, $x1 - $x0 - 20, 56, $blanc, true);
-    if ($moy !== null) {
-        pdfTexteBoite($im, 1, 'barlow-latin-800-normal.ttf', 30, 0.9, 'Mention : ' . appreciationNote($moy)[0], $x0 + 10, $by + 70, $x1 - $x0 - 20, 48, $blanc, true);
-    }
-    // signature de la commission, sous le bloc de moyenne
+    // Observations de la commission (zone à remplir)
+    $yO = $yM + $hM + $mm(7); $hO = $mm(36);
+    imagerectangle($im, $x0, $yO, $x1, $yO + $hO, $vert);
+    $ecrire('Observations de la commission :', 'tinos-latin-700-normal.ttf', 22, $x0 + $mm(3), $yO + $mm(7), $noir, $mm(150), 'gauche');
+
+    // Signature
     $sig = 'La Commission Scientifique';
-    $sw = pdfLargeurTexte(16, 'tinos-latin-700-normal.ttf', $sig);
-    pdfEcrire($im, 16, $x1 - $sw, $H - 72, $noir, 'tinos-latin-700-normal.ttf', $sig);
-    $pied = EVENT_FULL . ' - bulletin généré automatiquement';
-    $fw = pdfLargeurTexte(15, 'tinos-latin-400-normal.ttf', $pied);
-    pdfEcrire($im, 15, ($W - $fw) / 2, $H - 32, $gris, 'tinos-latin-400-normal.ttf', $pied);
+    $yS = $yO + $hO + $mm(10);
+    $lS = $ecrire($sig, 'tinos-latin-700-normal.ttf', 23, $x1, $yS, $noir, $mm(100), 'droite');
+    imagefilledrectangle($im, $x1 - $lS, $yS + $mm(1.5), $x1, $yS + $mm(1.5) + 2, $noir);
+
+    // Pied de page
+    imagefilledrectangle($im, $x0, $mm(279), $x1, $mm(279) + 3, $noir);
+    $ecrire('COMMISSION SCIENTIFIQUE JOSPIA : Concevoir pour former, innover pour transformer !', 'tinos-latin-400-normal.ttf', 19, $x1, $mm(284), $noir, $mm(170), 'droite');
     return $im;
 }
 
@@ -575,18 +596,12 @@ function pdfBulletinsA4(PDO $pdo, array $lignes, $nomFichier) {
     @set_time_limit(600);
     @ini_set('memory_limit', '512M');
     $pdf = new PdfFlux($nomFichier);
-    $A4w = 841.89; $A4h = 595.28; $cw = $A4w / 2; $marge = 8;
-    foreach (array_chunk($lignes, 2) as $groupe) {
-        $images = [];
-        foreach ($groupe as $i => $s) {
-            $im = pdfBulletin($pdo, $s);
-            $wpx = imagesx($im); $hpx = imagesy($im);
-            $jpeg = pdfJpeg($im, 90); imagedestroy($im);
-            $h = $A4h - 2 * $marge; $w = $h * $wpx / $hpx;
-            if ($w > $cw - 2 * $marge) { $w = $cw - 2 * $marge; $h = $w * $hpx / $wpx; }
-            $images[] = [$jpeg, $wpx, $hpx, $i * $cw + ($cw - $w) / 2, ($A4h - $h) / 2, $w, $h];
-        }
-        $pdf->page($A4w, $A4h, $images, count($groupe) > 1 ? [[$cw, 0, $cw, $A4h]] : []);
+    $A4w = 595.28; $A4h = 841.89; // A4 portrait : un bulletin par feuille
+    foreach ($lignes as $s) {
+        $im = pdfBulletin($pdo, $s);
+        $wpx = imagesx($im); $hpx = imagesy($im);
+        $jpeg = pdfJpeg($im, 90); imagedestroy($im);
+        $pdf->page($A4w, $A4h, [[$jpeg, $wpx, $hpx, 0, 0, $A4w, $A4h]], []);
     }
     if (!$lignes) { $pdf->page($A4w, $A4h, []); }
     $pdf->fin();

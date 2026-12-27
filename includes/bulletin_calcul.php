@@ -1,10 +1,11 @@
 <?php
 /**
- * Calcul du bulletin, partagé par l'affichage web et le PDF.
- * - Lignes : Test d'entrée (note /20, coefficient réglable dans Paramètres) puis les matières
- *   (note sur leur barème, coefficient réglable dans Matières).
- * - Moyenne générale = Σ(note ramenée sur 20 × coefficient) ÷ Σ(coefficients des matières notées).
- * - Rang = place parmi tous les séminaristes ayant une moyenne, du meilleur au moins bon.
+ * Calcul du bulletin, partagé par l'affichage web, l'impression et le PDF. Conforme à la maquette officielle :
+ * trois lignes seulement, avec leur coefficient :
+ *   - Test d'entrée  : note du test d'entrée (sur 20), automatique          — coef 1 (Paramètres)
+ *   - Test de sortie : note du test de sortie (sur 20), automatique         — coef 2 (Matières)
+ *   - Conduite       : note attribuée par la commission scientifique (sur 20) — coef 1 (Matières)
+ * Moyenne générale = Σ(note × coef) ÷ Σ(coef) ; Rang = place parmi les séminaristes ayant une moyenne.
  */
 
 function bulletinPreparer(PDO $pdo) {
@@ -12,20 +13,25 @@ function bulletinPreparer(PDO $pdo) {
     if ($ok) return;
     $ok = true;
     try {
+        if (!$pdo->query("SHOW COLUMNS FROM seminaristes LIKE 'conduite'")->fetch()) {
+            $pdo->exec("ALTER TABLE seminaristes ADD COLUMN conduite DECIMAL(5,2) NULL DEFAULT NULL");
+        }
         if (!$pdo->query("SHOW COLUMNS FROM matieres LIKE 'coef'")->fetch()) {
             $pdo->exec("ALTER TABLE matieres ADD COLUMN coef DECIMAL(5,2) NOT NULL DEFAULT 1");
         }
         if (!$pdo->query("SHOW COLUMNS FROM matieres LIKE 'au_bulletin'")->fetch()) {
             $pdo->exec("ALTER TABLE matieres ADD COLUMN au_bulletin TINYINT NOT NULL DEFAULT 1");
-            // Matières de la maquette : ajoutées une seule fois, si elles n'existent pas encore
-            foreach ([['Test de sortie', 2, 1], ['Conduite', 1, 2]] as [$nom, $coef, $ordre]) {
-                $existe = $pdo->prepare("SELECT COUNT(*) FROM matieres WHERE nom = ?");
-                $existe->execute([$nom]);
-                if (!$existe->fetchColumn()) {
-                    $pdo->prepare("INSERT INTO matieres (nom, note_max, coef, ordre, au_bulletin) VALUES (?, 20, ?, ?, 1)")->execute([$nom, $coef, $ordre]);
-                }
+        }
+        // Test de sortie et Conduite existent comme matières (coefficients réglables) : elles ne sont plus saisies comme notes
+        foreach ([['Test de sortie', 2, 1], ['Conduite', 1, 2]] as [$nom, $coef, $ordre]) {
+            $existe = $pdo->prepare("SELECT id FROM matieres WHERE nom = ?");
+            $existe->execute([$nom]);
+            if (!$existe->fetchColumn()) {
+                $pdo->prepare("INSERT INTO matieres (nom, note_max, coef, ordre, au_bulletin) VALUES (?, 20, ?, ?, 0)")->execute([$nom, $coef, $ordre]);
             }
         }
+        // Les autres matières ne figurent plus sur le bulletin officiel
+        $pdo->exec("UPDATE matieres SET au_bulletin = 0 WHERE nom NOT IN ('Test de sortie', 'Conduite')");
     } catch (Throwable $e) { error_log('Migration bulletin : ' . $e->getMessage()); }
 }
 
@@ -34,25 +40,40 @@ function bulletinCoef($valeur, $defaut = 1.0) {
     return $c > 0 ? $c : $defaut;
 }
 
-/** Lignes du bulletin d'un séminariste. $s = ligne de la table seminaristes (avec note_test). */
+/** Coefficient d'une ligne du bulletin, réglé dans Matières (ou valeur par défaut). */
+function bulletinCoefLigne(PDO $pdo, $nom, $defaut) {
+    static $cache = [];
+    if (!array_key_exists($nom, $cache)) {
+        $st = $pdo->prepare("SELECT coef FROM matieres WHERE nom = ? LIMIT 1");
+        $st->execute([$nom]);
+        $cache[$nom] = $st->fetchColumn();
+    }
+    return bulletinCoef($cache[$nom] !== false ? $cache[$nom] : $defaut, $defaut);
+}
+
+/** Note du test de sortie (sur 20) d'un séminariste : seulement si le test a été remis. */
+function bulletinNoteSortie(PDO $pdo, $seminaristeId) {
+    $st = $pdo->prepare("SELECT note FROM tentatives_sortie WHERE seminariste_id = ? AND soumis_at IS NOT NULL");
+    $st->execute([(int)$seminaristeId]);
+    $n = $st->fetchColumn();
+    return ($n === false || $n === null) ? null : (float)$n;
+}
+
+/** Lignes du bulletin d'un séminariste (trois lignes de la maquette). $s = ligne de la table seminaristes. */
 function bulletinLignes(PDO $pdo, array $s) {
     bulletinPreparer($pdo);
-    $lignes = [[
-        'nom' => "Test d'entrée",
-        'note' => $s['note_test'] !== null ? (float)$s['note_test'] : null,
-        'max' => 20.0,
-        'coef' => bulletinCoef(parametre('coef_test_entree', '1')),
-    ]];
-    $st = $pdo->prepare("SELECT m.nom, m.note_max, m.coef, n.note FROM matieres m LEFT JOIN notes n ON n.matiere_id = m.id AND n.seminariste_id = ? WHERE m.au_bulletin = 1 ORDER BY m.ordre, m.nom");
+    $st = $pdo->prepare("SELECT note_test, conduite FROM seminaristes WHERE id = ?");
     $st->execute([(int)$s['id']]);
-    foreach ($st->fetchAll() as $l) {
-        $lignes[] = [
-            'nom' => $l['nom'],
-            'note' => $l['note'] !== null ? (float)$l['note'] : null,
-            'max' => (float)$l['note_max'],
-            'coef' => bulletinCoef($l['coef']),
-        ];
-    }
+    $donnees = $st->fetch() ?: [];
+    $noteEntree = isset($donnees['note_test']) && $donnees['note_test'] !== null ? (float)$donnees['note_test'] : null;
+    $noteConduite = isset($donnees['conduite']) && $donnees['conduite'] !== null ? (float)$donnees['conduite'] : null;
+    $noteSortie = bulletinNoteSortie($pdo, $s['id']);
+
+    $lignes = [
+        ['nom' => "Test d'entrée", 'note' => $noteEntree, 'max' => 20.0, 'coef' => bulletinCoef(parametre('coef_test_entree', '1'))],
+        ['nom' => 'Test de sortie', 'note' => $noteSortie, 'max' => 20.0, 'coef' => bulletinCoefLigne($pdo, 'Test de sortie', 2)],
+        ['nom' => 'Conduite', 'note' => $noteConduite, 'max' => 20.0, 'coef' => bulletinCoefLigne($pdo, 'Conduite', 1)],
+    ];
     foreach ($lignes as &$l) {
         $l['sur20'] = ($l['note'] !== null && $l['max'] > 0) ? $l['note'] / $l['max'] * 20 : null;
         $l['produit'] = $l['sur20'] !== null ? $l['sur20'] * $l['coef'] : null;
@@ -70,29 +91,26 @@ function bulletinMoyenne(array $lignes) {
     return $coefs > 0 ? round($somme / $coefs, 2) : null;
 }
 
-/** Moyennes de tous les séminaristes, par id (une seule requête, mise en cache pour la page). */
+/** Moyennes de tous les séminaristes, par id (calcul en lot, mis en cache pour la page). */
 function bulletinMoyennesTous(PDO $pdo) {
     static $cache = null;
     if ($cache !== null) return $cache;
     bulletinPreparer($pdo);
     $cache = [];
-    $matieres = $pdo->query("SELECT id, note_max, coef FROM matieres WHERE au_bulletin = 1")->fetchAll();
-    $notes = [];
-    foreach ($pdo->query("SELECT seminariste_id, matiere_id, note FROM notes WHERE note IS NOT NULL")->fetchAll() as $n) {
-        $notes[$n['seminariste_id']][$n['matiere_id']] = (float)$n['note'];
-    }
-    $coefMat = []; foreach ($matieres as $m) { $coefMat[$m['id']] = $m; }
     $coefE = bulletinCoef(parametre('coef_test_entree', '1'));
-    foreach ($pdo->query("SELECT id, note_test FROM seminaristes")->fetchAll() as $s) {
+    $coefS = bulletinCoefLigne($pdo, 'Test de sortie', 2);
+    $coefC = bulletinCoefLigne($pdo, 'Conduite', 1);
+    $sorties = [];
+    foreach ($pdo->query("SELECT seminariste_id, note FROM tentatives_sortie WHERE soumis_at IS NOT NULL AND note IS NOT NULL")->fetchAll() as $t) {
+        $sorties[(int)$t['seminariste_id']] = (float)$t['note'];
+    }
+    foreach ($pdo->query("SELECT id, note_test, conduite FROM seminaristes")->fetchAll() as $s) {
+        $id = (int)$s['id'];
         $somme = 0.0; $coefs = 0.0;
         if ($s['note_test'] !== null) { $somme += (float)$s['note_test'] * $coefE; $coefs += $coefE; }
-        foreach ($coefMat as $mid => $m) {
-            if (isset($notes[$s['id']][$mid]) && (float)$m['note_max'] > 0) {
-                $somme += $notes[$s['id']][$mid] / (float)$m['note_max'] * 20 * bulletinCoef($m['coef']);
-                $coefs += bulletinCoef($m['coef']);
-            }
-        }
-        $cache[(int)$s['id']] = $coefs > 0 ? round($somme / $coefs, 2) : null;
+        if (isset($sorties[$id])) { $somme += $sorties[$id] * $coefS; $coefs += $coefS; }
+        if ($s['conduite'] !== null) { $somme += (float)$s['conduite'] * $coefC; $coefs += $coefC; }
+        $cache[$id] = $coefs > 0 ? round($somme / $coefs, 2) : null;
     }
     return $cache;
 }
