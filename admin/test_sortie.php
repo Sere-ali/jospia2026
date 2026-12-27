@@ -1,4 +1,11 @@
 <?php
+// Diagnostic : toute erreur PHP de cette page est consignée dans les journaux du serveur
+error_reporting(E_ALL);
+set_error_handler(function ($no, $msg, $file, $line) { error_log("TEST_SORTIE_DIAG: $msg in $file on line $line"); return false; });
+register_shutdown_function(function () {
+    $e = error_get_last();
+    if ($e) { error_log('TEST_SORTIE_DIAG fatal: ' . $e['message'] . ' in ' . $e['file'] . ' on line ' . $e['line']); }
+});
 require_once __DIR__ . '/../includes/init.php';
 require_once __DIR__ . '/../includes/test_sortie.php';
 exigerRole(['scientifique', 'admin', 'superadmin']);
