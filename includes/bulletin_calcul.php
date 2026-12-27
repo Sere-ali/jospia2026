@@ -85,11 +85,13 @@ function bulletinLignes(PDO $pdo, array $s) {
 
 /** Moyenne générale (sur 20) d'un bulletin, ou null si aucune note. */
 function bulletinMoyenne(array $lignes) {
-    $somme = 0.0; $coefs = 0.0;
+    // Division toujours par le total des coefficients des 3 lignes ; une note manquante compte pour 0.
+    $somme = 0.0; $coefTotal = 0.0; $auMoinsUne = false;
     foreach ($lignes as $l) {
-        if ($l['produit'] !== null) { $somme += $l['produit']; $coefs += $l['coef']; }
+        $coefTotal += $l['coef'];
+        if ($l['produit'] !== null) { $somme += $l['produit']; $auMoinsUne = true; }
     }
-    return $coefs > 0 ? round($somme / $coefs, 2) : null;
+    return ($auMoinsUne && $coefTotal > 0) ? round($somme / $coefTotal, 2) : null;
 }
 
 /** Moyennes de tous les séminaristes, par id (calcul en lot, mis en cache pour la page). */
@@ -105,13 +107,14 @@ function bulletinMoyennesTous(PDO $pdo) {
     foreach ($pdo->query("SELECT seminariste_id, note FROM tentatives_sortie WHERE soumis_at IS NOT NULL AND note IS NOT NULL")->fetchAll() as $t) {
         $sorties[(int)$t['seminariste_id']] = testSortieNoteAjustee((float)$t['note']);
     }
+    $coefTotal = $coefE + $coefS + $coefC; // toujours le total des 3 lignes, note manquante = 0
     foreach ($pdo->query("SELECT id, note_test, conduite FROM seminaristes")->fetchAll() as $s) {
         $id = (int)$s['id'];
-        $somme = 0.0; $coefs = 0.0;
-        if ($s['note_test'] !== null) { $somme += (float)$s['note_test'] * $coefE; $coefs += $coefE; }
-        if (isset($sorties[$id])) { $somme += $sorties[$id] * $coefS; $coefs += $coefS; }
-        if ($s['conduite'] !== null) { $somme += (float)$s['conduite'] * $coefC; $coefs += $coefC; }
-        $cache[$id] = $coefs > 0 ? round($somme / $coefs, 2) : null;
+        $somme = 0.0; $auMoinsUne = false;
+        if ($s['note_test'] !== null) { $somme += (float)$s['note_test'] * $coefE; $auMoinsUne = true; }
+        if (isset($sorties[$id])) { $somme += $sorties[$id] * $coefS; $auMoinsUne = true; }
+        if ($s['conduite'] !== null) { $somme += (float)$s['conduite'] * $coefC; $auMoinsUne = true; }
+        $cache[$id] = ($auMoinsUne && $coefTotal > 0) ? round($somme / $coefTotal, 2) : null;
     }
     return $cache;
 }
