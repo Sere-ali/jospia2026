@@ -112,6 +112,69 @@ $depenses = $pdo->query("SELECT * FROM fin_depenses ORDER BY date_operation DESC
 $journal = $vue === 'journal' ? $pdo->query("SELECT * FROM fin_journal ORDER BY id DESC LIMIT 400")->fetchAll() : [];
 $derniere = $pdo->query("SELECT MAX(d) FROM (SELECT MAX(modifie_at) d FROM fin_depenses UNION ALL SELECT MAX(created_at) FROM fin_recettes UNION ALL SELECT MAX(created_at) FROM fin_depenses) x")->fetchColumn();
 
+// ---------- Export de la vue courante : Excel (CSV) ou PDF (page d'impression) ----------
+$export = $_GET['export'] ?? '';
+if ($export === 'csv' || $export === 'pdf') {
+    $cel = fn($v) => $v === null ? '' : (string)$v;
+    $dateFr = fn($d) => $d ? date('d/m/Y', strtotime($d)) : '';
+    $statutFr = fn($r) => ($r['statut'] ?? '') === 'annule' ? 'Annulée' : 'Valide';
+    $entete = []; $lignes = []; $titreExport = ['accueil' => 'Vue d\'ensemble', 'recettes' => 'Recettes', 'depenses' => 'Dépenses', 'budgets' => 'Budgets par commission', 'dons' => 'Dons en nature', 'journal' => 'Journal de traçabilité'][$vue] ?? 'Trésorerie';
+    if ($vue === 'accueil') {
+        $entete = ['Indicateur', 'Valeur'];
+        $lignes = [
+            ['Total des recettes (FCFA)', $t['recettes']], ['Nombre de recettes', $t['nb_recettes']],
+            ['Total des dépenses (FCFA)', $t['depenses']], ['Nombre de dépenses', $t['nb_depenses']],
+            ['Solde (FCFA)', $t['solde']], ['Total des budgets (FCFA)', $t['budget_total']],
+        ];
+    } elseif ($vue === 'recettes') {
+        $entete = ['N°', 'Date', 'Source', 'Donateur / libellé', 'N° reçu', 'Mode', 'Montant (FCFA)', 'Observations', 'Statut', 'Motif annulation', 'Saisi par', 'Date de saisie', 'Modifiée par', 'Annulée par', 'Date annulation'];
+        foreach ($recettes as $r) $lignes[] = [$r['id'], $dateFr($r['date_operation']), $r['source'], $r['libelle'], $r['numero_piece'], $r['mode'], $r['montant'], $r['observations'], $statutFr($r), $cel($r['motif_annulation']), $r['saisi_nom'], $r['created_at'], $cel($r['modifie_nom']), $cel($r['annule_nom']), $cel($r['annule_at'])];
+    } elseif ($vue === 'depenses') {
+        $entete = ['N°', 'Date', 'Commission', 'Désignation', 'Bénéficiaire / fournisseur', 'N° pièce', 'Mode', 'Montant (FCFA)', 'Observations', 'Statut', 'Motif annulation', 'Saisi par', 'Date de saisie', 'Modifiée par', 'Annulée par', 'Date annulation'];
+        foreach ($depenses as $r) $lignes[] = [$r['id'], $dateFr($r['date_operation']), $r['commission'], $r['designation'], $r['beneficiaire'], $r['numero_piece'], $r['mode'], $r['montant'], $r['observations'], $statutFr($r), $cel($r['motif_annulation']), $r['saisi_nom'], $r['created_at'], $cel($r['modifie_nom']), $cel($r['annule_nom']), $cel($r['annule_at'])];
+    } elseif ($vue === 'budgets') {
+        $entete = ['Commission', 'Budget (FCFA)', 'Dépensé (FCFA)', 'Reste (FCFA)', 'Responsable'];
+        $bud = $pdo->query("SELECT * FROM fin_budgets")->fetchAll(PDO::FETCH_UNIQUE);
+        foreach (FIN_COMMISSIONS as $c) {
+            $d = $t['par_commission'][$c];
+            $lignes[] = [$c, $d['budget'], $d['depense'], $d['budget'] - $d['depense'], $bud[$c]['responsable'] ?? ''];
+        }
+    } elseif ($vue === 'dons') {
+        $entete = ['N°', 'Date', 'Désignation', 'Nombre', 'Donateur', 'Quantité (kg)', 'Saisi par'];
+        foreach ($pdo->query("SELECT * FROM fin_dons_nature ORDER BY date_don, id")->fetchAll() as $r) $lignes[] = [$r['id'], $dateFr($r['date_don']), $r['designation'], $r['nombre'], $r['donateur'], $r['quantite_kg'], $r['saisi_par']];
+    } elseif ($vue === 'journal') {
+        $entete = ['Date et heure', 'Compte', 'Action', 'Type', 'N°', 'Détail'];
+        foreach ($pdo->query("SELECT * FROM fin_journal ORDER BY id DESC")->fetchAll() as $j) $lignes[] = [$j['quand'], $j['compte_nom'], $j['action'], $j['type_operation'], $cel($j['operation_id']), $j['resume']];
+    }
+    $nomBase = 'JOSPIA_Tresorerie_' . $vue . '_' . date('Ymd_Hi');
+
+    if ($export === 'csv') {
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="' . $nomBase . '.csv"');
+        $sortie = fopen('php://output', 'w');
+        fwrite($sortie, "\xEF\xBB\xBF");
+        fputcsv($sortie, $entete, ';');
+        foreach ($lignes as $l) fputcsv($sortie, $l, ';');
+        fclose($sortie);
+        exit;
+    }
+
+    // PDF : page d'impression propre, enregistrable en PDF par le navigateur (Imprimer > Enregistrer au format PDF)
+    header('Content-Type: text/html; charset=UTF-8');
+    echo '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>' . e($nomBase) . '</title><style>'
+        . 'body{font-family:Arial,sans-serif;font-size:11px;margin:18px;color:#111}'
+        . 'h1{font-size:16px;margin:0 0 4px}p{margin:0 0 10px;color:#555}'
+        . 'table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:4px 5px;text-align:left;vertical-align:top}'
+        . 'th{background:#1E6B3A;color:#fff}tr:nth-child(even) td{background:#f6f6f6}'
+        . '@page{size:A4 landscape;margin:12mm}</style></head><body onload="window.print()">'
+        . '<h1>JOSPIA 2026 · Trésorerie : ' . e($titreExport) . '</h1><p>Édité le ' . date('d/m/Y à H:i') . '</p><table><thead><tr>';
+    foreach ($entete as $h) echo '<th>' . e($h) . '</th>';
+    echo '</tr></thead><tbody>';
+    foreach ($lignes as $l) { echo '<tr>'; foreach ($l as $v) echo '<td>' . e((string)$v) . '</td>'; echo '</tr>'; }
+    echo '</tbody></table></body></html>';
+    exit;
+}
+
 require_once __DIR__ . '/../includes/header.php';
 require_once __DIR__ . '/../includes/finance_nav.php';
 
@@ -152,6 +215,10 @@ $pourcent = fn($part, $tout) => $tout > 0 ? min(100, round($part / $tout * 100))
             <a href="<?= BASE_URL ?>/finance/tresorerie?vue=<?= $cle ?>" class="fin-onglet <?= $vue === $cle ? 'actif' : '' ?>"><?= e($libelle) ?></a>
         <?php endforeach; ?>
     </nav>
+    <div class="fin-export no-print" style="display:flex;gap:8px;justify-content:flex-end;margin:10px 0;">
+        <a class="btn btn-outline btn-sm" href="<?= BASE_URL ?>/finance/tresorerie?vue=<?= $vue ?>&export=pdf" target="_blank">Télécharger en PDF</a>
+        <a class="btn btn-outline btn-sm" href="<?= BASE_URL ?>/finance/tresorerie?vue=<?= $vue ?>&export=csv">Télécharger en Excel</a>
+    </div>
 
     <?php if ($vue === 'accueil'): ?>
         <div class="fin-kpi-grille">
